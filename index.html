@@ -506,9 +506,9 @@
                             <input type="text" id="dishTitleKo" oninput="suggestChineseTitle()" placeholder="예: 매콤 소고기 버섯 볶음" class="w-full p-2.5 rounded-xl border-2 border-stone-300 text-sm font-bold">
                         </div>
                         <div>
-                            <label class="block text-xs font-black text-stone-700 mb-1">중국어 이름 (자동 추천)</label>
+                            <label class="block text-xs font-black text-stone-700 mb-1">중국어 이름 (직접 입력 · 자동 추천)</label>
                             <div class="flex gap-1.5">
-                                <input type="text" id="dishTitleZh" placeholder="香辣炒牛肉" class="flex-1 p-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/50 text-lg font-hanzi font-black text-red-900">
+                                <input type="text" id="dishTitleZh" oninput="updateCustomDish()" placeholder="학생이 만든 요리 이름 입력 (예: 香辣炒牛肉)" class="flex-1 p-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/50 text-lg font-hanzi font-black text-red-900">
                                 <button type="button" onclick="speakChinese(document.getElementById('dishTitleZh').value)" class="px-3 rounded-xl bg-amber-200 font-bold">🔊</button>
                             </div>
                         </div>
@@ -528,13 +528,25 @@
                             <div id="previewDishZhBox"></div>
                             <input type="hidden" id="previewDishZhRaw" value="特色料理">
                         </button>
-                        <div class="w-full aspect-square max-w-[300px] mx-auto my-3">
-                            <svg viewBox="0 0 320 320" class="w-full h-full drop-shadow-lg">
-                                <circle cx="160" cy="160" r="148" fill="#1E293B" stroke="#d97706" stroke-width="5"/>
-                                <circle cx="160" cy="160" r="132" fill="#FFFDF9"/>
-                                <circle id="customSauceCircle" cx="160" cy="160" r="110" fill="#FDE68A" opacity="0.65"/>
-                                <g id="customIngLayer"></g>
-                            </svg>
+                        <div class="flex items-center justify-center gap-3 my-3 flex-wrap sm:flex-nowrap">
+                            <div class="relative w-full aspect-square max-w-[260px] mx-auto shrink-0">
+                                <svg id="customDishSvg" viewBox="0 0 320 320" class="w-full h-full drop-shadow-lg">
+                                    <circle cx="160" cy="160" r="148" fill="#1E293B" stroke="#d97706" stroke-width="5"/>
+                                    <circle cx="160" cy="160" r="132" fill="#FFFDF9"/>
+                                    <circle id="customSauceCircle" cx="160" cy="160" r="110" fill="#FDE68A" opacity="0.65"/>
+                                    <g id="customIngLayer"></g>
+                                </svg>
+                                <img id="customDishPhotoPreview" src="" alt="학생 요리 사진" class="hidden w-full h-full object-cover rounded-full border-4 border-amber-500 shadow-lg">
+                            </div>
+                            <div class="flex flex-col gap-2 shrink-0 w-full sm:w-auto">
+                                <input type="file" id="customDishPhotoInput" accept="image/*" class="hidden" onchange="handleCustomDishPhotoUpload(event)">
+                                <button type="button" onclick="document.getElementById('customDishPhotoInput').click()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-3 py-2.5 rounded-xl shadow transition leading-tight">
+                                    📷 음식 사진 직접 올리기<br><span class="text-[10px] font-bold opacity-90">(AI 또는 실사 사진)</span>
+                                </button>
+                                <button type="button" id="btnRemoveCustomPhoto" onclick="clearCustomDishPhoto()" class="hidden bg-stone-200 hover:bg-stone-300 text-stone-800 text-[11px] font-bold px-3 py-1.5 rounded-lg transition">
+                                    🔄 기본 그림으로 돌아가기
+                                </button>
+                            </div>
                         </div>
                         <div id="customSummaryBadges" class="flex flex-wrap justify-center gap-1.5 text-xs font-bold"></div>
                     </div>
@@ -2144,6 +2156,39 @@
         }
 
         // ===== TAB 3: 나만의 중국 요리 만들기 =====
+        let customDishPhotoDataUrl = '';
+        function handleCustomDishPhotoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                customDishPhotoDataUrl = e.target.result || '';
+                const imgEl = document.getElementById('customDishPhotoPreview');
+                const svgEl = document.getElementById('customDishSvg');
+                const rmBtn = document.getElementById('btnRemoveCustomPhoto');
+                if (imgEl && customDishPhotoDataUrl) {
+                    imgEl.src = customDishPhotoDataUrl;
+                    imgEl.classList.remove('hidden');
+                }
+                if (svgEl) svgEl.classList.add('hidden');
+                if (rmBtn) rmBtn.classList.remove('hidden');
+                showToast('📷 음식 사진이 등록되어 기본 그림을 대체했습니다!');
+            };
+            reader.readAsDataURL(file);
+        }
+        function clearCustomDishPhoto() {
+            customDishPhotoDataUrl = '';
+            const input = document.getElementById('customDishPhotoInput');
+            const imgEl = document.getElementById('customDishPhotoPreview');
+            const svgEl = document.getElementById('customDishSvg');
+            const rmBtn = document.getElementById('btnRemoveCustomPhoto');
+            if (input) input.value = '';
+            if (imgEl) { imgEl.src = ''; imgEl.classList.add('hidden'); }
+            if (svgEl) svgEl.classList.remove('hidden');
+            if (rmBtn) rmBtn.classList.add('hidden');
+            showToast('기본 접시 그림으로 되돌렸습니다.');
+        }
+
         function renderCustomControls() {
             const grid = document.getElementById('customIngGrid');
             if (grid) {
@@ -2253,6 +2298,33 @@
             dishes.unshift({
                 id: 'd_' + Date.now(), group: currentGroup, titleKo, titleZh, titlePinyin: '',
                 ings: [...selectedCustomIngs], method, prep, amount: customAmount, reason, health,
+                photoUrl: customDishPhotoDataUrl || '',
+                ratings: [], comments: []
+            });
+            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+            renderReviewGallery();
+            const badge = document.getElementById('reviewBadge');
+            if (badge) badge.textContent = dishes.length;
+            showToast(`✅ '${titleKo}' 요리가 맛 품평회에 등록되었습니다!`);
+            switchTab(4);
+        }
+
+        function submitIndivDishToSheet() {
+            const titleKo = (document.getElementById('dishTitleKo')?.value || '').trim() || '나만의 특선 요리';
+            const titleZh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
+            const method = document.getElementById('customMethod')?.value || '炒';
+            const prep = document.getElementById('customPrep')?.value || '切片';
+            const reason = (document.getElementById('dishReason')?.value || '').trim() || '나만의 특별한 레시피!';
+            const health = (document.getElementById('dishHealth')?.value || '').trim() || '영양 균형이 좋습니다.';
+            const ingsStr = selectedCustomIngs.map(id => customIngOptions.find(x => x.id === id)?.ko || id).join(', ');
+            const tab3Author = (document.getElementById('tab3AuthorInput')?.value || '').trim();
+            const ownerLabel = tab3Author || (activityMode === 'group' ? currentGroup : (currentStudent || '개인 학생'));
+
+            // 4. 맛 품평회 목록에도 즉시 등록하고 4번 탭으로 이동
+            dishes.unshift({
+                id: 'd_' + Date.now(), group: ownerLabel, titleKo, titleZh, titlePinyin: '',
+                ings: [...selectedCustomIngs], method, prep, amount: customAmount, reason, health,
+                photoUrl: customDishPhotoDataUrl || '',
                 ratings: [], comments: []
             });
             localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
@@ -2324,7 +2396,9 @@
                             </div>
                             <div class="text-right">
                                 <span class="text-lg font-black text-amber-500">★ ${avg}</span>
-                                <div class="text-xl mt-0.5">${emojis}</div>
+                                ${d.photoUrl
+                                    ? `<img src="${d.photoUrl}" alt="${d.titleKo}" class="w-16 h-16 object-cover rounded-xl border-2 border-amber-400 shadow mt-1 ml-auto">`
+                                    : `<div class="text-xl mt-0.5">${emojis}</div>`}
                             </div>
                         </div>
                         <p class="text-xs text-stone-700 bg-amber-50/70 p-2 rounded-lg"><b>이유:</b> ${d.reason}<br><b>효능:</b> ${d.health}</p>
