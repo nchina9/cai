@@ -238,6 +238,31 @@
                     </div>
                     <button id="btnToggleDlgMeaning" onclick="toggleDialogueMeanings()" class="bg-amber-500 text-red-950 text-xs font-black px-3.5 py-1.5 rounded-xl">🙈 우리말 뜻 숨기기</button>
                 </div>
+
+                <!-- 신규: 기초 회화문 20개 읽기/발음 수준 테스트 현황판 -->
+                <div id="dlgTestSummaryBar" class="bg-white rounded-2xl p-3.5 border-2 border-emerald-300 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 no-print">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="bg-emerald-100 text-emerald-900 text-xs font-black px-2.5 py-1 rounded-full">🎤 기초 회화문 읽기 테스트</span>
+                        <span class="text-sm font-black text-stone-800">총점: <span id="dlgTotalScore" class="text-red-700 text-base">0</span> / 100점</span>
+                        <span id="dlgPassBadge" class="text-xs font-black px-2.5 py-1 rounded-full bg-stone-200 text-stone-700">70점 이상 통과</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                        <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-300">■ 초록: 정확</span>
+                        <span class="px-2 py-0.5 rounded bg-orange-50 border border-amber-800" style="color:#7c2d12;">■ 밤색: 교정 필요</span>
+                        <button type="button" id="btnFilterWeakDlg" onclick="toggleWeakDialogueFilter()" class="bg-amber-500 hover:bg-amber-400 text-red-950 font-black px-2.5 py-1 rounded-lg">🔁 미흡한 문항만 보기</button>
+                        <button type="button" onclick="resetDialogueTest()" class="bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-2.5 py-1 rounded-lg">초기화</button>
+                    </div>
+                </div>
+
+                <!-- 신규: 회화문 읽기 도전 학번/이름 입력 & 구글 시트 제출 -->
+                <div class="bg-emerald-50/80 rounded-2xl p-3 border-2 border-emerald-200 flex flex-col sm:flex-row sm:items-center gap-2 no-print">
+                    <span class="text-xs font-black text-emerald-900 shrink-0">📝 응시자 정보:</span>
+                    <input type="text" id="dlgStudentIdInput" placeholder="학번 (예: 30333 또는 3333)" class="w-full sm:w-48 bg-white border border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-stone-900">
+                    <input type="text" id="dlgStudentNameInput" placeholder="이름 (예: 홍길동)" class="w-full sm:w-36 bg-white border border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-stone-900">
+                    <button type="button" onclick="submitDialogueTestToSheet()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black px-3.5 py-1.5 rounded-lg shadow shrink-0">📤 결과 구글 시트 제출</button>
+                    <span class="text-[10px] font-bold text-emerald-800 sm:ml-auto">※ 30333 = 3333 동일 학급 자동 정렬</span>
+                </div>
+
                 <div id="dialogueGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
             </div>
 
@@ -362,32 +387,50 @@
                         </div>
 
                         <!-- 역할별 대화 가이드 -->
-                        <div id="rpGuestPanel" class="bg-white rounded-xl p-3 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] font-black bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">🙋 손님 대사</span>
-                                <div id="rpGuestText" class="mt-1"></div>
-                                <div class="text-xs font-bold text-stone-600 mt-0.5">"총 얼마인가요?"</div>
+                        <div id="rpGuestPanel" class="bg-white rounded-xl p-3 border border-blue-200 flex flex-col gap-2">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-black bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">🙋 손님 대사</span>
+                                    <div id="rpGuestText" class="mt-1"></div>
+                                    <div class="text-xs font-bold text-stone-600 mt-0.5">"총 얼마인가요?"</div>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 shrink-0">
+                                    <button type="button" onclick="speakChinese('一共多少钱？')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-3 py-2 rounded-xl shadow">
+                                        🔊 모범 발음 (0.7x)
+                                    </button>
+                                    <button type="button" id="rpGuestMicBtn" onclick="startRolePlaySpeech('guest')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-3 py-2 rounded-xl shadow">
+                                        🎤 직접 발음하기
+                                    </button>
+                                </div>
                             </div>
-                            <button type="button" onclick="speakChinese('一共多少钱？')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-3.5 py-2 rounded-xl shadow shrink-0">
-                                🔊 손님 발음 듣기 (0.7x)
-                            </button>
+                            <div id="rpGuestSpeechResult" class="hidden rounded-lg p-2.5 text-xs font-bold border"></div>
                         </div>
 
-                        <div id="rpStaffPanel" class="hidden bg-white rounded-xl p-3 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] font-black bg-red-100 text-red-800 px-2 py-0.5 rounded-full">👨‍🍳 점원 대사 (인민폐 기준)</span>
-                                <div id="rpStaffText" class="text-lg font-hanzi font-black text-red-900 mt-1">一共二十四块钱。</div>
-                                <div id="rpStaffSub" class="text-xs font-bold text-stone-600 mt-0.5">계산서 총액: ¥24 (≈ HK$26 / 4,628원)</div>
+                        <div id="rpStaffPanel" class="hidden bg-white rounded-xl p-3 border border-red-200 flex flex-col gap-2">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-black bg-red-100 text-red-800 px-2 py-0.5 rounded-full">👨‍🍳 점원 대사 (인민폐 기준)</span>
+                                    <div id="rpStaffText" class="text-lg font-hanzi font-black text-red-900 mt-1">一共二十四块钱。</div>
+                                    <div id="rpStaffSub" class="text-xs font-bold text-stone-600 mt-0.5">계산서 총액: ¥24 (≈ HK$26 / 4,628원)</div>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 shrink-0">
+                                    <button type="button" onclick="speakStaffTotalCny()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-black px-3 py-2 rounded-xl shadow">
+                                        🔊 모범 발음 (0.7x)
+                                    </button>
+                                    <button type="button" id="rpStaffMicBtn" onclick="startRolePlaySpeech('staff')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-3 py-2 rounded-xl shadow">
+                                        🎤 직접 발음하기
+                                    </button>
+                                </div>
                             </div>
-                            <button type="button" onclick="speakStaffTotalCny()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-black px-3.5 py-2 rounded-xl shadow shrink-0">
-                                🔊 모범 발음 듣기 (0.7x)
-                            </button>
+                            <div id="rpStaffSpeechResult" class="hidden rounded-lg p-2.5 text-xs font-bold border"></div>
                         </div>
                         <!-- 인민폐 화폐 선택 영역 (100, 50, 20, 10, 5, 1) -->
                         <div class="space-y-2">
-                            <div class="flex items-center justify-between text-xs">
-                                <span class="font-black text-stone-800">화폐 도안을 누를 때마다 지불 화폐가 추가됩니다 (홀수: 앞면 실사 / 짝수: 뒷면 실사):</span>
-                                <button type="button" onclick="resetPaidCny()" class="text-[11px] font-bold text-red-700 underline">지불 초기화</button>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="font-black text-stone-800">화폐 도안을 누를 때마다 지불 화폐가 추가됩니다 (홀수: 앞면 / 짝수: 뒷면):</span>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="resetPaidCny()" class="text-[11px] font-bold text-red-700 underline">지불 초기화</button>
+                                </div>
                             </div>
                             <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
                                 <button type="button" onclick="addPaidCny(100)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-red-800 active:scale-95 transition" style="background: linear-gradient(135deg,#dc2626,#b91c1c);">¥100<br><span class="text-[10px] font-bold opacity-90">一百元</span></button>
@@ -417,6 +460,12 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 <div class="lg:col-span-7 bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-4">
                     <h2 class="text-xl font-black text-red-800">👨‍🍳 나만의 중국 요리 만들기</h2>
+                    <!-- 신규: 3번 탭 전용 개인(학번·이름) / 모둠명 입력 -->
+                    <div class="bg-amber-50 border-2 border-amber-300 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-2">
+                        <span class="text-xs font-black text-red-900 shrink-0">📝 작성자 정보:</span>
+                        <input type="text" id="tab3AuthorInput" placeholder="개인: 학번 이름 (예: 30333 홍길동) 또는 모둠명 (예: 1모둠)" class="flex-1 bg-white border border-amber-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-stone-900">
+                        <span class="text-[10px] font-bold text-amber-900 shrink-0">※ 말하기·테스트 결과와 동일 시트 연동</span>
+                    </div>
                     <div>
                         <label class="block text-sm font-black text-red-900 mb-2">1. 주재료 선택 (최대 5개, 클릭 시 표준어 0.7x 발음)</label>
                         <div id="customIngGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
@@ -532,8 +581,51 @@
     </main>
 
     <!-- 푸터 -->
-    <footer class="bg-red-950 text-amber-100/85 py-4 px-4 mt-8 border-t-4 border-amber-500 no-print">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+    <footer class="bg-red-950 text-amber-100/85 py-6 px-4 mt-8 border-t-4 border-amber-500 no-print space-y-5">
+        <!-- 신규: 타교사 앱 사용 신청하기 -->
+        <div class="max-w-4xl mx-auto bg-red-900/60 border border-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm sm:text-base font-black text-amber-200">📝 타교사 앱 사용 신청하기</h3>
+                    <p class="text-[11px] text-amber-100/80 mt-0.5">수업 활용을 원하시는 선생님은 성함과 구글 이메일을 입력해 신청해 주세요. 승인 후 빈 시트 템플릿 복사 및 사용 안내가 열립니다.</p>
+                </div>
+                <button type="button" onclick="openAdminApprovalModal()" class="bg-stone-900 hover:bg-stone-800 text-amber-300 border border-amber-400/50 text-xs font-black px-3.5 py-2 rounded-xl shrink-0 transition">
+                    🔒 신청보기 (개발자 전용)
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input type="text" id="applyTeacherName" placeholder="선생님 성함 (예: 홍길동)" class="sm:col-span-3 bg-white text-stone-900 text-xs font-bold px-3 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <input type="email" id="applyTeacherEmail" placeholder="구글 이메일 (예: teacher@gmail.com)" class="sm:col-span-5 bg-white text-stone-900 text-xs font-bold px-3 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <button type="button" onclick="submitTeacherApplication()" class="sm:col-span-2 bg-amber-500 hover:bg-amber-400 text-red-950 text-xs font-black px-3 py-2.5 rounded-xl transition">신청하기</button>
+                <button type="button" onclick="checkApprovedTeacherAccess()" class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-3 py-2.5 rounded-xl transition">승인 확인</button>
+            </div>
+            <!-- 개인정보 제공 동의 체크박스 -->
+            <label class="flex items-start gap-2 bg-black/25 border border-amber-400/30 rounded-xl p-2.5 text-[11px] text-amber-100 cursor-pointer select-none">
+                <input type="checkbox" id="applyPrivacyConsent" class="mt-0.5 w-4 h-4 accent-amber-400 shrink-0">
+                <span>
+                    <strong class="text-amber-300">[필수] 개인정보 수집·이용 및 제공 동의:</strong>
+                    앱 사용 승인 안내 및 빈 템플릿 시트 제공을 위해 <b>성함, 구글 이메일</b>을 수집·저장(브라우저 및 개발자 구글 시트)하는 것에 동의합니다.
+                </span>
+            </label>
+            <!-- 승인된 교사에게만 표시되는 빈 시트 복사 & 공유 안내 -->
+            <div id="approvedTeacherPanel" class="hidden bg-emerald-950/90 border-2 border-emerald-400 rounded-xl p-4 space-y-2.5 text-xs text-emerald-50">
+                <div class="font-black text-emerald-300 text-sm">✅ 사용 승인 완료! 내 구글 드라이브로 빈 학생 결과물 시트를 복사하세요.</div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="https://docs.google.com/spreadsheets/d/1G9oqsCmfVTPmYKTGx9yXO-lMhs0pjjTmsEd0_DdVpC8/copy" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black px-4 py-2 rounded-lg shadow transition">
+                        📄 빈 결과물 시트 복사하기 (원작자 데이터 제외)
+                    </a>
+                </div>
+                <div class="bg-black/30 rounded-lg p-3 leading-relaxed space-y-1 text-[11px]">
+                    <div class="font-black text-amber-300">💡 시트 복사 후 공유 설정 안내 (복사 vs 편집, 무엇이 좋을까요?)</div>
+                    <div>• <b>타교사에게는 '복사(사본 만들기)'</b>가 가장 안전합니다. 본인의 학생 데이터가 원작자나 다른 교사에게 섞이지 않습니다.</div>
+                    <div>• <b>내 시트 공유 설정:</b> 학생들에게 시트를 <b>'편집'으로 공유할 필요 없이 비공개(나만 보기)</b>로 두고, 시트 안의 <b>Apps Script 웹 앱</b>만 배포해 앱에 연결하세요. 그래야 학생들이 다른 친구 기록을 지우거나 수정하지 못하고 내 시트에만 안전하게 쌓입니다.</div>
+                    <div>• <b>원작자 데이터 보호:</b> 복사본을 배포하기 전에는 반드시 원작자 본인의 시트에서 <code>student_records</code>의 <b>2행 이하(학생 기록)를 비워 둔 깨끗한 템플릿 시트</b> 링크를 사용하세요.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs pt-2 border-t border-red-800/70">
             <p>홍콩 미센(米線) 메뉴판 추측 & 나만의 중국 요리 만들기 통합 학습 앱</p>
             <p class="font-black text-amber-300 text-sm">개발자: 신윤기 수석</p>
         </div>
@@ -609,11 +701,56 @@
                 </div>
                 <pre id="gasCodePre" class="bg-stone-900 text-emerald-300 text-[10px] p-3 rounded-xl overflow-x-auto">function doPost(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var d = JSON.parse(e.postData.contents);
+  if (d.type === 'dialogue_test') {
+    var sheetName = '회화테스트_' + (d.classLabel || '기타');
+    var dSheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+    if (dSheet.getLastRow() === 0) {
+      dSheet.appendRow(['제출시각','학급','정렬학번(5자리)','입력학번','이름','도전문항수','총점(100)','통과여부','미흡문항(3점이하)']);
+    }
+    dSheet.appendRow([new Date(), d.classLabel, d.normId, d.rawId, d.studentName, d.triedCount, d.totalScore, d.passed ? '통과' : '미흡(재도전)', d.weakItems]);
+    // 학급 시트 내 정렬학번(C열) 오름차순 자동 정렬
+    if (dSheet.getLastRow() > 2) {
+      dSheet.getRange(2, 1, dSheet.getLastRow() - 1, 9).sort({column: 3, ascending: true});
+    }
+    return ContentService.createTextOutput(JSON.stringify({result:'ok'})).setMimeType(ContentService.MimeType.JSON);
+  }
+  if (d.type === 'teacher_apply') {
+    var tSheet = ss.getSheetByName('teacher_applications') || ss.insertSheet('teacher_applications');
+    if (tSheet.getLastRow() === 0) {
+      tSheet.appendRow(['신청시각','선생님성함','구글이메일','정보제공동의','동의시각','승인상태']);
+    }
+    tSheet.appendRow([new Date(), d.name, d.email, d.consent ? '동의완료' : '미동의', d.consentAt, '대기중']);
+    return ContentService.createTextOutput(JSON.stringify({result:'ok'})).setMimeType(ContentService.MimeType.JSON);
+  }
+  if (d.type === 'teacher_approve') {
+    var list = d.targets || [];
+    var tSheet2 = ss.getSheetByName('teacher_applications');
+    list.forEach(function(t) {
+      if (t.email) {
+        MailApp.sendEmail({
+          to: t.email,
+          subject: '[승인 완료] 신윤기 수석선생님의 중국 요리 정복 앱 사용 승인',
+          body: (t.name ? t.name + ' 선생님, 안녕하세요!\n\n' : '') +
+                '축하합니다 신윤기 수석선생님의 중국 요리 정복 앱 사용을 승인받았습니다.\n\n' +
+                '앱 하단의 [승인 확인] 버튼에 신청하신 구글 이메일을 입력하시면 빈 결과물 시트 복사 안내가 열립니다.'
+        });
+      }
+      if (tSheet2 && tSheet2.getLastRow() > 1) {
+        var rows = tSheet2.getDataRange().getValues();
+        for (var i = 1; i < rows.length; i++) {
+          if (String(rows[i][2]).trim().toLowerCase() === String(t.email).trim().toLowerCase()) {
+            tSheet2.getRange(i + 1, 6).setValue('승인완료');
+          }
+        }
+      }
+    });
+    return ContentService.createTextOutput(JSON.stringify({result:'mail_sent'})).setMimeType(ContentService.MimeType.JSON);
+  }
   var sheet = ss.getSheetByName('student_records') || ss.insertSheet('student_records');
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['제출시각','활동구분','모둠/학번','이름','요리명(한글)','요리명(중국어)','주재료','조리법','맛/양','제작이유','건강효능']);
   }
-  var d = JSON.parse(e.postData.contents);
   sheet.appendRow([new Date(), d.activityType, d.groupOrId, d.studentName, d.titleKo, d.titleZh, d.ingredients, d.method, d.taste, d.reason, d.health]);
   return ContentService.createTextOutput(JSON.stringify({result:'ok'})).setMimeType(ContentService.MimeType.JSON);
 }</pre>
@@ -638,6 +775,33 @@
             <div class="flex gap-2">
                 <a id="infoGoogleLink" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-red-700 text-white text-xs font-black">🔍 구글 사진 보기</a>
                 <button onclick="closeOrderInfoModal()" class="px-5 py-2.5 rounded-xl bg-stone-800 text-white text-xs font-black">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 6: 개발자 전용 교사 신청 내역 & 승인 관리 모달 -->
+    <div id="adminApprovalModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 border-4 border-amber-500 shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="text-lg font-black text-red-900">🔒 교사 앱 사용 신청 내역 (개발자 전용)</h3>
+                <button type="button" onclick="closeAdminApprovalModal()" class="text-stone-400 hover:text-red-600 font-black text-xl">✕</button>
+            </div>
+            <div id="adminPinGate" class="bg-amber-50 p-4 rounded-xl border border-amber-300 space-y-2.5 text-center">
+                <p class="text-xs font-bold text-stone-700">신청자 목록과 승인 기능은 개발자(신윤기 수석)만 볼 수 있습니다. PIN을 입력하세요. <span class="text-stone-500">(기본: 0000)</span></p>
+                <div class="flex justify-center gap-2">
+                    <input type="password" id="adminPinInput" placeholder="PIN 4자리" class="w-36 text-center text-sm font-black p-2 border-2 border-amber-400 rounded-lg">
+                    <button type="button" onclick="unlockAdminApproval()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-black px-4 py-2 rounded-lg">열기</button>
+                </div>
+            </div>
+            <div id="adminApprovalContent" class="hidden space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-100 p-3 rounded-xl">
+                    <span class="text-xs font-black text-stone-800">총 신청: <span id="adminTotalCount" class="text-red-700">0</span>명</span>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="approveAllTeachers()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black px-3.5 py-2 rounded-lg">✅ 대기 인원 전체 일괄승인</button>
+                        <button type="button" onclick="clearTeacherApplications()" class="bg-stone-300 hover:bg-stone-400 text-stone-800 text-xs font-bold px-3 py-2 rounded-lg">목록 비우기</button>
+                    </div>
+                </div>
+                <div id="adminApplicantList" class="space-y-2"></div>
             </div>
         </div>
     </div>
@@ -671,6 +835,35 @@
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'zh-CN'; // 중국어 표준어(보통화) 고정
             utter.rate = 0.7;     // 0.7배속 고정
+            window.speechSynthesis.speak(utter);
+        }
+        let activeDlgSpeakKey = null;
+        function toggleDlgSpeak(key, text) {
+            if (!text || !('speechSynthesis' in window)) return;
+            if (activeDlgSpeakKey === key && window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+                activeDlgSpeakKey = null;
+                renderDialogues(currentDlgFilter);
+                return;
+            }
+            window.speechSynthesis.cancel();
+            activeDlgSpeakKey = key;
+            renderDialogues(currentDlgFilter);
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'zh-CN';
+            utter.rate = 0.7;
+            utter.onend = () => {
+                if (activeDlgSpeakKey === key) {
+                    activeDlgSpeakKey = null;
+                    renderDialogues(currentDlgFilter);
+                }
+            };
+            utter.onerror = () => {
+                if (activeDlgSpeakKey === key) {
+                    activeDlgSpeakKey = null;
+                    renderDialogues(currentDlgFilter);
+                }
+            };
             window.speechSynthesis.speak(utter);
         }
         function showToast(msg) {
@@ -1109,6 +1302,9 @@
         }
         function filterDialogue(role, el) {
             currentDlgFilter = role;
+            showOnlyWeakDlg = false;
+            const weakBtn = document.getElementById('btnFilterWeakDlg');
+            if (weakBtn) weakBtn.textContent = '🔁 미흡한 문항만 보기';
             document.querySelectorAll('.dlg-filter').forEach(b => b.className = 'dlg-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold');
             if (el) el.className = 'dlg-filter bg-red-700 text-white px-3.5 py-1.5 rounded-full text-xs font-black';
             renderDialogues(role);
@@ -1118,647 +1314,1241 @@
             document.getElementById('btnToggleDlgMeaning').textContent = showDialogueMeanings ? '🙈 우리말 뜻 숨기기' : '👀 우리말 뜻 보기';
             renderDialogues(currentDlgFilter);
         }
-        function renderDialogues(role) {
-            const list = role==='all' ? dialogueData : dialogueData.filter(d => d.role === role);
-            document.getElementById('dialogueGrid').innerHTML = list.map(d => {
-                const hz = scriptMode==='trad' ? d.trad : d.simp;
-                const badge = d.role==='staff' ? `👨‍🍳 종업원 ${d.num}` : `🙋 손님 ${d.num}`;
-                return `<button onclick="speakChinese('${d.simp}')" class="card-flip bg-white rounded-2xl p-3.5 border-2 border-amber-200 text-left flex flex-col gap-2">
-                    <div class="flex justify-between"><span class="text-xs font-black px-2 py-0.5 rounded-full bg-red-100 text-red-800">${badge}</span><span class="text-xs font-bold text-red-700">🔊 표준어 0.7x</span></div>
-                    <div>${renderRubyHanzi(hz, d.pinyin, 'char-row-sm', true)}</div>
-                    <div class="pt-1.5 border-t text-sm font-bold text-stone-800 ${showDialogueMeanings?'':'hidden'}">${d.ko}</div>
-                </button>`;
+
+        // ===== TAB 1: 기초 회화문 20개 읽기/발음 수준 테스트 =====
+        let dlgTestResults = {}; // { key: { score, spoken, charsHtml } }
+        let dlgRecognition = null;
+        let dlgRecordingKey = null;
+        let showOnlyWeakDlg = false;
+
+        function getDlgKey(d) { return `${d.role}_${d.num}`; }
+
+        function renderDialogues(role = 'all') {
+            const grid = document.getElementById('dialogueGrid');
+            if (!grid) return;
+            let list = dialogueData.filter(d => role === 'all' || d.role === role);
+            if (showOnlyWeakDlg) {
+                list = list.filter(d => {
+                    const r = dlgTestResults[getDlgKey(d)];
+                    return !r || r.score <= 3;
+                });
+            }
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center text-xs font-bold text-stone-500 py-8 bg-white rounded-2xl border-2 border-dashed border-amber-300">조건에 맞는 회화문이 없습니다.</div>`;
+                return;
+            }
+            grid.innerHTML = list.map(d => {
+                const key = getDlgKey(d);
+                const text = scriptMode === 'trad' ? d.trad : d.simp;
+                const res = dlgTestResults[key];
+                const isSpeaking = activeDlgSpeakKey === key;
+                const isRecording = dlgRecordingKey === key;
+                const roleBadge = d.role === 'staff'
+                    ? `<span class="bg-red-100 text-red-800 text-[10px] font-black px-2 py-0.5 rounded-full">👨‍🍳 종업원 ${d.num}</span>`
+                    : `<span class="bg-blue-100 text-blue-800 text-[10px] font-black px-2 py-0.5 rounded-full">🙋 손님 ${d.num}</span>`;
+                const scoreBadge = res
+                    ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full ${res.score >= 4 ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-red-950'}">${res.score} / 5점</span>`
+                    : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">미응시</span>`;
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 border-2 ${res ? (res.score >= 4 ? 'border-emerald-400' : 'border-amber-400') : 'border-amber-200'} shadow-sm space-y-2 card-flip">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">${roleBadge}${scoreBadge}</div>
+                            <div class="flex items-center gap-1 no-print">
+                                <button type="button" onclick="toggleDlgSpeak('${key}', '${text}')" class="px-2.5 py-1 rounded-lg text-[11px] font-black transition ${isSpeaking ? 'bg-stone-800 text-amber-200' : 'bg-amber-100 hover:bg-amber-200 text-red-900'}">
+                                    ${isSpeaking ? '⏹️ 멈춤' : '🔊 모범발음 읽기'}
+                                </button>
+                                <button type="button" onclick="toggleDlgRecord('${key}', '${d.simp}')" class="px-2.5 py-1 rounded-lg text-[11px] font-black transition ${isRecording ? 'bg-red-600 text-white animate-pulse' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                                    ${isRecording ? '🛑 녹음 중지' : '🎤 녹음 시작'}
+                                </button>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleDlgSpeak('${key}', '${text}')" class="w-full text-left pt-1">
+                            ${renderRubyHanzi(text, d.pinyin, 'char-row-sm', true)}
+                        </button>
+                        ${showDialogueMeanings ? `<div class="text-xs font-bold text-stone-700 bg-amber-50/70 rounded-lg px-2.5 py-1.5">${d.ko}</div>` : ''}
+                        ${res ? `
+                            <div class="bg-stone-50 border border-stone-200 rounded-xl p-2 text-xs space-y-1">
+                                <div class="font-bold text-stone-500 text-[10px]">발음 채점 결과 (인식: "${res.spoken || '-'}")</div>
+                                <div class="font-hanzi text-base font-black tracking-wide">${res.charsHtml}</div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
             }).join('');
+            updateDlgTestSummary();
         }
+
+        function toggleDlgRecord(key, targetSimp) {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                return showToast('⚠️ 이 브라우저는 음성 인식을 지원하지 않습니다. Chrome을 사용해 주세요.');
+            }
+            if (dlgRecordingKey === key && dlgRecognition) {
+                try { dlgRecognition.stop(); } catch (e) {}
+                dlgRecordingKey = null;
+                renderDialogues(currentDlgFilter);
+                return;
+            }
+            if (dlgRecognition) {
+                try { dlgRecognition.abort(); } catch (e) {}
+            }
+            dlgRecognition = new SpeechRec();
+            dlgRecognition.lang = 'zh-CN';
+            dlgRecognition.interimResults = false;
+            dlgRecognition.maxAlternatives = 1;
+            dlgRecordingKey = key;
+            renderDialogues(currentDlgFilter);
+
+            dlgRecognition.onresult = (event) => {
+                const spoken = (event.results[0][0].transcript || '').replace(/[。？！，、\s]/g, '');
+                const targetChars = Array.from(targetSimp.replace(/[。？！，、\s]/g, ''));
+                let matchCount = 0;
+                const charsHtml = targetChars.map(ch => {
+                    const ok = spoken.includes(ch);
+                    if (ok) matchCount++;
+                    return `<span style="color:${ok ? '#059669' : '#7c2d12'};">${ch}</span>`;
+                }).join(' ');
+                const ratio = targetChars.length > 0 ? matchCount / targetChars.length : 0;
+                let score = 0;
+                if (ratio >= 0.85) score = 5;
+                else if (ratio >= 0.65) score = 4;
+                else if (ratio >= 0.4) score = 3;
+                else if (ratio > 0) score = 2;
+                else score = 1;
+
+                dlgTestResults[key] = { score, spoken, charsHtml };
+                dlgRecordingKey = null;
+                updateDlgTestSummary();
+                renderDialogues(currentDlgFilter);
+                showToast(`🎤 채점 완료: ${score} / 5점`);
+            };
+            dlgRecognition.onerror = () => {
+                dlgRecordingKey = null;
+                renderDialogues(currentDlgFilter);
+                showToast('음성이 인식되지 않았습니다. 다시 시도해 주세요.');
+            };
+            dlgRecognition.onend = () => {
+                if (dlgRecordingKey === key) {
+                    dlgRecordingKey = null;
+                    renderDialogues(currentDlgFilter);
+                }
+            };
+            try {
+                dlgRecognition.start();
+                showToast('🎤 중국어로 또박또박 읽어보세요!');
+            } catch (e) {
+                dlgRecordingKey = null;
+                renderDialogues(currentDlgFilter);
+            }
+        }
+
+        function updateDlgTestSummary() {
+            const totalScore = Object.values(dlgTestResults).reduce((sum, r) => sum + (r.score || 0), 0);
+            const scoreEl = document.getElementById('dlgTotalScore');
+            const badgeEl = document.getElementById('dlgPassBadge');
+            if (scoreEl) scoreEl.textContent = totalScore;
+            if (badgeEl) {
+                if (totalScore >= 70) {
+                    badgeEl.textContent = '🎉 통과! (70점 이상)';
+                    badgeEl.className = 'text-xs font-black px-2.5 py-1 rounded-full bg-emerald-600 text-white';
+                } else {
+                    badgeEl.textContent = `도전 중 (통과까지 ${Math.max(0, 70 - totalScore)}점 남음)`;
+                    badgeEl.className = 'text-xs font-black px-2.5 py-1 rounded-full bg-stone-200 text-stone-700';
+                }
+            }
+        }
+
+        function toggleWeakDialogueFilter() {
+            showOnlyWeakDlg = !showOnlyWeakDlg;
+            const btn = document.getElementById('btnFilterWeakDlg');
+            if (btn) btn.textContent = showOnlyWeakDlg ? '📋 전체 문항 보기' : '🔁 미흡한 문항만 보기';
+            renderDialogues(currentDlgFilter);
+        }
+
+        function resetDialogueTest() {
+            dlgTestResults = {};
+            showOnlyWeakDlg = false;
+            const btn = document.getElementById('btnFilterWeakDlg');
+            if (btn) btn.textContent = '🔁 미흡한 문항만 보기';
+            updateDlgTestSummary();
+            renderDialogues(currentDlgFilter);
+            showToast('기초 회화문 읽기 테스트 기록이 초기화되었습니다.');
+        }
+
+        function normalizeStudentId(raw) {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (digits.length === 4) {
+                const g = digits[0], c = '0' + digits[1], n = digits.slice(2);
+                return { normId: g + c + n, classLabel: `${g}-${c}반` };
+            }
+            if (digits.length === 5) {
+                const g = digits[0], c = digits.slice(1, 3), n = digits.slice(3);
+                return { normId: g + c + n, classLabel: `${g}-${c}반` };
+            }
+            return { normId: digits || raw, classLabel: '기타' };
+        }
+
+        function submitDialogueTestToSheet() {
+            const rawId = (document.getElementById('dlgStudentIdInput')?.value || '').trim();
+            const studentName = (document.getElementById('dlgStudentNameInput')?.value || '').trim();
+            if (!rawId || !studentName) return showToast('학번과 이름을 모두 입력해 주세요.');
+            if (!sheetWebAppUrl) { showToast('교사 설정에서 구글 시트 웹 앱 URL을 먼저 저장하세요.'); return openTeacherModal(); }
+            const { normId, classLabel } = normalizeStudentId(rawId);
+            const triedCount = Object.keys(dlgTestResults).length;
+            const totalScore = Object.values(dlgTestResults).reduce((sum, r) => sum + (r.score || 0), 0);
+            const weakItems = dialogueData
+                .filter(d => { const r = dlgTestResults[getDlgKey(d)]; return !r || r.score <= 3; })
+                .map(d => `${d.role === 'staff' ? '종' : '손'}${d.num}`)
+                .join(', ');
+            fetch(sheetWebAppUrl, {
+                method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type: 'dialogue_test', classLabel, normId, rawId, studentName,
+                    triedCount, totalScore, passed: totalScore >= 70, weakItems
+                })
+            }).then(() => {});
+            // 동일 시트(student_records)에도 학번·이름 기준으로 통합 기록
+            fetch(sheetWebAppUrl, {
+                method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    activityType: '기초회화문 읽기테스트',
+                    groupOrId: `${classLabel} ${normId}`,
+                    studentName,
+                    titleKo: `총점 ${totalScore}/100 (${totalScore >= 70 ? '통과' : '미흡'})`,
+                    titleZh: `도전 ${triedCount}/20문항`,
+                    ingredients: weakItems ? `미흡: ${weakItems}` : '전체 우수',
+                    method: '말하기 테스트',
+                    taste: totalScore >= 70 ? '통과' : '재도전',
+                    reason: `입력학번: ${rawId}`,
+                    health: ''
+                })
+            }).then(() => showToast(`✅ ${classLabel} ${studentName} 학생 결과(${totalScore}점) 동일 시트 제출 완료!`));
+        }
+
+        // ===== TAB 1-2: 요리 재료 그림카드 (45) =====
         function filterIng45(cat, el) {
             currentIng45Filter = cat;
             document.querySelectorAll('.ing45-filter').forEach(b => b.className = 'ing45-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold');
             if (el) el.className = 'ing45-filter bg-red-700 text-white px-3.5 py-1.5 rounded-full text-xs font-black';
             renderIng45Cards(cat);
         }
-        function renderIng45Cards(cat) {
-            const list = cat==='all' ? ing45Data : ing45Data.filter(v => v.cat === cat);
-            document.getElementById('ing45Grid').innerHTML = list.map(v => `<button onclick="speakChinese('${v.simp}')" class="card-flip bg-white rounded-2xl p-3 border-2 border-amber-200 flex flex-col items-center text-center">
-                <div class="text-3xl mb-1">${v.emoji}</div>${renderRubyHanzi(scriptMode==='trad'?v.trad:v.simp, v.pinyin, 'char-row-sm')}
-                <div class="mt-2 pt-1.5 border-t w-full text-xs font-black text-stone-800">${v.ko}</div>
-            </button>`).join('');
+        function renderIng45Cards(cat = 'all') {
+            const grid = document.getElementById('ing45Grid');
+            if (!grid) return;
+            const list = ing45Data.filter(x => cat === 'all' || x.cat === cat);
+            grid.innerHTML = list.map(item => {
+                const text = scriptMode === 'trad' ? item.trad : item.simp;
+                return `
+                    <button type="button" onclick="speakChinese('${text}')" class="bg-white rounded-2xl p-3 border-2 border-amber-200 hover:border-red-500 shadow-sm text-center card-flip flex flex-col items-center justify-between gap-1.5">
+                        <span class="text-3xl">${item.emoji}</span>
+                        <div>${renderRubyHanzi(text, item.pinyin, 'char-row-sm')}</div>
+                        <span class="text-xs font-black text-stone-700 bg-amber-50 px-2 py-0.5 rounded-full">${item.ko}</span>
+                    </button>
+                `;
+            }).join('');
         }
+
+        // ===== TAB 1-3: 조리법·손질법 (12) =====
         function filterVocab(cat, el) {
             currentVocabFilter = cat;
             document.querySelectorAll('.vocab-filter').forEach(b => b.className = 'vocab-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold');
             if (el) el.className = 'vocab-filter bg-red-700 text-white px-3.5 py-1.5 rounded-full text-xs font-black';
             renderVocabCards(cat);
         }
-        function renderVocabCards(cat) {
-            const list = cat==='all' ? vocabData : vocabData.filter(v => v.cat === cat);
-            document.getElementById('vocabGrid').innerHTML = list.map(v => `<button onclick="speakChinese('${v.simp}')" class="card-flip bg-white rounded-2xl p-3 border-2 border-amber-200 flex flex-col items-center text-center">
-                <div class="text-3xl mb-1">${v.emoji}</div>${renderRubyHanzi(scriptMode==='trad'?v.trad:v.simp, v.pinyin, 'char-row-md')}
-                <div class="mt-2 pt-1.5 border-t w-full text-xs font-black text-stone-800">${v.ko}</div>
-            </button>`).join('');
+        function renderVocabCards(cat = 'all') {
+            const grid = document.getElementById('vocabGrid');
+            if (!grid) return;
+            const list = vocabData.filter(x => cat === 'all' || x.cat === cat);
+            grid.innerHTML = list.map(item => {
+                const text = scriptMode === 'trad' ? item.trad : item.simp;
+                return `
+                    <button type="button" onclick="speakChinese('${text}')" class="bg-white rounded-2xl p-3 border-2 border-orange-200 hover:border-red-500 shadow-sm text-center card-flip flex flex-col items-center justify-between gap-1.5">
+                        <span class="text-3xl">${item.emoji}</span>
+                        <div>${renderRubyHanzi(text, item.pinyin, 'char-row-sm')}</div>
+                        <span class="text-xs font-black text-stone-700 bg-orange-50 px-2 py-0.5 rounded-full">${item.ko}</span>
+                    </button>
+                `;
+            }).join('');
         }
-        let gamePool=[], gamePairs=[], leftOrder=[], rightOrder=[], matchedIds=new Set(), selectedLeft=null, selectedRight=null, matchCount=0;
+
+        // ===== TAB 1-4: 짝 맞추기 게임 (6쌍) =====
+        let matchPairs = [], matchSelectedLeft = null, matchSelectedRight = null, matchMatchedIds = new Set();
         function initMatchGame() {
-            selectedLeft=null; selectedRight=null; matchCount=0; matchedIds.clear();
-            document.getElementById('gameCompleteBanner').classList.add('hidden');
-            gamePool = [...vocabData, ...ing45Data];
-            gamePairs = [...gamePool].sort(() => Math.random()-0.5).slice(0, 6);
-            leftOrder = [...gamePairs].sort(() => Math.random()-0.5);
-            rightOrder = [...gamePairs].sort(() => Math.random()-0.5);
-            document.getElementById('gameScore').textContent = '0 / 6';
+            const pool = [...vocabData].sort(() => Math.random() - 0.5).slice(0, 6);
+            matchPairs = pool;
+            matchSelectedLeft = null;
+            matchSelectedRight = null;
+            matchMatchedIds = new Set();
+            const banner = document.getElementById('gameCompleteBanner');
+            if (banner) banner.classList.add('hidden');
+            const scoreEl = document.getElementById('gameScore');
+            if (scoreEl) scoreEl.textContent = '0 / 6';
             renderMatchGameDOM();
         }
         function renderMatchGameDOM() {
-            document.getElementById('matchLeftCol').innerHTML = leftOrder.map(v => `<button id="ml-${v.id}" onclick="selectMatch('left','${v.id}')" class="w-full py-2.5 px-2 rounded-xl bg-white border-2 border-red-200 flex items-center justify-center gap-2 ${matchedIds.has(v.id)?'match-correct':''}"><span>${v.emoji}</span>${renderRubyHanzi(scriptMode==='trad'?v.trad:v.simp, v.pinyin, 'char-row-sm')}</button>`).join('');
-            document.getElementById('matchRightCol').innerHTML = rightOrder.map(v => `<button id="mr-${v.id}" onclick="selectMatch('right','${v.id}')" class="w-full py-4 px-2 rounded-xl bg-white border-2 border-amber-300 font-bold text-sm ${matchedIds.has(v.id)?'match-correct':''}">${v.ko}</button>`).join('');
+            const leftCol = document.getElementById('matchLeftCol');
+            const rightCol = document.getElementById('matchRightCol');
+            if (!leftCol || !rightCol || matchPairs.length === 0) return;
+            leftCol.innerHTML = matchPairs.map(p => {
+                const text = scriptMode === 'trad' ? p.trad : p.simp;
+                const cls = matchMatchedIds.has(p.id) ? 'match-correct' : (matchSelectedLeft === p.id ? 'match-selected' : 'bg-white border-amber-200');
+                return `<button type="button" onclick="selectMatchLeft('${p.id}', '${text}')" class="w-full p-2.5 rounded-xl border-2 font-black text-center transition ${cls}">${renderRubyHanzi(text, p.pinyin, 'char-row-sm')}</button>`;
+            }).join('');
+            const shuffledRight = [...matchPairs].sort((a, b) => a.ko.localeCompare(b.ko));
+            rightCol.innerHTML = shuffledRight.map(p => {
+                const cls = matchMatchedIds.has(p.id) ? 'match-correct' : (matchSelectedRight === p.id ? 'match-selected' : 'bg-white border-amber-200');
+                return `<button type="button" onclick="selectMatchRight('${p.id}')" class="w-full p-3 rounded-xl border-2 font-black text-sm text-stone-800 transition ${cls}">${p.emoji} ${p.ko}</button>`;
+            }).join('');
         }
-        function selectMatch(side, id) {
-            if (side==='left') {
-                document.querySelectorAll('#matchLeftCol button').forEach(b=>b.classList.remove('match-selected'));
-                document.getElementById(`ml-${id}`).classList.add('match-selected'); selectedLeft = id;
-                const it = gamePool.find(v=>v.id===id); if (it) speakChinese(it.simp);
-            } else {
-                document.querySelectorAll('#matchRightCol button').forEach(b=>b.classList.remove('match-selected'));
-                document.getElementById(`mr-${id}`).classList.add('match-selected'); selectedRight = id;
-            }
-            if (selectedLeft && selectedRight) {
-                const l = document.getElementById(`ml-${selectedLeft}`), r = document.getElementById(`mr-${selectedRight}`);
-                if (selectedLeft === selectedRight) {
-                    matchedIds.add(selectedLeft); l.classList.add('match-correct'); r.classList.add('match-correct'); matchCount++;
-                    document.getElementById('gameScore').textContent = `${matchCount} / 6`;
-                    if (matchCount === 6) document.getElementById('gameCompleteBanner').classList.remove('hidden');
-                } else {
-                    l.classList.add('match-wrong'); r.classList.add('match-wrong');
-                    setTimeout(() => { l.classList.remove('match-wrong','match-selected'); r.classList.remove('match-wrong','match-selected'); }, 350);
+        function selectMatchLeft(id, text) {
+            if (matchMatchedIds.has(id)) return;
+            speakChinese(text);
+            matchSelectedLeft = id;
+            checkMatchPair();
+            renderMatchGameDOM();
+        }
+        function selectMatchRight(id) {
+            if (matchMatchedIds.has(id)) return;
+            matchSelectedRight = id;
+            checkMatchPair();
+            renderMatchGameDOM();
+        }
+        function checkMatchPair() {
+            if (!matchSelectedLeft || !matchSelectedRight) return;
+            if (matchSelectedLeft === matchSelectedRight) {
+                matchMatchedIds.add(matchSelectedLeft);
+                matchSelectedLeft = null;
+                matchSelectedRight = null;
+                const scoreEl = document.getElementById('gameScore');
+                if (scoreEl) scoreEl.textContent = `${matchMatchedIds.size} / 6`;
+                if (matchMatchedIds.size === 6) {
+                    const banner = document.getElementById('gameCompleteBanner');
+                    if (banner) banner.classList.remove('hidden');
+                    showToast('🎉 6쌍 모두 맞췄습니다!');
                 }
-                selectedLeft=null; selectedRight=null;
+            } else {
+                showToast('다시 생각해 보세요!');
+                matchSelectedLeft = null;
+                matchSelectedRight = null;
             }
         }
 
-        // ===== TAB 2: 주문서 렌더링 & 실사/해설 팝업(교사용) =====
+        // ===== TAB 2: 홍콩 미센 주문서 & 인민폐 역할극 =====
+        let currentTotalCnyInt = 24, currentTotalHkdVal = 26, currentTotalKrwStr = '4,628';
+        let paidCnyTotal = 0;
+        let paidBills = [];
+        let billTapCounts = { 100: 0, 50: 0, 20: 0, 10: 0, 5: 0, 1: 0 };
+
+        const FIXED_BILL_PHOTOS = Object.freeze({
+            '100_front': '100 앞.jpg', '100_back': '100 뒤.jpg',
+            '50_front': '50앞.jpg', '50_back': '50뒤.jpg',
+            '20_front': '20_front.jpg', '20_back': '20_back.jpg',
+            '10_front': '10 앞.jpg', '10_back': '10뒤.jpg',
+            '5_front': '5 앞.jpg', '5_back': '5 뒤.jpg',
+            '1_front': '1 앞.jpg', '1_back': '1 뒤.jpg'
+        });
+
         function renderOrderForm() {
-            const curBase = document.querySelector('input[name="baseMenu"]:checked')?.value || 'H1';
-            const curSpicy = document.querySelector('input[name="spicy"]:checked')?.value || 'C2';
-            const curSour = document.querySelector('input[name="sour"]:checked')?.value || 'D2';
-            const curTops = Array.from(document.querySelectorAll('input[name="topping"]:checked')).map(c=>c.value);
-            const curSpecs = Array.from(document.querySelectorAll('input[name="special"]:checked')).map(c=>c.value);
-
-            const infoBtn = (code) => isStudentMode ? '' : `<button type="button" onclick="event.preventDefault();event.stopPropagation();openOrderInfoModal('${code}')" class="no-print text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300 px-1.5 py-0.5 rounded hover:bg-emerald-200">📷 실사/해설</button>`;
-
-            document.getElementById('baseMenuGrid').innerHTML = baseMenuList.map(b => {
-                const checked = curBase === b.code;
-                return `<label onclick="speakChinese('${b.simp}')" class="order-cell ${checked?'selected':''} flex items-center justify-between gap-2 p-2.5 rounded-lg cursor-pointer">
-                    <div class="flex items-center gap-2"><input type="radio" name="baseMenu" value="${b.code}" ${checked?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="w-4 h-4 accent-red-600">
-                    <div><div class="flex items-center gap-1 flex-wrap"><span class="text-xs font-black bg-red-600 text-white px-1.5 py-0.5 rounded">${b.code}</span><span class="text-xs font-black text-amber-900 bg-amber-100 border px-1 rounded">$${b.price}</span>${infoBtn(b.code)}</div>
-                    <div class="mt-1">${renderRubyHanzi(scriptMode==='trad'?b.trad:b.simp, b.pinyin, 'char-row-sm', true)}</div>
-                    <span class="kor-hint ${showOrderAnswers?'':'hidden'} text-xs font-bold text-emerald-700 block mt-0.5">→ ${b.ko}</span></div></div></label>`;
-            }).join('');
-
-            document.getElementById('toppingGrid').innerHTML = toppingList.map(t => {
-                const checked = curTops.includes(t.code);
-                return `<label onclick="speakChinese('${t.simp}')" class="order-cell ${checked?'selected':''} flex flex-col justify-between p-2 rounded-lg cursor-pointer">
-                    <div class="flex items-center justify-between mb-1"><div class="flex items-center gap-1"><input type="checkbox" name="topping" value="${t.code}" ${checked?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="w-3.5 h-3.5 accent-red-600"><span class="text-[10px] font-black bg-red-600 text-white px-1 py-0.5 rounded">${t.code}</span></div><span class="text-[10px] font-black text-amber-900 bg-amber-100 border px-1 rounded">$${t.price}</span></div>
-                    <div class="text-center">${renderRubyHanzi(scriptMode==='trad'?t.trad:t.simp, t.pinyin, 'char-row-sm')}</div>
-                    <div class="flex items-center justify-center gap-1 mt-1">${infoBtn(t.code)}</div>
-                    <span class="kor-hint ${showOrderAnswers?'':'hidden'} text-[11px] font-bold text-emerald-700 text-center block mt-0.5">${t.ko}</span></label>`;
-            }).join('');
-
-            document.getElementById('spicyGrid').innerHTML = spicyList.map(s => `<label onclick="speakChinese('${s.simp}')" class="order-cell ${curSpicy===s.code?'selected':''} flex flex-col items-center p-1.5 rounded-lg cursor-pointer text-center">
-                <div class="flex items-center gap-1 mb-0.5"><input type="radio" name="spicy" value="${s.code}" ${curSpicy===s.code?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="accent-red-600"><span class="text-[10px] font-black text-red-700">${s.code}</span></div>
-                ${renderRubyHanzi(scriptMode==='trad'?s.trad:s.simp, s.pinyin, 'char-row-sm')}<span class="kor-hint ${showOrderAnswers?'':'hidden'} text-[10px] text-emerald-700 font-bold mt-0.5">${s.ko}</span></label>`).join('');
-
-            document.getElementById('sourGrid').innerHTML = sourList.map(d => `<label onclick="speakChinese('${d.simp}')" class="order-cell ${curSour===d.code?'selected':''} flex flex-col items-center p-1.5 rounded-lg cursor-pointer text-center">
-                <div class="flex items-center gap-1 mb-0.5"><input type="radio" name="sour" value="${d.code}" ${curSour===d.code?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="accent-red-600"><span class="text-[10px] font-black text-red-700">${d.code}</span></div>
-                ${renderRubyHanzi(scriptMode==='trad'?d.trad:d.simp, d.pinyin, 'char-row-sm')}<span class="kor-hint ${showOrderAnswers?'':'hidden'} text-[10px] text-emerald-700 font-bold mt-0.5">${d.ko}</span></label>`).join('');
-
-            document.getElementById('specialGrid').innerHTML = specialList.map(e => `<label onclick="speakChinese('${e.simp}')" class="order-cell ${curSpecs.includes(e.code)?'selected':''} flex flex-col items-center p-1.5 rounded-lg cursor-pointer text-center">
-                <div class="flex items-center gap-1 mb-0.5"><input type="checkbox" name="special" value="${e.code}" ${curSpecs.includes(e.code)?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="w-3.5 h-3.5 accent-red-600"><span class="text-[10px] font-black bg-amber-500 text-red-950 px-1 rounded">${e.code}</span>${e.price>0?`<span class="text-[10px] font-black bg-amber-100 border px-1 rounded">$${e.price}</span>`:''}</div>
-                ${renderRubyHanzi(scriptMode==='trad'?e.trad:e.simp, e.pinyin, 'char-row-sm')}<span class="kor-hint ${showOrderAnswers?'':'hidden'} text-[10px] text-emerald-700 font-bold mt-0.5">${e.ko}</span></label>`).join('');
+            const baseGrid = document.getElementById('baseMenuGrid');
+            if (baseGrid) {
+                const curBase = document.querySelector('input[name="baseMenu"]:checked')?.value || 'H1';
+                baseGrid.innerHTML = baseMenuList.map(b => {
+                    const txt = scriptMode === 'trad' ? b.trad : b.simp;
+                    return `<label class="order-cell rounded-lg p-2 cursor-pointer flex items-center justify-between gap-2 ${curBase===b.code?'selected':''}">
+                        <div class="flex items-center gap-2"><input type="radio" name="baseMenu" value="${b.code}" ${curBase===b.code?'checked':''} onchange="speakChinese('${txt}');updateBowlVisual()" class="accent-red-700 w-4 h-4">
+                        <span class="font-bold text-xs text-red-700">${b.code}</span> ${renderRubyHanzi(txt, b.pinyin, 'char-row-sm', true)}</div>
+                        <div class="text-right">
+                            <span class="text-xs font-black text-red-800">$${b.price}</span>
+                            <div class="mt-0.5 flex items-center justify-end gap-1">
+                                <button type="button" onclick="event.preventDefault();openOrderInfoModal('${b.code}')" class="text-[10px] bg-blue-100 hover:bg-blue-200 px-1.5 py-0.5 rounded font-bold text-blue-900 border border-blue-300">📖 뜻·설명</button>
+                                ${!isStudentMode ? `<button type="button" onclick="event.preventDefault();openOrderInfoModal('${b.code}')" class="teacher-only text-[10px] bg-amber-100 hover:bg-amber-200 px-1.5 py-0.5 rounded font-bold text-red-900 border border-amber-300">📷 사진 보기</button>` : ''}
+                            </div>
+                            ${showOrderAnswers?`<div class="text-[10px] font-bold text-stone-600 mt-0.5">${b.ko}</div>`:''}
+                        </div>
+                    </label>`;
+                }).join('');
+            }
+            const topGrid = document.getElementById('toppingGrid');
+            if (topGrid) {
+                const checked = new Set(Array.from(document.querySelectorAll('input[name="topping"]:checked')).map(c => c.value));
+                topGrid.innerHTML = toppingList.map(t => {
+                    const txt = scriptMode === 'trad' ? t.trad : t.simp;
+                    return `<label class="order-cell rounded-lg p-2 cursor-pointer flex flex-col justify-between gap-1 ${checked.has(t.code)?'selected':''}">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10px] font-black text-red-700">${t.code}</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="event.preventDefault();openOrderInfoModal('${t.code}')" class="text-[10px] bg-blue-100 hover:bg-blue-200 px-1.5 py-0.5 rounded font-bold text-blue-900 border border-blue-300">📖 뜻·설명</button>
+                                ${!isStudentMode ? `<button type="button" onclick="event.preventDefault();openOrderInfoModal('${t.code}')" class="teacher-only text-[10px] bg-amber-100 hover:bg-amber-200 px-1.5 py-0.5 rounded font-bold text-red-900 border border-amber-300">📷 사진</button>` : ''}
+                                <span class="text-[11px] font-black text-stone-700">$${t.price}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5"><input type="checkbox" name="topping" value="${t.code}" ${checked.has(t.code)?'checked':''} onchange="speakChinese('${txt}');updateBowlVisual()" class="accent-red-700 w-3.5 h-3.5">${renderRubyHanzi(txt, t.pinyin, 'char-row-sm', true)}</div>
+                        ${showOrderAnswers?`<div class="text-[10px] font-bold text-stone-600">${t.ko}</div>`:''}
+                    </label>`;
+                }).join('');
+            }
+            const spGrid = document.getElementById('spicyGrid');
+            if (spGrid) {
+                const curSp = document.querySelector('input[name="spicy"]:checked')?.value || 'C2';
+                spGrid.innerHTML = spicyList.map(s => {
+                    const txt = scriptMode === 'trad' ? s.trad : s.simp;
+                    return `<label class="order-cell rounded-lg p-2 cursor-pointer flex flex-col items-center justify-center text-center gap-0.5 ${curSp===s.code?'selected':''}" onclick="speakChinese('${txt}')">
+                        <input type="radio" name="spicy" value="${s.code}" ${curSp===s.code?'checked':''} onchange="updateBowlVisual();renderOrderForm();" class="hidden">
+                        ${renderRubyHanzi(txt, s.pinyin, 'char-row-sm')}
+                        ${showOrderAnswers?`<div class="text-[10px] font-bold text-stone-600 mt-0.5">${s.ko}</div>`:''}
+                    </label>`;
+                }).join('');
+            }
+            const srGrid = document.getElementById('sourGrid');
+            if (srGrid) {
+                const curSr = document.querySelector('input[name="sour"]:checked')?.value || 'D2';
+                srGrid.innerHTML = sourList.map(d => {
+                    const txt = scriptMode === 'trad' ? d.trad : d.simp;
+                    return `<label class="order-cell rounded-lg p-2 cursor-pointer flex flex-col items-center justify-center text-center gap-0.5 ${curSr===d.code?'selected':''}" onclick="speakChinese('${txt}')">
+                        <input type="radio" name="sour" value="${d.code}" ${curSr===d.code?'checked':''} onchange="updateBowlVisual();renderOrderForm();" class="hidden">
+                        ${renderRubyHanzi(txt, d.pinyin, 'char-row-sm')}
+                        ${showOrderAnswers?`<div class="text-[10px] font-bold text-stone-600 mt-0.5">${d.ko}</div>`:''}
+                    </label>`;
+                }).join('');
+            }
+            const specGrid = document.getElementById('specialGrid');
+            if (specGrid) {
+                const checkedSpec = new Set(Array.from(document.querySelectorAll('input[name="special"]:checked')).map(c => c.value));
+                specGrid.innerHTML = specialList.map(e => {
+                    const txt = scriptMode === 'trad' ? e.trad : e.simp;
+                    return `<label class="order-cell rounded-lg p-2 cursor-pointer flex flex-col items-center justify-center text-center gap-0.5 ${checkedSpec.has(e.code)?'selected':''}" onclick="speakChinese('${txt}')">
+                        <input type="checkbox" name="special" value="${e.code}" ${checkedSpec.has(e.code)?'checked':''} onchange="updateBowlVisual();renderOrderForm();" class="hidden">
+                        ${renderRubyHanzi(txt, e.pinyin, 'char-row-sm')}
+                        ${showOrderAnswers?`<div class="text-[10px] font-bold text-stone-600 mt-0.5">${e.ko}</div>`:''}
+                    </label>`;
+                }).join('');
+            }
         }
-        function toggleOrderAnswers() {
-            showOrderAnswers = !showOrderAnswers;
-            document.querySelectorAll('.kor-hint').forEach(el => el.classList.toggle('hidden', !showOrderAnswers));
-            document.getElementById('toggleAnswerBtn').textContent = showOrderAnswers ? '🙈 정답 뜻 다시 숨기기' : '👀 정답 뜻 확인하기 (숨김 상태)';
+
+        // ===== 실사 음식 사진 검색 헬퍼 (식당/간판/거리 사진 제외) =====
+        async function fetchFoodImageUrl(query) {
+            if (!query) return null;
+            const bannedWords = ['restaurant', 'shop', 'store', 'storefront', 'street', 'building', 'sign', 'menu', 'facade', 'exterior', 'interior', 'logo', 'map'];
+            try {
+                const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${encodeURIComponent(query)}&prop=imageinfo&iiprop=url|mime&iiurlwidth=640&format=json&origin=*`;
+                const res = await fetch(url);
+                const data = await res.json();
+                const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+                for (const p of pages) {
+                    const title = (p.title || '').toLowerCase();
+                    if (bannedWords.some(w => title.includes(w))) continue;
+                    const info = p.imageinfo?.[0];
+                    if (info && info.mime && info.mime.startsWith('image/')) {
+                        return info.thumburl || info.url;
+                    }
+                }
+            } catch (e) {}
+            return null;
         }
-        function resetOrderForm() {
-            document.querySelectorAll('input[name="topping"], input[name="special"]').forEach(c=>c.checked=false);
-            document.querySelector('input[name="baseMenu"][value="H1"]').checked = true;
-            document.querySelector('input[name="spicy"][value="C2"]').checked = true;
-            document.querySelector('input[name="sour"][value="D2"]').checked = true;
-            renderOrderForm(); updateBowlVisual(); showToast('주문서가 초기화되었습니다.');
+
+        // ===== 교사 전용 주문서 실사/설명 팝업 =====
+        async function openOrderInfoModal(code) {
+            const item = baseMenuList.find(b => b.code === code) || toppingList.find(t => t.code === code);
+            if (!item) return;
+            const modal = document.getElementById('orderInfoModal');
+            const hanziBox = document.getElementById('infoHanziBox');
+            const koTitle = document.getElementById('infoKoTitle');
+            const loading = document.getElementById('infoLoading');
+            const img = document.getElementById('infoImg');
+            const fallback = document.getElementById('infoFallback');
+            const emoji = document.getElementById('infoEmoji');
+            const desc = document.getElementById('infoDesc');
+            const googleLink = document.getElementById('infoGoogleLink');
+
+            const txt = scriptMode === 'trad' ? item.trad : item.simp;
+            if (hanziBox) hanziBox.innerHTML = renderRubyHanzi(txt, item.pinyin, 'char-row-md');
+            if (koTitle) koTitle.textContent = item.ko;
+            if (desc) desc.textContent = item.desc || '홍콩 미센의 대표 재료입니다.';
+            if (emoji) emoji.textContent = item.emoji || '🍜';
+            if (googleLink) googleLink.href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(item.trad + ' ' + item.ko + ' food')}`;
+
+            if (img) { img.classList.add('hidden'); img.src = ''; }
+            if (fallback) fallback.classList.add('hidden');
+            if (loading) loading.classList.remove('hidden');
+            if (modal) modal.classList.remove('hidden');
+
+            speakChinese(txt);
+
+            const photoUrl = await fetchFoodImageUrl(item.wikiQuery || `${item.simp} food`);
+            if (loading) loading.classList.add('hidden');
+            if (photoUrl && img) {
+                img.src = photoUrl;
+                img.onerror = () => {
+                    img.classList.add('hidden');
+                    if (fallback) fallback.classList.remove('hidden');
+                };
+                img.classList.remove('hidden');
+            } else {
+                if (fallback) fallback.classList.remove('hidden');
+            }
         }
+
+        function closeOrderInfoModal() {
+            const modal = document.getElementById('orderInfoModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // ===== TAB 2: 주문서 합계·환율·역할극 갱신 =====
         function updateBowlVisual() {
-            const base = document.querySelector('input[name="baseMenu"]:checked')?.value || 'H1';
-            const spicyCode = document.querySelector('input[name="spicy"]:checked')?.value || 'C2';
-            const sourCode = document.querySelector('input[name="sour"]:checked')?.value || 'D2';
-            const checkedToppings = Array.from(document.querySelectorAll('input[name="topping"]:checked')).map(c=>c.value);
-            const checkedSpecials = Array.from(document.querySelectorAll('input[name="special"]:checked')).map(c=>c.value);
-            const baseObj = baseMenuList.find(b=>b.code===base) || baseMenuList[0];
+            const baseCode = document.querySelector('input[name="baseMenu"]:checked')?.value || 'H1';
+            const checkedToppings = Array.from(document.querySelectorAll('input[name="topping"]:checked')).map(c => c.value);
+            const checkedSpecials = Array.from(document.querySelectorAll('input[name="special"]:checked')).map(c => c.value);
 
-            document.getElementById('orderCountBadge').textContent = `${checkedToppings.length+checkedSpecials.length+1}개`;
-            const visualTitleEl = document.getElementById('visualMenuTitle');
-            if (visualTitleEl) {
-                visualTitleEl.innerHTML = renderRubyHanzi(scriptMode==='trad'?baseObj.trad:baseObj.simp, baseObj.pinyin, 'char-row-md');
+            const baseObj = baseMenuList.find(b => b.code === baseCode) || baseMenuList[0];
+            let totalPrice = baseObj.price;
+            let count = 1;
+
+            checkedToppings.forEach(c => {
+                const t = toppingList.find(x => x.code === c);
+                if (t) { totalPrice += t.price; count++; }
+            });
+            checkedSpecials.forEach(c => {
+                const e = specialList.find(x => x.code === c);
+                if (e) { totalPrice += (e.price || 0); count++; }
+            });
+
+            const totalCny = (totalPrice * fxRates.cny).toFixed(1);
+            const totalKrw = Math.round(totalPrice * fxRates.krw).toLocaleString();
+
+            const countEl = document.getElementById('orderCountBadge');
+            const totalEl = document.getElementById('orderTotalBadge');
+            const convEl = document.getElementById('orderConvertedBadge');
+            if (countEl) countEl.textContent = `${count}개`;
+            if (totalEl) totalEl.textContent = `HK$ ${totalPrice}`;
+            if (convEl) convEl.textContent = `≈ ¥${totalCny} / ${totalKrw}원`;
+
+            const titleEl = document.getElementById('visualMenuTitle');
+            if (titleEl) {
+                const txt = scriptMode === 'trad' ? baseObj.trad : baseObj.simp;
+                titleEl.innerHTML = renderRubyHanzi(txt, baseObj.pinyin, 'char-row-sm');
             }
 
-            let totalPrice = baseObj.price;
-            checkedToppings.forEach(c => { const t = toppingList.find(x=>x.code===c); if (t) totalPrice += t.price; });
-            checkedSpecials.forEach(c => { const e = specialList.find(x=>x.code===c); if (e && e.price) totalPrice += e.price; });
-            document.getElementById('orderTotalBadge').textContent = `HK$ ${totalPrice}`;
-            const totalCny = (totalPrice * fxRates.cny).toFixed(1), totalKrw = Math.round(totalPrice * fxRates.krw).toLocaleString();
-            document.getElementById('orderConvertedBadge').textContent = `≈ ¥${totalCny} / ${totalKrw}원`;
             currentTotalCnyInt = Math.max(1, Math.round(totalPrice * fxRates.cny));
             currentTotalHkdVal = totalPrice;
             currentTotalKrwStr = totalKrw;
             updateRolePlayDisplay();
         }
 
+        function resetOrderForm() {
+            document.querySelectorAll('input[name="topping"], input[name="special"]').forEach(c => c.checked = false);
+            const h1 = document.querySelector('input[name="baseMenu"][value="H1"]');
+            if (h1) h1.checked = true;
+            const c2 = document.querySelector('input[name="spicy"][value="C2"]');
+            if (c2) c2.checked = true;
+            const d2 = document.querySelector('input[name="sour"][value="D2"]');
+            if (d2) d2.checked = true;
+            renderOrderForm();
+            updateBowlVisual();
+            showToast('주문서가 초기화되었습니다.');
+        }
+
+        function toggleOrderAnswers() {
+            showOrderAnswers = !showOrderAnswers;
+            const btn = document.getElementById('toggleAnswerBtn');
+            if (btn) btn.textContent = showOrderAnswers ? '🙈 정답 뜻 숨기기' : '👀 정답 뜻 확인하기 (숨김 상태)';
+            renderOrderForm();
+        }
+
         // ===== TAB 2: 인민폐 화폐 계산 & 손님/점원 2인 역할극 =====
-        let currentTotalCnyInt = 24, currentTotalHkdVal = 26, currentTotalKrwStr = '4,628', paidCnyAmount = 0;
-        let paidBillsList = [];
-        let billTapCounts = { 100: 0, 50: 0, 20: 0, 10: 0, 5: 0, 1: 0 };
-        const billImageCache = {};
+        function intToChineseMoney(num) {
+            const n = Math.max(0, Math.round(num));
+            const d = ['零','一','二','三','四','五','六','七','八','九'];
+            if (n === 0) return '零块钱';
+            if (n < 10) return `${d[n]}块钱`;
+            if (n < 20) return n === 10 ? '十块钱' : `十${d[n % 10]}块钱`;
+            if (n < 100) return `${d[Math.floor(n / 10)]}十${n % 10 === 0 ? '' : d[n % 10]}块钱`;
+            const h = Math.floor(n / 100), r = n % 100;
+            if (r === 0) return `${d[h]}百块钱`;
+            if (r < 10) return `${d[h]}百零${d[r]}块钱`;
+            return `${d[h]}百${d[Math.floor(r / 10)]}十${r % 10 === 0 ? '' : d[r % 10]}块钱`;
+        }
+
+        function updateRolePlayDisplay() {
+            const guestTextEl = document.getElementById('rpGuestText');
+            if (guestTextEl) {
+                guestTextEl.innerHTML = renderRubyHanzi(
+                    scriptMode === 'trad' ? '一共多少錢？' : '一共多少钱？',
+                    'yī gòng duō shǎo qián',
+                    'char-row-sm',
+                    true
+                );
+            }
+            const zhMoney = `一共${intToChineseMoney(currentTotalCnyInt)}。`;
+            const staffEl = document.getElementById('rpStaffText');
+            const subEl = document.getElementById('rpStaffSub');
+            const dueEl = document.getElementById('dueCnyBadge');
+            if (staffEl) staffEl.textContent = zhMoney;
+            if (subEl) subEl.textContent = `계산서 총액: ¥${currentTotalCnyInt} (≈ HK$${currentTotalHkdVal} / ${currentTotalKrwStr}원)`;
+            if (dueEl) dueEl.textContent = `¥${currentTotalCnyInt}`;
+            updatePaidCnyStatus();
+        }
 
         function setRolePlayMode(mode) {
             const gBtn = document.getElementById('rpGuestBtn');
             const sBtn = document.getElementById('rpStaffBtn');
             const gPanel = document.getElementById('rpGuestPanel');
             const sPanel = document.getElementById('rpStaffPanel');
-            if (!gBtn || !sBtn || !gPanel || !sPanel) return;
             if (mode === 'guest') {
-                gBtn.className = 'px-3 py-1 rounded bg-red-700 text-white transition';
-                sBtn.className = 'px-3 py-1 rounded text-red-900 hover:bg-red-50 transition';
-                gPanel.classList.remove('hidden');
-                sPanel.classList.add('hidden');
+                if (gBtn) gBtn.className = 'px-3 py-1 rounded bg-red-700 text-white transition';
+                if (sBtn) sBtn.className = 'px-3 py-1 rounded text-red-900 hover:bg-red-50 transition';
+                if (gPanel) gPanel.classList.remove('hidden');
+                if (sPanel) sPanel.classList.add('hidden');
             } else {
-                sBtn.className = 'px-3 py-1 rounded bg-red-700 text-white transition';
-                gBtn.className = 'px-3 py-1 rounded text-red-900 hover:bg-red-50 transition';
-                sPanel.classList.remove('hidden');
-                gPanel.classList.add('hidden');
+                if (sBtn) sBtn.className = 'px-3 py-1 rounded bg-red-700 text-white transition';
+                if (gBtn) gBtn.className = 'px-3 py-1 rounded text-red-900 hover:bg-red-50 transition';
+                if (sPanel) sPanel.classList.remove('hidden');
+                if (gPanel) gPanel.classList.add('hidden');
             }
-        }
-        const BILL_DESIGN = {
-            100: {
-                bg: '#f8d7da', dark: '#b91c1c', mid: '#e11d48', light: '#fff1f2',
-                frontSub: '毛泽东 (앞면)', backSub: '人民大会堂 (뒷면)'
-            },
-            50: {
-                bg: '#ccfbf1', dark: '#0f766e', mid: '#14b8a6', light: '#f0fdfa',
-                frontSub: '毛泽东 (앞면)', backSub: '布达拉宫 (뒷면)'
-            },
-            20: {
-                bg: '#ffedd5', dark: '#b45309', mid: '#f59e0b', light: '#fffbeb',
-                frontSub: '毛泽东 (앞면)', backSub: '桂林山水 (뒷면)'
-            },
-            10: {
-                bg: '#e0f2fe', dark: '#0369a1', mid: '#0ea5e9', light: '#f0f9ff',
-                frontSub: '毛泽东 (앞면)', backSub: '长江三峡 (뒷면)'
-            },
-            5: {
-                bg: '#f3e8ff', dark: '#6b21a8', mid: '#a855f7', light: '#faf5ff',
-                frontSub: '毛泽东 (앞면)', backSub: '泰山 (뒷면)'
-            },
-            1: {
-                bg: '#ecfccb', dark: '#3f6212', mid: '#65a30d', light: '#f7fee7',
-                frontSub: '毛泽东 (앞면)', backSub: '西湖 (뒷면)'
-            }
-        };
-
-        function getBillSvg(val, isFront) {
-            const d = BILL_DESIGN[val] || BILL_DESIGN[1];
-            const gid = `bg_${val}_${isFront ? 'f' : 'b'}`;
-            const flowerId = `fl_${val}`;
-            const palette = {
-                100: { c1:'#f7c6cd', c2:'#fdecef', c3:'#f4b6a8', ink:'#9f1239', acc:'#d97706', strip:'#7c2d12', serial:'#881337' },
-                50:  { c1:'#99e6d8', c2:'#e6faf6', c3:'#b7e4c7', ink:'#0f766e', acc:'#0284c7', strip:'#0f172a', serial:'#115e59' },
-                20:  { c1:'#f7cf9c', c2:'#fef3e2', c3:'#e9b872', ink:'#9a3412', acc:'#16a34a', strip:'#78350f', serial:'#7c2d12' },
-                10:  { c1:'#93c5fd', c2:'#eff6ff', c3:'#a5b4fc', ink:'#1e40af', acc:'#d97706', strip:'#be123c', serial:'#1e3a8a' },
-                5:   { c1:'#d8b4fe', c2:'#faf5ff', c3:'#fbcfe8', ink:'#6b21a8', acc:'#0f766e', strip:'#4c1d95', serial:'#581c87' },
-                1:   { c1:'#d9f0a3', c2:'#f7fee7', c3:'#fde68a', ink:'#3f6212', acc:'#0284c7', strip:'#365314', serial:'#3f6212' }
-            };
-            const p = palette[val] || palette[1];
-            const landmarkPaths = {
-                100: `
-                    <circle cx="100" cy="48" r="34" fill="${p.acc}" opacity="0.14"/>
-                    <circle cx="100" cy="48" r="24" fill="${p.c1}" opacity="0.4"/>
-                    <rect x="40" y="64" width="120" height="8" fill="${p.ink}" opacity="0.28"/>
-                    <rect x="46" y="34" width="108" height="30" fill="${p.ink}" opacity="0.22"/>
-                    <rect x="44" y="29" width="112" height="5" fill="${p.ink}" opacity="0.55"/>
-                    <rect x="76" y="25" width="48" height="4" fill="${p.ink}" opacity="0.65"/>
-                    ${[52,60,68,76,84,92,100,108,116,124,132,140,148].map(x=>`<rect x="${x}" y="35" width="2.8" height="29" fill="#fff" opacity="0.88"/>`).join('')}
-                    <path d="M12 18 L24 18 L22 72 L12 72 Z" fill="${p.ink}" opacity="0.18"/>
-                    <rect x="14" y="22" width="4" height="48" fill="#fff" opacity="0.45"/>`,
-                50: `
-                    <path d="M22 78 L48 52 L72 56 L100 32 L134 46 L168 78 Z" fill="${p.ink}" opacity="0.3"/>
-                    <path d="M40 78 L62 60 L96 60 L122 48 L152 78 Z" fill="${p.ink}" opacity="0.22"/>
-                    <rect x="66" y="42" width="60" height="18" fill="#fff" opacity="0.9"/>
-                    <rect x="74" y="32" width="38" height="10" fill="${p.ink}" opacity="0.55"/>
-                    <rect x="82" y="26" width="22" height="6" fill="${p.acc}" opacity="0.65"/>
-                    ${[70,76,82,88,94,100,106,112,118].map(x=>`<rect x="${x}" y="46" width="2.5" height="3.5" fill="${p.ink}" opacity="0.65"/>`).join('')}
-                    <rect x="64" y="59" width="64" height="3" fill="${p.ink}" opacity="0.4"/>`,
-                20: `
-                    <path d="M10 72 Q26 30 42 72 Q58 22 76 72 Q96 28 118 72 Q138 36 158 72 Q174 44 190 72 L190 88 L10 88 Z" fill="${p.ink}" opacity="0.34"/>
-                    <path d="M22 72 Q40 44 58 72 Q82 38 106 72 Q130 46 152 72 Z" fill="${p.ink}" opacity="0.22"/>
-                    <rect x="10" y="72" width="180" height="16" fill="${p.c2}" opacity="0.72"/>
-                    <path d="M28 77 Q100 73 172 78" stroke="${p.ink}" stroke-width="1" fill="none" opacity="0.35"/>
-                    <ellipse cx="96" cy="79" rx="12" ry="2.2" fill="${p.ink}" opacity="0.75"/>
-                    <line x1="92" y1="78" x2="100" y2="71" stroke="${p.ink}" stroke-width="1.3"/>`,
-                10: `
-                    <path d="M6 18 L52 38 L82 62 L82 88 L6 88 Z" fill="${p.ink}" opacity="0.42"/>
-                    <path d="M194 16 L142 36 L114 62 L114 88 L194 88 Z" fill="${p.ink}" opacity="0.36"/>
-                    <path d="M36 42 L68 58 L78 74 L26 74 Z" fill="${p.c2}" opacity="0.28"/>
-                    <path d="M164 40 L128 58 L118 74 L172 74 Z" fill="${p.c2}" opacity="0.25"/>
-                    <path d="M78 62 L118 62 L134 88 L62 88 Z" fill="#fff" opacity="0.55"/>
-                    <path d="M88 68 Q98 65 108 68 M80 76 Q98 72 116 76" stroke="${p.ink}" stroke-width="1" fill="none" opacity="0.45"/>`,
-                5: `
-                    <path d="M8 80 L40 48 L66 56 L98 22 L128 48 L154 42 L192 80 Z" fill="${p.ink}" opacity="0.38"/>
-                    <path d="M28 80 L64 56 L94 64 L126 36 L168 80 Z" fill="${p.ink}" opacity="0.26"/>
-                    <path d="M98 22 L112 42 L92 50 Z" fill="#fff" opacity="0.5"/>
-                    <path d="M126 36 L138 50 L120 56 Z" fill="#fff" opacity="0.4"/>
-                    <circle cx="152" cy="28" r="10" fill="${p.acc}" opacity="0.22"/>`,
-                1: `
-                    <path d="M12 52 Q52 32 96 48 Q144 30 188 50 L188 62 L12 62 Z" fill="${p.ink}" opacity="0.18"/>
-                    <rect x="12" y="60" width="176" height="24" fill="${p.c2}" opacity="0.65"/>
-                    <g fill="${p.ink}" opacity="0.65">
-                        <ellipse cx="64" cy="64" rx="8" ry="2.2"/><rect x="61" y="42" width="6" height="21" rx="2"/><polygon points="57,43 71,43 64,34"/><circle cx="64" cy="32" r="2.2"/>
-                        <ellipse cx="106" cy="67" rx="10" ry="2.6"/><rect x="102" y="38" width="8" height="28" rx="2.5"/><polygon points="96,39 116,39 106,27"/><circle cx="106" cy="24" r="2.6"/>
-                        <ellipse cx="144" cy="63" rx="6.5" ry="1.8"/><rect x="142" y="47" width="4.5" height="15" rx="1.5"/><polygon points="139,48 149,48 144,41"/>
-                    </g>`
-            };
-            if (isFront) {
-                return `<svg viewBox="0 0 200 96" class="w-full h-full block">
-                    <defs>
-                        <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stop-color="${p.c2}"/>
-                            <stop offset="32%" stop-color="${p.c1}"/>
-                            <stop offset="68%" stop-color="${p.c3}"/>
-                            <stop offset="100%" stop-color="${p.c1}"/>
-                        </linearGradient>
-                        <radialGradient id="${flowerId}" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stop-color="${p.acc}" stop-opacity="0.45"/>
-                            <stop offset="100%" stop-color="${p.c1}" stop-opacity="0.1"/>
-                        </radialGradient>
-                    </defs>
-                    <rect x="0" y="0" width="200" height="96" rx="5" fill="url(#${gid})"/>
-                    <!-- 왼쪽 흰 워터마크 영역 -->
-                    <rect x="4" y="4" width="38" height="88" rx="3" fill="#fff" opacity="0.62"/>
-                    <!-- 국휘(国徽) -->
-                    <circle cx="19" cy="18" r="8" fill="${p.ink}" opacity="0.88"/>
-                    <circle cx="19" cy="18" r="6" fill="none" stroke="#fde68a" stroke-width="0.9"/>
-                    <polygon points="19,13.5 20.3,17 24,17 21,19.2 22.1,22.8 19,20.5 15.9,22.8 17,19.2 14,17 17.7,17" fill="#fde68a"/>
-                    <!-- 일련번호 -->
-                    <text x="8" y="72" font-size="5.5" font-weight="900" fill="${p.serial}" font-family="monospace" letter-spacing="0.4">AB${val}88664${val}</text>
-                    <text x="10" y="85" font-size="8.5" font-weight="900" fill="${p.ink}" opacity="0.75">${val}</text>
-                    <!-- 상단 은행명 -->
-                    <text x="48" y="15" font-size="9.5" font-weight="900" fill="${p.ink}" font-family="serif" letter-spacing="1.2">中国人民银行</text>
-                    <!-- 중앙 큰 액면가 & 화훼 문양 -->
-                    <text x="72" y="38" font-size="21" text-anchor="middle" font-weight="900" fill="${p.ink}" stroke="#fff" stroke-width="0.6">${val}</text>
-                    <circle cx="72" cy="60" r="16" fill="url(#${flowerId})" stroke="${p.ink}" stroke-width="0.7" opacity="0.85"/>
-                    <circle cx="72" cy="60" r="10" fill="none" stroke="${p.ink}" stroke-width="0.6" stroke-dasharray="2,1.5"/>
-                    <text x="72" y="63" font-size="6.8" text-anchor="middle" font-weight="900" fill="${p.ink}">${val}元</text>
-                    <!-- 보안선 (점선) -->
-                    <rect x="172" y="8" width="2.5" height="80" fill="none" stroke="${p.strip}" stroke-width="2" stroke-dasharray="6,4" opacity="0.65"/>
-                    <!-- 우측 모택동 초상 -->
-                    <g opacity="0.92">
-                        <path d="M108 92 C108 66, 168 66, 168 92 Z" fill="${p.ink}" opacity="0.68"/>
-                        <path d="M128 69 L138 82 L148 69 Z" fill="#fff" opacity="0.35"/>
-                        <ellipse cx="138" cy="42" rx="18" ry="22" fill="${p.ink}" opacity="0.28"/>
-                        <ellipse cx="137" cy="42" rx="15" ry="19" fill="${p.ink}" opacity="0.48"/>
-                        <path d="M122 36 C122 18, 154 18, 154 36 C148 27, 128 27, 122 36 Z" fill="${p.ink}" opacity="0.92"/>
-                        <path d="M130 40 Q133 38.5 135.5 40 M141 40 Q143.5 38.5 146 40" stroke="#fff" stroke-width="0.9" fill="none" opacity="0.65"/>
-                        <path d="M133 50 Q138 52 143 50" stroke="#fff" stroke-width="0.8" fill="none" opacity="0.55"/>
-                    </g>
-                    <!-- 우측 상단 세로 액면가 -->
-                    <text x="190" y="18" font-size="11" text-anchor="end" font-weight="900" fill="${p.ink}">${val}</text>
-                    <text x="190" y="86" font-size="7" text-anchor="end" font-weight="900" fill="${p.ink}" opacity="0.7">¥${val}</text>
-                </svg>`;
-            }
-            return `<svg viewBox="0 0 200 96" class="w-full h-full block">
-                <defs>
-                    <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="${p.c1}"/>
-                        <stop offset="48%" stop-color="${p.c2}"/>
-                        <stop offset="100%" stop-color="${p.c3}"/>
-                    </linearGradient>
-                </defs>
-                <rect x="0" y="0" width="200" height="96" rx="5" fill="url(#${gid})"/>
-                <rect x="3.5" y="3.5" width="193" height="89" rx="3.5" fill="none" stroke="${p.ink}" stroke-width="1" opacity="0.55"/>
-                <rect x="162" y="4" width="34" height="88" rx="3" fill="#fff" opacity="0.52"/>
-                <text x="10" y="14" font-size="6" font-weight="900" fill="${p.ink}" letter-spacing="0.4">ZHONGGUO RENMIN YINHANG</text>
-                <text x="188" y="16" font-size="11" text-anchor="end" font-weight="900" fill="${p.ink}">${val}</text>
-                ${landmarkPaths[val] || ''}
-                <text x="10" y="83" font-size="14" font-weight="900" fill="${p.ink}">${val} <tspan font-size="7.5" letter-spacing="0.5">YUAN</tspan></text>
-                <text x="188" y="85" font-size="6.8" text-anchor="end" font-weight="900" fill="${p.ink}">${d.backSub}</text>
-            </svg>`;
-        }
-
-        async function fetchBillRealImage(val, isFront) {
-            const key = `${val}_${isFront ? 'front' : 'back'}`;
-            if (billImageCache[key]) return billImageCache[key];
-            const d = BILL_DESIGN[val] || BILL_DESIGN[1];
-            const queries = isFront ? d.frontQueries : d.backQueries;
-            for (const q of queries) {
-                try {
-                    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*`;
-                    const res = await fetch(url);
-                    const data = await res.json();
-                    const pages = Object.values(data?.query?.pages || {});
-                    const valid = pages.find(p => {
-                        const title = (p.title || '').toLowerCase();
-                        const imgUrl = p.imageinfo?.[0]?.thumburl || '';
-                        if (!/\.(jpe?g|png|webp)/i.test(imgUrl)) return false;
-                        if (['logo', 'map', 'flag', 'icon', 'stamp', 'diagram', 'chart', 'svg'].some(w => title.includes(w))) return false;
-                        return true;
-                    });
-                    if (valid?.imageinfo?.[0]?.thumburl) {
-                        billImageCache[key] = valid.imageinfo[0].thumburl;
-                        return billImageCache[key];
-                    }
-                } catch (e) {}
-            }
-            return null;
         }
 
         function speakStaffTotalCny() {
-            const zhMoney = intToChineseMoney(currentTotalCnyInt);
-            speakChinese(`一共${zhMoney}块钱`);
+            speakChinese(`一共${intToChineseMoney(currentTotalCnyInt)}`);
         }
 
-        function intToChineseMoney(n) {
-            const d = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
-            const num = Math.max(0, Math.round(n));
-            if (num < 10) return d[num];
-            if (num === 10) return '十';
-            if (num < 20) return '十' + d[num % 10];
-            if (num < 100) {
-                const t = Math.floor(num / 10), o = num % 10;
-                return d[t] + '十' + (o > 0 ? d[o] : '');
-            }
-            const h = Math.floor(num / 100), rest = num % 100;
-            if (rest === 0) return d[h] + '百';
-            if (rest < 10) return d[h] + '百零' + d[rest];
-            return d[h] + '百' + intToChineseMoney(rest);
-        }
-
-        function updateRolePlayDisplay() {
-            const guestEl = document.getElementById('rpGuestText');
-            if (guestEl) {
-                guestEl.innerHTML = renderRubyHanzi(scriptMode === 'trad' ? '一共多少錢？' : '一共多少钱？', 'yī gòng duō shǎo qián', 'char-row-sm', true);
-            }
-            const zhMoney = intToChineseMoney(currentTotalCnyInt);
-            const staffEl = document.getElementById('rpStaffText');
-            if (staffEl) staffEl.textContent = `一共${zhMoney}块钱。`;
-            const staffSub = document.getElementById('rpStaffSub');
-            if (staffSub) staffSub.textContent = `계산서 총액: ¥${currentTotalCnyInt} (≈ HK$${currentTotalHkdVal} / ${currentTotalKrwStr}원)`;
-            const paidEl = document.getElementById('paidCnyBadge');
-            if (paidEl) paidEl.textContent = `¥${paidCnyAmount}`;
-            const dueEl = document.getElementById('dueCnyBadge');
-            if (dueEl) dueEl.textContent = `¥${currentTotalCnyInt}`;
-            const changeEl = document.getElementById('changeCnyBadge');
-            if (changeEl) {
-                if (paidCnyAmount === 0) {
-                    changeEl.textContent = '거스름돈: -';
-                    changeEl.className = 'text-stone-500 font-black';
-                } else if (paidCnyAmount >= currentTotalCnyInt) {
-                    changeEl.textContent = `거스름돈: ¥${paidCnyAmount - currentTotalCnyInt}`;
-                    changeEl.className = 'text-emerald-700 font-black';
-                } else {
-                    changeEl.textContent = `부족한 금액: ¥${currentTotalCnyInt - paidCnyAmount}`;
-                    changeEl.className = 'text-red-700 font-black';
+        function startRolePlaySpeech(role) {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) return showToast('이 브라우저는 음성 인식을 지원하지 않습니다. Chrome을 사용해 주세요.');
+            const resBox = document.getElementById(role === 'guest' ? 'rpGuestSpeechResult' : 'rpStaffSpeechResult');
+            const btn = document.getElementById(role === 'guest' ? 'rpGuestMicBtn' : 'rpStaffMicBtn');
+            const rec = new SpeechRec();
+            rec.lang = 'zh-CN';
+            rec.interimResults = false;
+            if (btn) btn.textContent = '🎤 듣는 중...';
+            rec.onresult = (e) => {
+                const spoken = (e.results[0][0].transcript || '').replace(/\s/g, '');
+                const ok = role === 'guest'
+                    ? (spoken.includes('多少') || spoken.includes('钱') || spoken.includes('一共'))
+                    : (spoken.includes(String(currentTotalCnyInt)) || spoken.includes('一共') || spoken.includes('块'));
+                if (resBox) {
+                    resBox.classList.remove('hidden');
+                    resBox.className = ok
+                        ? 'rounded-lg p-2.5 text-xs font-bold border bg-emerald-50 border-emerald-400 text-emerald-900'
+                        : 'rounded-lg p-2.5 text-xs font-bold border bg-amber-50 border-amber-400 text-amber-900';
+                    resBox.textContent = ok
+                        ? `✅ 통과! 인식된 발음: "${spoken}"`
+                        : `🔄 다시 연습해 보세요! 인식된 발음: "${spoken}"`;
                 }
+            };
+            rec.onerror = () => showToast('음성이 인식되지 않았습니다. 다시 시도해 주세요.');
+            rec.onend = () => { if (btn) btn.textContent = '🎤 직접 발음하기'; };
+            try { rec.start(); } catch (e) {}
+        }
+
+        function getBillSvg(val, isFront) {
+            const themes = {
+                100: { bg1:'#fff1f2', bg2:'#f43f5e', mid:'#fda4af', border:'#9f1239', text:'#881337', dark:'#4c0519', upper:'壹佰圆', year:'2015年', landmark:'人民大会堂', serial:'AA88001915' },
+                50:  { bg1:'#ecfdf5', bg2:'#10b981', mid:'#6ee7b7', border:'#047857', text:'#064e3b', dark:'#022c22', upper:'伍拾圆', year:'2019年', landmark:'布达拉宫', serial:'AB50192019' },
+                20:  { bg1:'#fff7ed', bg2:'#f97316', mid:'#fdba74', border:'#c2410c', text:'#7c2d12', dark:'#431407', upper:'贰拾圆', year:'2019年', landmark:'桂林山水', serial:'CD20198820' },
+                10:  { bg1:'#f0f9ff', bg2:'#0284c7', mid:'#7dd3fc', border:'#0369a1', text:'#0c4a6e', dark:'#082f49', upper:'拾圆', year:'2019年', landmark:'长江三峡', serial:'EF10192019' },
+                5:   { bg1:'#faf5ff', bg2:'#9333ea', mid:'#d8b4fe', border:'#6b21a8', text:'#3b0764', dark:'#2e1065', upper:'伍圆', year:'2020年', landmark:'泰山', serial:'GH05202005' },
+                1:   { bg1:'#f7fee7', bg2:'#65a30d', mid:'#bef264', border:'#3f6212', text:'#365314', dark:'#1a2e05', upper:'壹圆', year:'2019年', landmark:'西湖', serial:'JK01201901' }
+            };
+            const t = themes[val] || themes[1];
+            const uid = `bill_${val}_${isFront ? 'f' : 'b'}`;
+
+            // 뒷면 명소 정밀 SVG 도안
+            let landmarkSvg = '';
+            if (val === 100) {
+                // 인민대회당
+                landmarkSvg = `
+                    <g opacity="0.88">
+                        <circle cx="90" cy="40" r="24" fill="none" stroke="${t.border}" stroke-width="0.6" stroke-dasharray="2 1" opacity="0.5"/>
+                        <circle cx="90" cy="40" r="16" fill="none" stroke="${t.border}" stroke-width="0.6" opacity="0.5"/>
+                        <rect x="30" y="38" width="120" height="28" fill="${t.mid}" stroke="${t.border}" stroke-width="0.8"/>
+                        <rect x="26" y="34" width="128" height="5" fill="${t.border}"/>
+                        <rect x="40" y="42" width="100" height="20" fill="${t.bg1}" opacity="0.85"/>
+                        ${[44,52,60,68,76,84,92,100,108,116,124,132].map(x => `<rect x="${x}" y="42" width="3" height="20" fill="${t.border}" opacity="0.75"/>`).join('')}
+                        <rect x="24" y="64" width="132" height="4" fill="${t.border}" opacity="0.8"/>
+                    </g>`;
+            } else if (val === 50) {
+                // 포탈라궁
+                landmarkSvg = `
+                    <g opacity="0.9">
+                        <path d="M18 68 L52 44 L95 40 L142 52 L162 68 Z" fill="${t.bg2}" opacity="0.55"/>
+                        <path d="M36 58 L72 34 L118 38 L142 62 Z" fill="${t.border}" opacity="0.65"/>
+                        <rect x="64" y="28" width="44" height="20" fill="#ffffff" stroke="${t.border}" stroke-width="0.8"/>
+                        <rect x="74" y="22" width="24" height="12" fill="#b45309" opacity="0.85"/>
+                        <path d="M44 58 L128 58 L128 66 L44 66 Z" fill="${t.bg1}" opacity="0.8"/>
+                        <path d="M48 48 L122 48 L122 54 L48 54 Z" fill="${t.bg1}" opacity="0.7"/>
+                    </g>`;
+            } else if (val === 20) {
+                // 구이린 산수
+                landmarkSvg = `
+                    <g opacity="0.88">
+                        <path d="M12 58 Q30 22 48 52 Q64 16 84 52 Q100 24 118 52 Q138 26 158 58 Z" fill="${t.border}" opacity="0.5"/>
+                        <path d="M22 58 Q36 32 52 58 Q70 28 88 58 Q106 34 124 58 Z" fill="${t.dark}" opacity="0.35"/>
+                        <rect x="10" y="57" width="160" height="14" fill="${t.bg1}" opacity="0.5"/>
+                        <path d="M74 62 L98 62 L102 60 L70 60 Z" fill="${t.dark}"/>
+                        <line x1="88" y1="60" x2="94" y2="52" stroke="${t.dark}" stroke-width="1"/>
+                    </g>`;
+            } else if (val === 10) {
+                // 창장 싼샤
+                landmarkSvg = `
+                    <g opacity="0.9">
+                        <path d="M10 68 L10 34 Q42 26 78 46 L78 68 Z" fill="${t.dark}" opacity="0.65"/>
+                        <path d="M170 68 L170 30 Q136 22 96 44 L96 68 Z" fill="${t.dark}" opacity="0.55"/>
+                        <path d="M74 68 L80 46 Q87 40 96 44 L104 68 Z" fill="${t.bg1}" opacity="0.85"/>
+                        <path d="M78 58 Q88 56 98 60" stroke="${t.border}" stroke-width="0.9" fill="none"/>
+                    </g>`;
+            } else if (val === 5) {
+                // 태산
+                landmarkSvg = `
+                    <g opacity="0.9">
+                        <circle cx="92" cy="30" r="14" fill="#f9a8d4" opacity="0.55"/>
+                        <path d="M16 68 L54 32 L78 48 L106 20 L134 40 L164 68 Z" fill="${t.border}" opacity="0.7"/>
+                        <path d="M36 68 L68 38 L92 54 L118 30 L152 68 Z" fill="${t.dark}" opacity="0.45"/>
+                    </g>`;
+            } else {
+                // 서호 삼담인월
+                landmarkSvg = `
+                    <g opacity="0.9">
+                        <path d="M12 42 Q50 28 96 38 Q138 30 168 42 L168 48 L12 48 Z" fill="${t.border}" opacity="0.35"/>
+                        <rect x="10" y="48" width="160" height="22" fill="${t.mid}" opacity="0.5"/>
+                        <path d="M46 58 L50 38 L54 58 Z M44 46 L56 46" stroke="${t.dark}" stroke-width="1.4" fill="${t.dark}"/>
+                        <path d="M90 56 L92 43 L94 56 Z M88 48 L96 48" stroke="${t.dark}" stroke-width="1.2" fill="${t.dark}"/>
+                        <path d="M126 57 L129 40 L132 57 Z M124 46 L134 46" stroke="${t.dark}" stroke-width="1.3" fill="${t.dark}"/>
+                    </g>`;
             }
+
+            if (isFront) {
+                return `
+                <svg viewBox="0 0 180 86" class="w-full h-full rounded select-none">
+                    <defs>
+                        <linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${t.bg1}"/>
+                            <stop offset="55%" stop-color="${t.mid}"/>
+                            <stop offset="100%" stop-color="${t.bg2}"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="1.5" y="1.5" width="177" height="83" rx="5" fill="url(#${uid})" stroke="${t.border}" stroke-width="2"/>
+                    <!-- 기요셰 보안선 -->
+                    <rect x="5" y="5" width="170" height="76" rx="3" fill="none" stroke="${t.border}" stroke-width="0.5" stroke-dasharray="3 2" opacity="0.45"/>
+                    <path d="M46 0 Q64 43 46 86 M68 0 Q86 43 68 86" fill="none" stroke="#ffffff" stroke-width="6" opacity="0.28"/>
+                    <!-- 국휘(国徽) -->
+                    <circle cx="20" cy="18" r="9" fill="${t.bg1}" stroke="${t.border}" stroke-width="1.2"/>
+                    <circle cx="20" cy="18" r="6.5" fill="${t.border}" opacity="0.9"/>
+                    <text x="20" y="21" font-size="7" text-anchor="middle" fill="#fde047">★</text>
+                    <!-- 은행명 -->
+                    <text x="36" y="18" font-size="9.5" font-weight="900" letter-spacing="0.8" fill="${t.dark}">中国人民银行</text>
+                    <!-- 중앙 액면가 & 홀로그램 -->
+                    <text x="64" y="43" font-size="23" font-weight="900" fill="${t.text}" stroke="#ffffff" stroke-width="0.4">${val}</text>
+                    <text x="64" y="55" font-size="9" font-weight="900" fill="${t.dark}">${t.upper}</text>
+                    <!-- 전통 꽃 문양 -->
+                    <circle cx="72" cy="67" r="7" fill="${t.mid}" stroke="${t.border}" stroke-width="0.8" opacity="0.9"/>
+                    <circle cx="72" cy="67" r="3" fill="${t.bg1}" opacity="0.9"/>
+                    <!-- 일련번호 -->
+                    <text x="11" y="75" font-size="6.8" font-family="monospace" font-weight="900" fill="${t.dark}">${t.serial}</text>
+                    <!-- 모택동 초상화(명암 실루엣) -->
+                    <g transform="translate(106, 10)">
+                        <ellipse cx="30" cy="30" rx="18" ry="22" fill="${t.bg1}" opacity="0.45"/>
+                        <path d="M12 68 Q16 52 30 50 Q44 52 48 68 Z" fill="${t.border}" opacity="0.85"/>
+                        <path d="M22 50 L30 58 L38 50" fill="${t.bg1}" stroke="${t.dark}" stroke-width="0.8"/>
+                        <ellipse cx="30" cy="28" rx="12" ry="15" fill="#d6d3d1" stroke="${t.dark}" stroke-width="0.8"/>
+                        <path d="M18 24 Q20 12 30 12 Q40 12 42 24 Q38 18 30 18 Q22 18 18 24 Z" fill="${t.dark}" opacity="0.9"/>
+                        <path d="M24 27 L27 27 M33 27 L36 27" stroke="${t.dark}" stroke-width="1.1"/>
+                        <path d="M27 35 Q30 37 33 35" stroke="${t.dark}" stroke-width="0.9" fill="none"/>
+                        <text x="30" y="71" font-size="4.8" text-anchor="middle" fill="${t.dark}" font-weight="700">毛泽东 1893-1976</text>
+                    </g>
+                    <!-- 우측 점선 보안선 & 세로 액면 -->
+                    ${[14,24,34,44,54,64].map(y => `<rect x="159" y="${y}" width="3" height="6" rx="0.6" fill="#be123c" opacity="0.75"/>`).join('')}
+                    <text x="171" y="18" font-size="9" font-weight="900" text-anchor="end" fill="${t.dark}">${val}</text>
+                </svg>`;
+            }
+
+            return `
+            <svg viewBox="0 0 180 86" class="w-full h-full rounded select-none">
+                <defs>
+                    <linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="${t.bg1}"/>
+                        <stop offset="60%" stop-color="${t.mid}"/>
+                        <stop offset="100%" stop-color="${t.bg2}"/>
+                    </linearGradient>
+                </defs>
+                <rect x="1.5" y="1.5" width="177" height="83" rx="5" fill="url(#${uid})" stroke="${t.border}" stroke-width="2"/>
+                <rect x="5" y="5" width="170" height="76" rx="3" fill="none" stroke="${t.border}" stroke-width="0.5" stroke-dasharray="3 2" opacity="0.4"/>
+                <!-- 상단 영문 은행명 -->
+                <text x="102" y="15" font-size="6.4" font-weight="900" letter-spacing="0.4" fill="${t.dark}">ZHONGGUO RENMIN YINHANG</text>
+                <text x="102" y="21" font-size="4.5" font-weight="700" fill="${t.text}" opacity="0.75">ᠮᠣᠩᠭᠣᠯ · བོད་ཡིག · ئۇيغۇرچە · ZHUANG</text>
+                <!-- 좌측 상단 액면 -->
+                <text x="11" y="22" font-size="11" font-weight="900" fill="${t.dark}">${val}</text>
+                <!-- 중앙 명소 정밀 도안 -->
+                ${landmarkSvg}
+                <!-- 하단 액면 + 연도 -->
+                <text x="11" y="76" font-size="16" font-weight="900" fill="${t.dark}">${val}</text>
+                <text x="39" y="76" font-size="7.5" font-weight="900" fill="${t.text}">YUAN</text>
+                <text x="122" y="76" font-size="6.2" font-weight="900" fill="${t.dark}">${t.year}</text>
+                <text x="170" y="76" font-size="6.5" font-weight="900" text-anchor="end" fill="${t.text}">${t.landmark}</text>
+            </svg>`;
         }
 
         function addPaidCny(val) {
-            paidCnyAmount += val;
             billTapCounts[val] = (billTapCounts[val] || 0) + 1;
-            const isFront = billTapCounts[val] % 2 === 1; // 홀수: 앞면, 짝수: 뒷면
-            const itemId = `bill_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-            paidBillsList.push({ id: itemId, val, isFront, seq: billTapCounts[val] });
-            speakChinese(`${intToChineseMoney(val)}元`);
+            const isFront = billTapCounts[val] % 2 === 1;
+            paidBills.push({ val, isFront, tapIndex: billTapCounts[val] });
+            paidCnyTotal += val;
             renderPaidBillsTray();
-            updateRolePlayDisplay();
+            updatePaidCnyStatus();
         }
 
         function renderPaidBillsTray() {
             const tray = document.getElementById('paidBillsTray');
             if (!tray) return;
-            if (paidBillsList.length === 0) {
+            if (paidBills.length === 0) {
                 tray.innerHTML = `<span class="text-[11px] font-bold text-stone-400">위 화폐 도안을 눌러 지불할 인민폐를 꺼내 보세요.</span>`;
                 return;
             }
-            tray.innerHTML = paidBillsList.map(b => {
-                const sideLabel = b.isFront ? '앞면' : '뒷면';
-                return `<div class="relative rounded-lg overflow-hidden shadow-md border border-stone-300 select-none" style="width:176px;height:85px;" title="¥${b.val} ${sideLabel} #${b.seq}">
-                    ${getBillSvg(b.val, b.isFront)}
-                    <span class="absolute top-0.5 right-1 text-[8px] font-black bg-black/55 text-white px-1 rounded">#${b.seq} ${sideLabel}</span>
-                </div>`;
+            tray.innerHTML = paidBills.map(b => {
+                const key = `${b.val}_${b.isFront ? 'front' : 'back'}`;
+                const fileSrc = FIXED_BILL_PHOTOS[key];
+                const label = `#${b.tapIndex} ${b.isFront ? '앞면' : '뒷면'}`;
+                return `
+                    <div class="relative w-36 sm:w-44 h-[74px] sm:h-[88px] rounded-lg shadow overflow-hidden border border-stone-300 bg-white shrink-0">
+                        <img src="${fileSrc}" alt="¥${b.val} ${label}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+                        <div style="display:none;" class="w-full h-full">${getBillSvg(b.val, b.isFront)}</div>
+                        <span class="absolute top-1 right-1 bg-black/70 text-white text-[9px] font-black px-1.5 py-0.5 rounded">${label}</span>
+                    </div>
+                `;
             }).join('');
+        }
+
+        function updatePaidCnyStatus() {
+            const paidEl = document.getElementById('paidCnyBadge');
+            const changeEl = document.getElementById('changeCnyBadge');
+            if (paidEl) paidEl.textContent = `¥${paidCnyTotal}`;
+            if (changeEl) {
+                const diff = paidCnyTotal - currentTotalCnyInt;
+                if (paidCnyTotal === 0) {
+                    changeEl.textContent = '거스름돈: -';
+                    changeEl.className = 'text-stone-500 font-black';
+                } else if (diff < 0) {
+                    changeEl.textContent = `부족: ¥${Math.abs(diff)} 더 내세요`;
+                    changeEl.className = 'text-red-700 font-black';
+                } else {
+                    changeEl.textContent = `거스름돈: ¥${diff}`;
+                    changeEl.className = 'text-emerald-700 font-black';
+                }
+            }
         }
 
         function resetPaidCny() {
-            paidCnyAmount = 0;
-            paidBillsList = [];
+            paidCnyTotal = 0;
+            paidBills = [];
             billTapCounts = { 100: 0, 50: 0, 20: 0, 10: 0, 5: 0, 1: 0 };
             renderPaidBillsTray();
-            updateRolePlayDisplay();
+            updatePaidCnyStatus();
         }
 
-        const BAD_WORDS = ['bird','robin','animal','insect','map','logo','flag','stamp','icon','chart','portrait','coin','shop','store','restaurant','building','street','road','sign','front','exterior','interior','market','stall','plaza','mall','car','bus','view','station','city','district','文輝','大王','店','路','街','廣場','商場','招牌'];
-        async function fetchCleanWikiImg(query) {
-            try {
-                const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*`;
-                const res = await fetch(url); const data = await res.json();
-                const pages = Object.values(data?.query?.pages || {});
-                const valid = pages.find(p => {
-                    const t = (p.title || '').toLowerCase();
-                    if (BAD_WORDS.some(w => t.includes(w))) return false;
-                    return /\.(jpe?g|png|webp)/i.test(p.imageinfo?.[0]?.thumburl || '');
-                });
-                return valid?.imageinfo?.[0]?.thumburl || null;
-            } catch (e) { return null; }
-        }
-        async function openOrderInfoModal(code) {
-            const item = [...baseMenuList, ...toppingList].find(x=>x.code===code);
-            if (!item) return;
-            document.getElementById('infoHanziBox').innerHTML = renderRubyHanzi(scriptMode==='trad'?item.trad:item.simp, item.pinyin, 'char-row-md');
-            document.getElementById('infoKoTitle').textContent = item.ko;
-            document.getElementById('infoDesc').textContent = item.desc || '';
-            document.getElementById('infoEmoji').textContent = item.emoji || '🍜';
-            document.getElementById('infoGoogleLink').href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(item.simp+' '+item.ko+' 음식')}`;
-            document.getElementById('infoLoading').classList.remove('hidden');
-            document.getElementById('infoImg').classList.add('hidden');
-            document.getElementById('infoFallback').classList.add('hidden');
-            document.getElementById('orderInfoModal').classList.remove('hidden');
-            const imgUrl = await fetchCleanWikiImg(item.wikiQuery || item.ko);
-            document.getElementById('infoLoading').classList.add('hidden');
-            if (imgUrl) { const el = document.getElementById('infoImg'); el.src = imgUrl; el.classList.remove('hidden'); }
-            else { document.getElementById('infoFallback').classList.remove('hidden'); }
-        }
-        function closeOrderInfoModal() { document.getElementById('orderInfoModal').classList.add('hidden'); }
-
-        // ===== TAB 3: 나만의 요리 만들기 =====
+        // ===== TAB 3: 나만의 중국 요리 만들기 =====
         function renderCustomControls() {
-            document.getElementById('customIngGrid').innerHTML = customIngOptions.map(i => {
-                const active = selectedCustomIngs.includes(i.id);
-                return `<button type="button" onclick="toggleCustomIng('${i.id}')" class="p-2 rounded-xl border-2 text-center flex flex-col items-center ${active?'border-red-600 bg-red-50':'border-stone-200 bg-white'}">
-                    <div class="text-2xl">${i.emoji}</div>${renderRubyHanzi(scriptMode==='trad'?i.trad:i.simp, i.pinyin, 'char-row-sm')}<div class="text-[11px] font-bold mt-1">${i.ko}</div></button>`;
-            }).join('');
-            document.getElementById('customMethod').innerHTML = vocabData.filter(v=>v.cat==='method').map(m=>`<option value="${m.simp} (${m.pinyin}·${m.ko})">${m.emoji} ${m.simp} - ${m.ko}</option>`).join('');
-            document.getElementById('customPrep').innerHTML = vocabData.filter(v=>v.cat==='prep').map(p=>`<option value="${p.simp} (${p.pinyin}·${p.ko})">${p.emoji} ${p.simp} - ${p.ko}</option>`).join('');
+            const grid = document.getElementById('customIngGrid');
+            if (grid) {
+                grid.innerHTML = customIngOptions.map(item => {
+                    const txt = scriptMode === 'trad' ? item.trad : item.simp;
+                    const active = selectedCustomIngs.includes(item.id);
+                    return `<button type="button" onclick="toggleCustomIng('${item.id}', '${txt}')" class="p-2 rounded-xl border-2 text-center transition ${active ? 'bg-red-100 border-red-600 shadow' : 'bg-white border-amber-200 hover:border-amber-400'}">
+                        <div class="text-2xl">${item.emoji}</div>
+                        <div class="text-xs font-black text-stone-800">${item.ko}</div>
+                        <div class="text-[10px] font-hanzi text-red-800">${txt}</div>
+                    </button>`;
+                }).join('');
+            }
+            const methodSel = document.getElementById('customMethod');
+            if (methodSel && methodSel.options.length === 0) {
+                methodSel.innerHTML = vocabData.filter(v => v.cat === 'method').map(m => `<option value="${m.simp}">${m.emoji} ${m.ko} (${scriptMode === 'trad' ? m.trad : m.simp})</option>`).join('');
+            }
+            const prepSel = document.getElementById('customPrep');
+            if (prepSel && prepSel.options.length === 0) {
+                prepSel.innerHTML = vocabData.filter(v => v.cat === 'prep').map(p => `<option value="${p.simp}">${p.emoji} ${p.ko} (${scriptMode === 'trad' ? p.trad : p.simp})</option>`).join('');
+            }
         }
-        function toggleCustomIng(id) {
-            const opt = customIngOptions.find(x=>x.id===id); if (opt) speakChinese(opt.simp);
-            if (selectedCustomIngs.includes(id)) { if (selectedCustomIngs.length===1) return; selectedCustomIngs = selectedCustomIngs.filter(x=>x!==id); }
-            else { if (selectedCustomIngs.length>=5) return showToast('최대 5개까지 선택 가능해요!'); selectedCustomIngs.push(id); }
-            renderCustomControls(); updateCustomDish();
-        }
-        function setCustomAmount(amt) {
-            customAmount = amt;
-            document.querySelectorAll('.amt-btn').forEach(b => b.className = b.textContent===amt ? 'amt-btn flex-1 py-1.5 rounded-lg text-xs font-bold border border-red-600 bg-red-600 text-white' : 'amt-btn flex-1 py-1.5 rounded-lg text-xs font-bold border bg-white');
+
+        function toggleCustomIng(id, txt) {
+            speakChinese(txt);
+            if (selectedCustomIngs.includes(id)) {
+                selectedCustomIngs = selectedCustomIngs.filter(x => x !== id);
+            } else {
+                if (selectedCustomIngs.length >= 5) return showToast('주재료는 최대 5개까지 선택할 수 있습니다.');
+                selectedCustomIngs.push(id);
+            }
+            renderCustomControls();
             updateCustomDish();
         }
-        function suggestChineseTitle() {
-            const ko = document.getElementById('dishTitleKo').value.trim();
-            const sp = parseInt(document.getElementById('customSpicy').value);
-            const mStr = (document.getElementById('customMethod').value || '炒').split(' ')[0];
-            const first = customIngOptions.find(i=>i.id===selectedCustomIngs[0]);
-            const zh = `${sp>=3?'香辣':(sp===0?'清甜':'美味')}${mStr}${first?first.simp:'料理'}`;
-            const py = `${sp>=3?'xiāng là':(sp===0?'qīng tián':'měi wèi')} ${first?first.pinyin:'liào lǐ'}`;
-            if (ko) document.getElementById('dishTitleZh').value = zh;
-            document.getElementById('previewDishTitle').textContent = ko || '나만의 특선 요리';
-            document.getElementById('previewDishZhRaw').value = zh;
-            document.getElementById('previewDishZhBox').innerHTML = renderRubyHanzi(zh, py, 'char-row-sm');
-        }
-        function updateCustomDish() {
-            const sp = parseInt(document.getElementById('customSpicy').value), sw = parseInt(document.getElementById('customSweet').value);
-            document.getElementById('customSpicyLabel').textContent = ['안매움','순함','중간','매움','아주매움'][sp];
-            document.getElementById('customSweetLabel').textContent = ['담백','적당히','달콤함'][sw];
-            document.getElementById('customSauceCircle').setAttribute('fill', ['#FEF9C3','#FDE68A','#FDBA74','#EF4444','#991B1B'][sp]);
-            const mult = customAmount==='많이'?3:(customAmount==='적당히'?2:1); let svg='';
-            selectedCustomIngs.forEach((id, i) => {
-                const o = customIngOptions.find(x=>x.id===id);
-                for (let k=0;k<mult;k++) { const a=((i*mult+k)/(selectedCustomIngs.length*mult))*Math.PI*2; svg+=`<text x="${160+Math.cos(a)*(45+(k%2)*32)}" y="${160+Math.sin(a)*(45+(k%2)*32)}" font-size="28" text-anchor="middle" dominant-baseline="central">${o.emoji}</text>`; }
+
+        function setCustomAmount(amt) {
+            customAmount = amt;
+            document.querySelectorAll('.amt-btn').forEach(b => {
+                b.className = b.textContent.trim() === amt
+                    ? 'amt-btn flex-1 py-1.5 rounded-lg text-xs font-bold border border-red-600 bg-red-600 text-white'
+                    : 'amt-btn flex-1 py-1.5 rounded-lg text-xs font-bold border bg-white';
             });
-            document.getElementById('customIngLayer').innerHTML = svg;
-            document.getElementById('customSummaryBadges').innerHTML = `<span class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full">양: ${customAmount}</span>`;
-            suggestChineseTitle();
+            updateCustomDish();
         }
+
+        function suggestChineseTitle() {
+            const method = document.getElementById('customMethod')?.value || '炒';
+            const firstIng = customIngOptions.find(x => x.id === selectedCustomIngs[0]);
+            const spicy = parseInt(document.getElementById('customSpicy')?.value || '2', 10);
+            const prefix = spicy >= 3 ? '香辣' : (spicy === 0 ? '清淡' : '鲜香');
+            const zh = `${prefix}${method}${firstIng ? firstIng.simp : '料理'}`;
+            const zhInput = document.getElementById('dishTitleZh');
+            if (zhInput) zhInput.value = zh;
+            updateCustomDish();
+        }
+
+        function updateCustomDish() {
+            const spicyLabels = ['안 매움', '순함', '중간', '매움', '아주 매움'];
+            const sweetLabels = ['안 달게', '적당히', '달콤하게'];
+            const spicy = parseInt(document.getElementById('customSpicy')?.value || '2', 10);
+            const sweet = parseInt(document.getElementById('customSweet')?.value || '1', 10);
+            const spLbl = document.getElementById('customSpicyLabel');
+            const swLbl = document.getElementById('customSweetLabel');
+            if (spLbl) spLbl.textContent = spicyLabels[spicy] || '중간';
+            if (swLbl) swLbl.textContent = sweetLabels[sweet] || '적당히';
+
+            const titleKo = (document.getElementById('dishTitleKo')?.value || '').trim() || '나만의 특선 요리';
+            const titleZh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
+            const pTitle = document.getElementById('previewDishTitle');
+            const pZhRaw = document.getElementById('previewDishZhRaw');
+            const pZhBox = document.getElementById('previewDishZhBox');
+            if (pTitle) pTitle.textContent = titleKo;
+            if (pZhRaw) pZhRaw.value = titleZh;
+            if (pZhBox) pZhBox.innerHTML = `<span class="font-hanzi text-2xl font-black text-red-800">${titleZh} 🔊</span>`;
+
+            const sauce = document.getElementById('customSauceCircle');
+            if (sauce) {
+                const colors = ['#FEF3C7', '#FDE68A', '#FDBA74', '#F87171', '#DC2626'];
+                sauce.setAttribute('fill', colors[spicy] || '#FDE68A');
+            }
+            const layer = document.getElementById('customIngLayer');
+            if (layer) {
+                const coords = [[160,120],[115,155],[205,155],[135,205],[185,205]];
+                layer.innerHTML = selectedCustomIngs.map((id, i) => {
+                    const item = customIngOptions.find(x => x.id === id);
+                    const [cx, cy] = coords[i % coords.length];
+                    return `<text x="${cx}" y="${cy}" font-size="38" text-anchor="middle" dominant-baseline="middle">${item ? item.emoji : '🍽️'}</text>`;
+                }).join('');
+            }
+            const badges = document.getElementById('customSummaryBadges');
+            if (badges) {
+                badges.innerHTML = `
+                    <span class="bg-red-100 text-red-900 px-2.5 py-1 rounded-full">🌶️ ${spicyLabels[spicy]}</span>
+                    <span class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">🍯 ${sweetLabels[sweet]}</span>
+                    <span class="bg-stone-100 text-stone-800 px-2.5 py-1 rounded-full">⚖️ 양: ${customAmount}</span>
+                `;
+            }
+        }
+
         function registerGroupDish() {
-            const titleKo = document.getElementById('dishTitleKo').value.trim(); if (!titleKo) return showToast('요리 이름을 입력해 주세요!');
-            dishes.unshift({ id:'d_'+Date.now(), group:activityMode==='group'?currentGroup:(currentStudent||'학생'), titleKo, titleZh:document.getElementById('dishTitleZh').value||'特色料理', titlePinyin:'', ings:[...selectedCustomIngs], method:document.getElementById('customMethod').value, prep:document.getElementById('customPrep').value, amount:customAmount, reason:document.getElementById('dishReason').value||'창의적인 조합', health:document.getElementById('dishHealth').value||'영양 균형식', ratings:[], comments:[] });
+            const titleKo = (document.getElementById('dishTitleKo')?.value || '').trim() || '나만의 특선 요리';
+            const titleZh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
+            const method = document.getElementById('customMethod')?.value || '炒';
+            const prep = document.getElementById('customPrep')?.value || '切片';
+            const reason = (document.getElementById('dishReason')?.value || '').trim() || '우리 모둠만의 특별한 레시피!';
+            const health = (document.getElementById('dishHealth')?.value || '').trim() || '영양 균형이 좋습니다.';
+            dishes.unshift({
+                id: 'd_' + Date.now(), group: currentGroup, titleKo, titleZh, titlePinyin: '',
+                ings: [...selectedCustomIngs], method, prep, amount: customAmount, reason, health,
+                ratings: [], comments: []
+            });
             localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
-            renderReviewGallery(); showToast('🎉 맛 품평회에 등록되었습니다!'); switchTab(4);
+            renderReviewGallery();
+            const badge = document.getElementById('reviewBadge');
+            if (badge) badge.textContent = dishes.length;
+            showToast(`✅ '${titleKo}' 요리가 맛 품평회에 등록되었습니다!`);
+            switchTab(4);
         }
+
         function submitIndivDishToSheet() {
-            if (!sheetWebAppUrl) { showToast('먼저 교사 설정에서 시트 URL을 저장해주세요!'); return openTeacherModal(); }
-            const payload = { activityType:activityMode==='group'?'모둠활동':'개인활동', groupOrId:currentGroup, studentName:currentStudent||currentGroup, titleKo:document.getElementById('dishTitleKo').value||'요리', titleZh:document.getElementById('dishTitleZh').value||'料理', ingredients:selectedCustomIngs.join(','), method:document.getElementById('customMethod').value, taste:`양:${customAmount}`, reason:document.getElementById('dishReason').value, health:document.getElementById('dishHealth').value };
-            fetch(sheetWebAppUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) }).then(()=>showToast('✅ 구글 시트로 전송 완료!'));
+            const titleKo = (document.getElementById('dishTitleKo')?.value || '').trim() || '나만의 특선 요리';
+            const titleZh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
+            const method = document.getElementById('customMethod')?.value || '炒';
+            const prep = document.getElementById('customPrep')?.value || '切片';
+            const reason = (document.getElementById('dishReason')?.value || '').trim() || '나만의 특별한 레시피!';
+            const health = (document.getElementById('dishHealth')?.value || '').trim() || '영양 균형이 좋습니다.';
+            const ingsStr = selectedCustomIngs.map(id => customIngOptions.find(x => x.id === id)?.ko || id).join(', ');
+            const tab3Author = (document.getElementById('tab3AuthorInput')?.value || '').trim();
+            const ownerLabel = tab3Author || (activityMode === 'group' ? currentGroup : (currentStudent || '개인 학생'));
+
+            // 4. 맛 품평회 목록에도 즉시 등록하고 4번 탭으로 이동
+            dishes.unshift({
+                id: 'd_' + Date.now(), group: ownerLabel, titleKo, titleZh, titlePinyin: '',
+                ings: [...selectedCustomIngs], method, prep, amount: customAmount, reason, health,
+                ratings: [], comments: []
+            });
+            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+            renderReviewGallery();
+            const badge = document.getElementById('reviewBadge');
+            if (badge) badge.textContent = dishes.length;
+
+            if (sheetWebAppUrl) {
+                fetch(sheetWebAppUrl, {
+                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        activityType: activityMode === 'group' ? '모둠 요리' : '개인 요리',
+                        groupOrId: ownerLabel,
+                        studentName: ownerLabel,
+                        titleKo, titleZh, ingredients: ingsStr,
+                        method,
+                        taste: `맵기:${document.getElementById('customSpicyLabel')?.textContent || ''}/양:${customAmount}`,
+                        reason,
+                        health
+                    })
+                }).then(() => showToast(`✅ '${titleKo}' 맛 품평회 등록 및 동일 시트 제출 완료!`));
+            } else {
+                showToast(`✅ '${titleKo}' 요리가 맛 품평회에 등록되었습니다!`);
+            }
+            switchTab(4);
         }
 
         // ===== TAB 4: 맛 품평회 =====
         function renderReviewGallery() {
-            document.getElementById('reviewBadge').textContent = dishes.length;
-            document.getElementById('reviewGallery').innerHTML = dishes.map(d => {
-                const avg = d.ratings.length ? (d.ratings.reduce((a,b)=>a+b,0)/d.ratings.length).toFixed(1) : '0.0';
-                const em = d.ings.map(id=>customIngOptions.find(x=>x.id===id)?.emoji||'🍽️').join(' ');
-                return `<article class="bg-white rounded-2xl p-4 border-2 border-amber-200 shadow space-y-3">
-                    <div class="flex justify-between"><div><span class="text-xs font-black bg-red-100 text-red-800 px-2 py-0.5 rounded-full">${d.group}</span><h3 class="text-lg font-black text-red-950 mt-1">${d.titleKo}</h3><button onclick="speakChinese('${d.titleZh}')">${renderRubyHanzi(d.titleZh, d.titlePinyin, 'char-row-sm', true)}</button></div>
-                    <div class="bg-amber-50 px-3 py-1 rounded-xl border border-amber-300 text-center"><span class="text-amber-500">★</span> <b>${avg}</b><span class="block text-[10px]">${d.ratings.length}명</span></div></div>
-                    <div class="text-2xl bg-amber-50 p-3 rounded-xl text-center">${em}</div>
-                    <div class="text-xs space-y-1 bg-stone-50 p-2.5 rounded-xl"><p><b>💡 이유:</b> ${d.reason}</p><p><b>💪 건강:</b> ${d.health}</p></div>
-                    <div class="flex items-center justify-between"><span class="text-xs font-bold">별점:</span><div>${[1,2,3,4,5].map(s=>`<button onclick="rateDish('${d.id}',${s})" class="text-xl text-amber-400 hover:text-amber-500">★</button>`).join('')}</div></div>
-                    <div class="flex gap-1.5"><input id="cmt-${d.id}" placeholder="한줄평..." class="flex-1 text-xs p-2 border rounded-lg"><button onclick="addComment('${d.id}')" class="bg-amber-500 text-red-950 text-xs font-black px-3 rounded-lg">등록</button></div>
-                    ${d.comments.map(c=>`<div class="text-[11px] bg-amber-50 px-2 py-1 rounded">💬 ${c}</div>`).join('')}
-                </article>`;
+            const gallery = document.getElementById('reviewGallery');
+            const badge = document.getElementById('reviewBadge');
+            if (badge) badge.textContent = dishes.length;
+            if (!gallery) return;
+            gallery.innerHTML = dishes.map(d => {
+                const avg = d.ratings && d.ratings.length ? (d.ratings.reduce((a, b) => a + b, 0) / d.ratings.length).toFixed(1) : '0.0';
+                const emojis = (d.ings || []).map(id => customIngOptions.find(x => x.id === id)?.emoji || '🍽️').join(' ');
+                return `
+                    <div class="bg-white rounded-2xl p-4 border-2 border-amber-300 shadow-sm space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-black bg-red-100 text-red-800 px-2 py-0.5 rounded-full">${d.group}</span>
+                                <h3 class="text-base font-black text-red-900 mt-1">${d.titleKo}</h3>
+                                <button type="button" onclick="speakChinese('${d.titleZh}')" class="font-hanzi text-sm font-black text-amber-800">${d.titleZh} 🔊</button>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-lg font-black text-amber-500">★ ${avg}</span>
+                                <div class="text-xl mt-0.5">${emojis}</div>
+                            </div>
+                        </div>
+                        <p class="text-xs text-stone-700 bg-amber-50/70 p-2 rounded-lg"><b>이유:</b> ${d.reason}<br><b>효능:</b> ${d.health}</p>
+                        <div class="flex items-center gap-1 pt-1">
+                            ${[1,2,3,4,5].map(n => `<button type="button" onclick="rateDish('${d.id}', ${n})" class="text-xs font-bold px-2 py-1 rounded bg-amber-100 hover:bg-amber-300 text-red-900">★${n}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
             }).join('');
         }
-        function rateDish(id, s) { const d=dishes.find(x=>x.id===id); if(d){d.ratings.push(s); localStorage.setItem('hk_dishes_v3',JSON.stringify(dishes)); renderReviewGallery();} }
-        function addComment(id) { const inp=document.getElementById(`cmt-${id}`), t=inp.value.trim(); if(!t) return; const d=dishes.find(x=>x.id===id); if(d){d.comments.unshift(t); localStorage.setItem('hk_dishes_v3',JSON.stringify(dishes)); renderReviewGallery();} }
+
+        function rateDish(id, stars) {
+            const d = dishes.find(x => x.id === id);
+            if (!d) return;
+            d.ratings = d.ratings || [];
+            d.ratings.push(stars);
+            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+            renderReviewGallery();
+            showToast(`★ ${stars}점을 남겼습니다!`);
+        }
 
         // ===== TAB 5: 중국 대표 요리 30선 =====
         function filterDishes30(cat, el) {
             currentDish30Filter = cat;
-            document.querySelectorAll('.d30-filter').forEach(b=>b.className='d30-filter bg-white text-red-900 border border-red-200 px-3 py-1.5 rounded-full text-xs font-bold');
+            document.querySelectorAll('.d30-filter').forEach(b => b.className = 'd30-filter bg-white text-red-900 border border-red-200 px-3 py-1.5 rounded-full text-xs font-bold');
             if (el) el.className = 'd30-filter bg-red-700 text-white px-3 py-1.5 rounded-full text-xs font-black';
             renderDishes30();
         }
+
         function renderDishes30() {
-            const q = (document.getElementById('dish30Search')?.value||'').toLowerCase();
-            const list = dishes30Data.filter(d => (currentDish30Filter==='all'||d.cat===currentDish30Filter) && (!q || d.ko.toLowerCase().includes(q) || d.simp.includes(q) || d.ings.join(' ').includes(q)));
-            document.getElementById('dishes30Grid').innerHTML = list.map(d => {
-                const gUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d.simp+' '+d.ko+' 음식')}`;
-                return `<article onclick="speakChinese('${d.simp}')" class="card-flip bg-white rounded-2xl overflow-hidden border-2 border-amber-200 shadow-sm cursor-pointer">
-                    <div class="grid grid-cols-2 h-36 border-b border-amber-200">
-                        <div class="flex items-center justify-center p-2" style="background:${d.bg}"><span class="text-5xl">${d.emoji}</span></div>
-                        <div class="relative bg-stone-100 flex items-center justify-center overflow-hidden">
-                            <img id="d30img-${d.id}" src="" alt="${d.ko}" class="hidden w-full h-full object-cover">
-                            <span id="d30load-${d.id}" class="text-[10px] font-bold text-stone-400">📷 로딩중...</span>
-                            <a href="${gUrl}" target="_blank" onclick="event.stopPropagation()" class="no-print absolute bottom-1 right-1 text-[9px] font-black bg-black/70 text-white px-1.5 py-0.5 rounded">🔍 실사</a>
+            const grid = document.getElementById('dishes30Grid');
+            if (!grid) return;
+            const q = (document.getElementById('dish30Search')?.value || '').trim().toLowerCase();
+            const list = dishes30Data.filter(d => {
+                const matchCat = currentDish30Filter === 'all' || d.cat === currentDish30Filter;
+                const matchQ = !q || d.ko.toLowerCase().includes(q) || d.simp.includes(q) || d.trad.includes(q) || d.ings.join(' ').includes(q);
+                return matchCat && matchQ;
+            });
+            grid.innerHTML = list.map(d => {
+                const txt = scriptMode === 'trad' ? d.trad : d.simp;
+                const gUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d.trad + ' ' + d.ko + ' food')}`;
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 border-2 border-amber-200 shadow-sm flex flex-col justify-between gap-2 card-flip">
+                        <div class="relative w-full h-36 rounded-xl overflow-hidden flex items-center justify-center border border-amber-100" style="background:${d.bg};">
+                            <span class="text-5xl">${d.emoji}</span>
+                            <img id="d30img_${d.id}" src="" alt="${d.ko}" class="hidden absolute inset-0 w-full h-full object-cover">
+                            <span class="absolute top-2 left-2 text-[10px] font-black text-white px-2 py-0.5 rounded-full" style="background:${d.plate};">${d.region}</span>
+                        </div>
+                        <button type="button" onclick="speakChinese('${txt}')" class="text-left">
+                            ${renderRubyHanzi(txt, d.pinyin, 'char-row-sm', true)}
+                            <div class="text-sm font-black text-red-900 mt-1">${d.id}. ${d.ko}</div>
+                        </button>
+                        <p class="text-xs text-stone-600 leading-relaxed">${d.desc}</p>
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-amber-100">
+                            <span class="text-[10px] font-bold text-stone-500">재료: ${d.ings.join(', ')}</span>
+                            <a href="${gUrl}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-black bg-amber-100 hover:bg-amber-200 text-red-900 px-2 py-1 rounded-lg">🔍 구글 사진</a>
                         </div>
                     </div>
-                    <div class="p-3 space-y-1.5">
-                        ${renderRubyHanzi(scriptMode==='trad'?d.trad:d.simp, d.pinyin, 'char-row-sm', true)}
-                        <div class="text-sm font-black text-stone-900">${d.id}. ${d.ko} <span class="text-[10px] text-red-700">(${d.region})</span></div>
-                        <p class="text-[11px] text-stone-600">${d.desc}</p>
-                        <div class="flex flex-wrap gap-1">${d.ings.map(i=>`<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full font-bold">#${i}</span>`).join('')}</div>
-                    </div></article>`;
+                `;
             }).join('');
+
             list.forEach(async d => {
-                const url = await fetchCleanWikiImg(d.wikiQuery);
-                const img = document.getElementById(`d30img-${d.id}`), ld = document.getElementById(`d30load-${d.id}`);
-                if (img && url) { img.src = url; img.classList.remove('hidden'); if (ld) ld.classList.add('hidden'); }
-                else if (ld) ld.textContent = d.emoji;
+                const imgEl = document.getElementById(`d30img_${d.id}`);
+                if (!imgEl || imgEl.dataset.loaded) return;
+                imgEl.dataset.loaded = '1';
+                const url = await fetchFoodImageUrl(d.wikiQuery || `${d.simp} food`);
+                if (url) {
+                    imgEl.src = url;
+                    imgEl.onload = () => imgEl.classList.remove('hidden');
+                }
             });
         }
 
-        // ===== 모달 제어 =====
+        // ===== 교사 설정 / QR / 신청 승인 모달 =====
         function openQrModal() {
-            const base = window.location.href.split('?')[0];
-            document.getElementById('qrUrlInput').value = base + '?mode=student';
+            const modal = document.getElementById('qrModal');
+            const input = document.getElementById('qrUrlInput');
+            if (input && !input.value) {
+                const base = window.location.href.split('?')[0];
+                input.value = `${base}?mode=student`;
+            }
             generateQrCode();
-            document.getElementById('qrModal').classList.remove('hidden');
+            if (modal) modal.classList.remove('hidden');
         }
-        function closeQrModal() { document.getElementById('qrModal').classList.add('hidden'); }
+        function closeQrModal() { document.getElementById('qrModal')?.classList.add('hidden'); }
         function generateQrCode() {
-            let url = document.getElementById('qrUrlInput').value.trim();
-            if (url && !url.includes('mode=student')) url += (url.includes('?') ? '&' : '?') + 'mode=student';
-            document.getElementById('qrUrlInput').value = url;
-            document.getElementById('qrcodeImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+            const url = (document.getElementById('qrUrlInput')?.value || '').trim();
+            const img = document.getElementById('qrcodeImg');
+            if (img && url) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
         }
         function copyStudentUrl() {
-            const inp = document.getElementById('qrUrlInput'); inp.select(); document.execCommand('copy');
-            showToast('✅ 학생용 링크가 복사되었습니다!');
+            const input = document.getElementById('qrUrlInput');
+            if (!input) return;
+            input.select();
+            document.execCommand('copy');
+            showToast('📋 학생용 링크가 복사되었습니다!');
         }
-        function openTeacherModal() { document.getElementById('teacherModal').classList.remove('hidden'); }
-        function closeTeacherModal() { document.getElementById('teacherModal').classList.add('hidden'); }
+        function openTeacherModal() { document.getElementById('teacherModal')?.classList.remove('hidden'); }
+        function closeTeacherModal() { document.getElementById('teacherModal')?.classList.add('hidden'); }
         function saveSheetUrl() {
-            sheetWebAppUrl = document.getElementById('sheetUrlInput').value.trim();
-            sheetDirectUrl = document.getElementById('sheetDirectUrlInput').value.trim();
+            sheetWebAppUrl = (document.getElementById('sheetUrlInput')?.value || '').trim();
+            sheetDirectUrl = (document.getElementById('sheetDirectUrlInput')?.value || '').trim();
             localStorage.setItem('hk_sheetWebAppUrl', sheetWebAppUrl);
             localStorage.setItem('hk_sheetDirectUrl', sheetDirectUrl);
-            showToast('✅ 구글 시트 연동 주소가 저장되었습니다!');
+            showToast('✅ 구글 시트 연동 정보가 저장되었습니다.');
         }
         function openLinkedSheet() {
-            const u = document.getElementById('sheetDirectUrlInput').value.trim() || 'https://docs.google.com/spreadsheets/d/1G9oqsCmfVTPmYKTGx9yXO-lMhs0pjjTmsEd0_DdVpC8/edit';
-            window.open(u, '_blank');
-        }
-        function copyGasCode() {
-            const txt = document.getElementById('gasCodePre').textContent;
-            const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-            showToast('📋 Apps Script 코드가 복사되었습니다!');
+            const url = (document.getElementById('sheetDirectUrlInput')?.value || sheetDirectUrl).trim();
+            if (!url) return showToast('먼저 내 구글 시트 원본 URL을 입력해 주세요.');
+            window.open(url, '_blank', 'noopener,noreferrer');
         }
         function sendTestDataToSheet() {
-            if (!sheetWebAppUrl) return showToast('웹 앱 URL을 먼저 저장해주세요!');
-            fetch(sheetWebAppUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify({activityType:'테스트',groupOrId:'교사',studentName:'연동확인',titleKo:'테스트요리',titleZh:'测试料理',ingredients:'소고기',method:'볶기',taste:'중간',reason:'연동테스트',health:'좋음'}) }).then(()=>showToast('✅ 테스트 데이터 전송 완료!'));
+            if (!sheetWebAppUrl) return showToast('웹 앱 URL(.../exec)을 먼저 입력하고 저장하세요.');
+            fetch(sheetWebAppUrl, {
+                method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ activityType:'테스트', groupOrId:'TEST', studentName:'개발자', titleKo:'연동 테스트 요리', titleZh:'测试菜', ingredients:'두부', method:'炒', taste:'중간', reason:'연동 확인', health:'좋음' })
+            }).then(() => showToast('🧪 테스트 데이터 전송 완료! 시트를 확인하세요.'));
+        }
+        function copyGasCode() {
+            const code = document.getElementById('gasCodePre')?.textContent || '';
+            const ta = document.createElement('textarea');
+            ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+            showToast('📋 Apps Script 코드가 복사되었습니다!');
         }
 
-        // ===== 타인 무단 복사 방지 =====
-        document.addEventListener('contextmenu', e => e.preventDefault());
-        document.addEventListener('selectstart', e => { if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
-        document.addEventListener('copy', e => { if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); showToast('개발자: 신윤기 수석 — 무단 복사를 금합니다.'); } });
-        document.addEventListener('keydown', e => {
-            if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C','i','j','c'].includes(e.key)) || (e.ctrlKey && ['U','S','u','s'].includes(e.key))) e.preventDefault();
-        });
+        function getTeacherApps() { return JSON.parse(localStorage.getItem('hk_teacherApps') || '[]'); }
+        function saveTeacherApps(list) { localStorage.setItem('hk_teacherApps', JSON.stringify(list)); }
+        function submitTeacherApplication() {
+            const name = (document.getElementById('applyTeacherName')?.value || '').trim();
+            const email = (document.getElementById('applyTeacherEmail')?.value || '').trim().toLowerCase();
+            const consent = document.getElementById('applyPrivacyConsent')?.checked;
+            if (!name || !email) return showToast('성함과 구글 이메일을 모두 입력해 주세요.');
+            if (!consent) return showToast('개인정보 수집·이용 및 제공 동의에 체크해 주세요.');
+            const consentAt = new Date().toLocaleString('ko-KR');
+            const list = getTeacherApps();
+            if (!list.some(x => x.email === email)) {
+                list.push({ name, email, consent: true, consentAt, approved: false });
+                saveTeacherApps(list);
+            }
+            if (sheetWebAppUrl) {
+                fetch(sheetWebAppUrl, {
+                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'teacher_apply', name, email, consent: true, consentAt })
+                }).catch(() => {});
+            }
+            showToast('✅ 앱 사용 신청이 접수되었습니다. 승인 후 이메일로 안내됩니다.');
+        }
+        function checkApprovedTeacherAccess() {
+            const email = (document.getElementById('applyTeacherEmail')?.value || '').trim().toLowerCase();
+            if (!email) return showToast('신청하신 구글 이메일을 입력한 뒤 눌러주세요.');
+            const found = getTeacherApps().find(x => x.email === email);
+            const panel = document.getElementById('approvedTeacherPanel');
+            if (found && found.approved) {
+                if (panel) panel.classList.remove('hidden');
+                showToast('🎉 사용 승인 확인 완료! 빈 시트 복사 안내가 열렸습니다.');
+            } else {
+                if (panel) panel.classList.add('hidden');
+                showToast('아직 승인 대기 중이거나 신청 내역이 없습니다.');
+            }
+        }
+        function openAdminApprovalModal() { document.getElementById('adminApprovalModal')?.classList.remove('hidden'); }
+        function closeAdminApprovalModal() { document.getElementById('adminApprovalModal')?.classList.add('hidden'); }
+        function unlockAdminApproval() {
+            const pin = document.getElementById('adminPinInput')?.value || '';
+            if (pin !== '0000') return showToast('PIN 번호가 올바르지 않습니다. (기본: 0000)');
+            document.getElementById('adminPinGate')?.classList.add('hidden');
+            document.getElementById('adminApprovalContent')?.classList.remove('hidden');
+            renderAdminApplicantList();
+        }
+        function renderAdminApplicantList() {
+            const list = getTeacherApps();
+            const countEl = document.getElementById('adminTotalCount');
+            const wrap = document.getElementById('adminApplicantList');
+            if (countEl) countEl.textContent = list.length;
+            if (!wrap) return;
+            if (list.length === 0) {
+                wrap.innerHTML = `<div class="text-center text-xs text-stone-500 py-6">아직 신청한 선생님이 없습니다.</div>`;
+                return;
+            }
+            wrap.innerHTML = list.map((t, idx) => `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs">
+                    <div>
+                        <div class="font-black text-stone-900">${t.name} <span class="font-bold text-stone-500">(${t.email})</span></div>
+                        <div class="text-[10px] text-emerald-700 font-bold mt-0.5">${t.consent ? `✅ 정보동의 완료 (${t.consentAt || ''})` : '미동의'}</div>
+                    </div>
+                    ${t.approved
+                        ? `<span class="bg-emerald-100 text-emerald-800 font-black px-2.5 py-1 rounded-full">승인완료</span>`
+                        : `<button type="button" onclick="approveSingleTeacher(${idx})" class="bg-red-700 hover:bg-red-800 text-white font-black px-3 py-1.5 rounded-lg">승인</button>`}
+                </div>
+            `).join('');
+        }
+        function approveSingleTeacher(idx) {
+            const list = getTeacherApps();
+            if (!list[idx]) return;
+            list[idx].approved = true;
+            saveTeacherApps(list);
+            renderAdminApplicantList();
+            if (sheetWebAppUrl) {
+                fetch(sheetWebAppUrl, {
+                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'teacher_approve', targets: [{ name: list[idx].name, email: list[idx].email }] })
+                }).catch(() => {});
+            }
+            showToast(`✅ ${list[idx].name} 선생님 승인 완료!`);
+        }
+        function approveAllTeachers() {
+            const list = getTeacherApps();
+            const targets = [];
+            list.forEach(t => { if (!t.approved) { t.approved = true; targets.push({ name: t.name, email: t.email }); } });
+            saveTeacherApps(list);
+            renderAdminApplicantList();
+            if (sheetWebAppUrl && targets.length > 0) {
+                fetch(sheetWebAppUrl, {
+                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'teacher_approve', targets })
+                }).catch(() => {});
+            }
+            showToast(`✅ 대기 인원 ${targets.length}명 일괄 승인 완료!`);
+        }
+        function clearTeacherApplications() {
+            saveTeacherApps([]);
+            renderAdminApplicantList();
+            showToast('신청 목록을 비웠습니다.');
+        }
     </script>
 </body>
 </html>
