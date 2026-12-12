@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>홍콩 미센(米線) 메뉴판 추측 & 나만의 중국 요리 만들기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --hk-red: #b91c1c;
+            --hk-gold: #d97706;
+            --hk-cream: #fffbeb;
+        }
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--hk-cream);
+            color: #2D1E17;
+        }
+        .font-hanzi { font-family: 'Noto Serif TC', serif; }
+        .hk-header-bg {
+            background: linear-gradient(135deg, #991B1B 0%, #b91c1c 50%, #7F1D1D 100%);
+            border-bottom: 4px solid var(--hk-gold);
+        }
+        .receipt-paper {
+            background-color: #FFFDF9;
+            border: 3px solid var(--hk-red);
+            box-shadow: 0 10px 25px -5px rgba(127, 29, 29, 0.18);
+        }
+        .order-cell {
+            border: 1.5px solid #DC2626;
+            background: #FFFFFF;
+            transition: background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .order-cell:hover { background-color: #FEF2F2; }
+        .order-cell.selected {
+            background-color: #FEE2E2;
+            box-shadow: inset 0 0 0 2px #b91c1c;
+        }
+        .tab-active {
+            background-color: var(--hk-red);
+            color: #FEF3C7;
+            border-bottom: 3px solid var(--hk-gold);
+            box-shadow: 0 4px 6px -1px rgba(185, 28, 28, 0.35);
+        }
+        .card-flip { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .card-flip:hover { transform: translateY(-2px); box-shadow: 0 10px 18px -3px rgba(185, 28, 28, 0.18); }
+
+        /* ===== 한자 + 한어병음 1:1 폭 맞춤 (병음 1.5배 확대 적용) ===== */
+        .char-row {
+            display: inline-flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 0.28rem;
+            vertical-align: middle;
+        }
+        .char-row.align-left { justify-content: flex-start; }
+        .char-item {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 2.2rem;
+            line-height: 1.08;
+        }
+        .char-item .pinyin {
+            font-size: 1.15rem; /* 기존 대비 1.5배 확대 */
+            font-weight: 800;
+            color: #b91c1c;
+            line-height: 1.1;
+            margin-bottom: 0.12rem;
+            white-space: nowrap;
+        }
+        .char-item .hanzi {
+            font-family: 'Noto Serif TC', serif;
+            font-size: 1.55rem;
+            font-weight: 900;
+            color: #450A0A;
+            line-height: 1;
+        }
+        .char-row-sm .char-item { min-width: 1.95rem; }
+        .char-row-sm .pinyin { font-size: 1.02rem; } /* 0.68rem * 1.5 = 1.02rem */
+        .char-row-sm .hanzi { font-size: 1.35rem; }
+
+        .char-row-md .char-item { min-width: 2.5rem; }
+        .char-row-md .pinyin { font-size: 1.28rem; } /* 0.85rem * 1.5 */
+        .char-row-md .hanzi { font-size: 1.8rem; }
+
+        .char-row-lg .char-item { min-width: 3rem; }
+        .char-row-lg .pinyin { font-size: 1.68rem; } /* 1.12rem * 1.5 */
+        .char-row-lg .hanzi { font-size: 2.4rem; }
+
+        .match-selected { border-color: #d97706 !important; background-color: #FEF3C7 !important; transform: scale(1.02); }
+        .match-correct { border-color: #16a34a !important; background-color: #DCFCE7 !important; opacity: 0.7; pointer-events: none; }
+        .match-wrong { border-color: #dc2626 !important; background-color: #FEE2E2 !important; }
+
+        /* 중국 파퍄오(发票) 인쇄 전용 스타일 */
+        #fapiaoPrintArea { display: none; }
+        .fapiao-sheet {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 24px 28px;
+            background: #fffdfb;
+            border: 2px solid #991b1b;
+            color: #1f2937;
+            font-family: 'Noto Sans KR', 'Noto Serif TC', serif;
+        }
+        .fapiao-stamp {
+            width: 112px;
+            height: 70px;
+            border: 2.5px solid #dc2626;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #dc2626;
+            font-size: 9px;
+            font-weight: 900;
+            line-height: 1.15;
+            text-align: center;
+            position: relative;
+            box-shadow: inset 0 0 0 1.5px #dc2626;
+        }
+        .fapiao-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+        .fapiao-table th, .fapiao-table td { border: 1.5px solid #b91c1c; padding: 6px 8px; }
+        .fapiao-table th { background: #fef2f2; color: #7f1d1d; font-weight: 900; text-align: center; }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; }
+            .receipt-paper { box-shadow: none !important; border: 2px solid #000 !important; }
+            section { display: block !important; page-break-after: always; }
+            section.print-hidden-tab { display: none !important; }
+            body.printing-fapiao header,
+            body.printing-fapiao main,
+            body.printing-fapiao footer,
+            body.printing-fapiao #toast,
+            body.printing-fapiao #qrModal,
+            body.printing-fapiao #teacherModal,
+            body.printing-fapiao #orderInfoModal,
+            body.printing-fapiao #fapiaoPreviewModal { display: none !important; }
+            body.printing-fapiao #fapiaoPrintArea { display: block !important; page-break-after: auto; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="hk-header-bg text-white sticky top-0 z-40 shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-3 md:px-5 py-2.5 space-y-2">
+            <!-- 1줄: 타이틀 + 모드/개발자 + 버튼 -->
+            <div class="flex flex-col md:flex-row items-center justify-between gap-2">
+                <div class="text-center md:text-left">
+                    <div class="flex items-center justify-center md:justify-start gap-2 flex-wrap">
+                        <span id="roleBadge" class="bg-amber-400 text-red-950 text-[11px] font-black px-2 py-0.5 rounded-full">👨‍🏫 교사용</span>
+                        <span class="text-xs text-amber-200 font-black">개발자: 신윤기 수석</span>
+                    </div>
+                    <h1 class="text-base sm:text-lg md:text-xl font-black tracking-tight mt-0.5">
+                        🍜 홍콩 미센(米線) 메뉴판 추측 & 나만의 중국 요리 만들기
+                    </h1>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-1.5">
+                    <div class="flex bg-red-950/70 rounded-lg p-0.5 border border-amber-400/50 text-xs font-black">
+                        <button id="btnTrad" onclick="setScriptMode('trad')" class="px-2.5 py-1 rounded bg-amber-400 text-red-950 transition">번체</button>
+                        <button id="btnSimp" onclick="setScriptMode('simp')" class="px-2.5 py-1 rounded text-amber-100 hover:bg-red-800 transition">간체</button>
+                    </div>
+                    <button id="btnQrModal" onclick="openQrModal()" class="teacher-only bg-amber-500 hover:bg-amber-400 text-red-950 text-xs font-black px-2.5 py-1.5 rounded-lg shadow transition">
+                        📱 학생용 QR 제작
+                    </button>
+                    <button id="btnTeacherModal" onclick="openTeacherModal()" class="teacher-only bg-stone-900 hover:bg-stone-800 text-amber-200 text-xs font-black px-2.5 py-1.5 rounded-lg border border-amber-400/40 transition">
+                        ⚙️ 교사 설정 / 시트 연동
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2줄: 모둠/개인 입력 -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2 bg-red-950/50 border border-amber-400/30 rounded-xl px-3 py-1.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-amber-200">활동 모드:</span>
+                    <div class="flex bg-red-950/80 rounded-lg p-0.5 border border-amber-500/40 text-xs font-black">
+                        <button id="modeGroupBtn" onclick="setActivityMode('group')" class="px-2.5 py-1 rounded bg-amber-400 text-red-950 transition">👥 모둠</button>
+                        <button id="modeIndivBtn" onclick="setActivityMode('indiv')" class="px-2.5 py-1 rounded text-amber-100 hover:bg-red-800 transition">👤 개인</button>
+                    </div>
+                </div>
+                <div id="groupInputWrap" class="flex items-center gap-2">
+                    <span class="text-xs text-amber-100 font-bold">모둠명:</span>
+                    <input type="text" id="groupNameInput" value="1모둠" placeholder="예: 1모둠" class="w-32 sm:w-40 bg-white text-red-950 text-xs font-bold px-2.5 py-1 rounded-lg">
+                    <button onclick="saveUserInfo()" class="bg-amber-500 hover:bg-amber-400 text-red-950 text-xs font-black px-2.5 py-1 rounded-lg">저장</button>
+                </div>
+                <div id="indivInputWrap" class="hidden flex items-center gap-2">
+                    <span class="text-xs text-amber-100 font-bold">학번·이름:</span>
+                    <input type="text" id="studentIdNameInput" placeholder="예: 10305 김민수" class="w-40 sm:w-48 bg-white text-red-950 text-xs font-bold px-2.5 py-1 rounded-lg">
+                    <button onclick="saveUserInfo()" class="bg-amber-500 hover:bg-amber-400 text-red-950 text-xs font-black px-2.5 py-1 rounded-lg">저장</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 네비게이션 탭 (1~5) -->
+        <nav class="bg-red-950/60 border-t border-red-800/50">
+            <div class="max-w-7xl mx-auto px-2 flex overflow-x-auto gap-1 py-1">
+                <button onclick="switchTab(1)" id="tabBtn1" class="tab-active flex-1 min-w-[145px] py-2.5 px-2 text-xs sm:text-sm font-black rounded-t-xl shrink-0">📚 1. 사전 활동</button>
+                <button onclick="switchTab(2)" id="tabBtn2" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[155px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🍜 2. 홍콩 주문서 추측</button>
+                <button onclick="switchTab(3)" id="tabBtn3" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[155px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🍳 3. 나만의 요리 만들기</button>
+                <button onclick="switchTab(4)" id="tabBtn4" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[130px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">⭐ 4. 맛 품평회 <span id="reviewBadge" class="ml-1 bg-amber-400 text-red-950 text-[10px] px-1.5 py-0.5 rounded-full font-black">2</span></button>
+                <button onclick="switchTab(5)" id="tabBtn5" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[155px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🥢 5. 중국 대표 요리 30선</button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- 메인 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 md:px-5 py-5">
+
+        <!-- ==================== TAB 1: 사전 활동 ==================== -->
+        <section id="tab1" class="space-y-5">
+            <div class="bg-white rounded-2xl p-4 border-2 border-amber-300 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg md:text-xl font-black text-red-800">📚 사전 활동: 식당 대화문 · 요리 재료 · 조리/손질법 · 게임</h2>
+                    <p class="text-xs sm:text-sm text-stone-600 mt-1">모든 한자는 클릭 시 <strong>표준어(보통화) 0.7배속 발음</strong>이 나오며, 병음이 1.5배 크게 표시됩니다.</p>
+                </div>
+                <button onclick="printActiveSection(1)" class="no-print bg-stone-900 hover:bg-stone-800 text-amber-100 text-xs font-black px-3.5 py-2 rounded-xl shrink-0">🖨️ 현재 화면 PDF 인쇄</button>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 no-print">
+                <button id="btnSubDialogue" onclick="switchTab1SubView('dialogue')" class="py-3 px-3 rounded-2xl bg-gradient-to-r from-red-700 to-red-600 text-amber-50 border-4 border-amber-400 shadow-lg font-black text-xs sm:text-sm">🗣️ 식당 기초 대화문 (20)</button>
+                <button id="btnSubIng45" onclick="switchTab1SubView('ing45')" class="py-3 px-3 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 text-white border-4 border-transparent font-black text-xs sm:text-sm opacity-90">🖼️ 요리 재료 그림카드 (45)</button>
+                <button id="btnSubMethod" onclick="switchTab1SubView('method')" class="py-3 px-3 rounded-2xl bg-gradient-to-r from-orange-600 to-red-500 text-white border-4 border-transparent font-black text-xs sm:text-sm opacity-90">🔪 조리법·손질법 (12)</button>
+                <button id="btnSubGame" onclick="switchTab1SubView('game')" class="py-3 px-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white border-4 border-transparent font-black text-xs sm:text-sm opacity-90">🎮 짝 맞추기 게임 (6쌍)</button>
+            </div>
+
+            <!-- 1-1 대화문 -->
+            <div id="tab1DialogueView" class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 p-3 rounded-2xl border border-amber-300 no-print">
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="filterDialogue('all', this)" class="dlg-filter bg-red-700 text-white px-3.5 py-1.5 rounded-full text-xs font-black">전체 (20)</button>
+                        <button onclick="filterDialogue('staff', this)" class="dlg-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold">👨‍🍳 종업원 (10)</button>
+                        <button onclick="filterDialogue('guest', this)" class="dlg-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold">🙋 손님 (10)</button>
+                    </div>
+                    <button id="btnToggleDlgMeaning" onclick="toggleDialogueMeanings()" class="bg-amber-500 text-red-950 text-xs font-black px-3.5 py-1.5 rounded-xl">🙈 우리말 뜻 숨기기</button>
+                </div>
+                <div id="dialogueGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+            </div>
+
+            <!-- 1-2 재료 45종 -->
+            <div id="tab1Ing45View" class="hidden space-y-4">
+                <div class="flex flex-wrap gap-2 no-print">
+                    <button onclick="filterIng45('all', this)" class="ing45-filter bg-red-700 text-white px-3.5 py-1.5 rounded-full text-xs font-black">전체 (45)</button>
+                    <button onclick="filterIng45('meat', this)" class="ing45-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold">🥩 고기류 (10)</button>
+                    <button onclick="filterIng45('seafood', this)" class="ing45-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold">🐟 어류·해산물 (10)</button>
+                    <button onclick="filterIng45('veg', this)" class="ing45-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold">🥬 채소·버섯 (15)</button>
+                    <button onclick="filterIng45('sauce', this)" class="ing45-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold">🧂 소스·양념 (10)</button>
+                </div>
+                <div id="ing45Grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+            </div>
+
+            <!-- 1-3 조리법/손질법 -->
+            <div id="tab1MethodView" class="hidden space-y-4">
+                <div class="flex flex-wrap gap-2 no-print">
+                    <button onclick="filterVocab('all', this)" class="vocab-filter bg-red-700 text-white px-3.5 py-1.5 rounded-full text-xs font-black">전체 (12)</button>
+                    <button onclick="filterVocab('method', this)" class="vocab-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold">🔥 조리법 (7)</button>
+                    <button onclick="filterVocab('prep', this)" class="vocab-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold">🔪 손질법 (5)</button>
+                </div>
+                <div id="vocabGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+            </div>
+
+            <!-- 1-4 짝 맞추기 게임 -->
+            <div id="tab1GameView" class="hidden bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-5 border-2 border-amber-400">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 pb-3 border-b border-amber-200">
+                    <div>
+                        <h3 class="text-lg font-black text-red-900">🎮 도전! 한자 - 우리말 짝 맞추기 게임</h3>
+                        <p class="text-xs text-stone-600">왼쪽 한자 카드를 누르면 <strong>표준어 0.7배속 발음</strong>이 나옵니다.</p>
+                    </div>
+                    <div class="flex items-center gap-2 no-print">
+                        <div class="bg-white px-3.5 py-1.5 rounded-xl border border-amber-300 text-center">
+                            <span class="text-[10px] text-stone-500 font-bold block">점수</span>
+                            <span id="gameScore" class="text-base font-black text-red-700">0 / 6</span>
+                        </div>
+                        <button onclick="initMatchGame()" class="bg-red-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl">🔄 다시 하기</button>
+                    </div>
+                </div>
+                <div id="gameCompleteBanner" class="hidden mb-3 bg-green-100 border-2 border-green-500 text-green-900 rounded-xl p-3 text-center font-black text-sm">🎉 축하합니다! 6쌍을 모두 맞췄어요!</div>
+                <div class="grid grid-cols-2 gap-4 md:gap-8">
+                    <div class="space-y-2"><p class="text-center text-xs font-black text-red-800 bg-red-100 py-1 rounded-lg">🇨🇳 한자 + 병음 (표준어 0.7x)</p><div id="matchLeftCol" class="space-y-2"></div></div>
+                    <div class="space-y-2"><p class="text-center text-xs font-black text-amber-900 bg-amber-200/70 py-1 rounded-lg">🇰🇷 우리말 뜻</p><div id="matchRightCol" class="space-y-2"></div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: 홍콩 미센 주문서 추측 ==================== -->
+        <section id="tab2" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- 왼쪽: 실제 홍콩 미센 주문서 격자 UI -->
+                <div class="lg:col-span-8 receipt-paper rounded-xl p-3 md:p-5">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b-2 border-red-700 pb-3 mb-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="bg-red-700 text-white text-xs font-black px-2 py-0.5 rounded">HONG KONG</span>
+                                <h2 class="text-xl font-black text-red-800">香港米線 點餐紙</h2>
+                            </div>
+                            <p class="text-xs text-stone-600 mt-1">5~10개를 골라 보세요. 클릭 시 <strong>표준어 0.7배속 발음</strong>이 들립니다.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="text-right bg-red-50 border border-red-300 rounded-xl px-3 py-1.5">
+                                <span class="text-[10px] font-bold text-red-700 block">선택 개수</span>
+                                <span id="orderCountBadge" class="text-lg font-black text-red-800">1개</span>
+                            </div>
+                            <div class="text-right bg-amber-100 border-2 border-amber-500 rounded-xl px-3.5 py-1.5">
+                                <span class="text-[10px] font-bold text-amber-900 block">총액 (자동계산)</span>
+                                <span id="orderTotalBadge" class="text-xl font-black text-red-800 block leading-tight">HK$ 26</span>
+                                <span id="orderConvertedBadge" class="text-[11px] font-bold text-stone-700 block">≈ ¥24.0 / 4,600원</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 전날 기준 환율 바 -->
+                    <div class="mb-4 bg-gradient-to-r from-amber-50 via-white to-red-50 border border-amber-300 rounded-xl px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                        <div class="font-black text-red-900">💱 환율 기준 (<span id="fxDateLabel">어제 날짜 계산 중...</span>)</div>
+                        <div id="fxRateLabel" class="font-bold text-stone-700">1 HKD = CNY / KRW 로딩 중...</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="text-xs font-black text-white bg-red-700 px-2.5 py-1 rounded-t inline-block">1. 기본 면 선택 (必選 · 각 $26)</div>
+                        <div id="baseMenuGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 border-t-2 border-red-700 pt-1.5"></div>
+                    </div>
+                    <div class="mb-4">
+                        <div class="text-xs font-black text-white bg-red-700 px-2.5 py-1 rounded-t inline-block">2. 토핑 선택 (配料 · $6 / $7 / $8 / $12)</div>
+                        <div id="toppingGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 border-t-2 border-red-700 pt-1.5"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <div class="text-xs font-black text-white bg-red-700 px-2.5 py-1 rounded-t inline-block">3. 選辣 (맵기)</div>
+                            <div id="spicyGrid" class="grid grid-cols-3 gap-1 border-t-2 border-red-700 pt-1.5"></div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-black text-white bg-red-700 px-2.5 py-1 rounded-t inline-block">4. 選酸 (신맛)</div>
+                            <div id="sourGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-1 border-t-2 border-red-700 pt-1.5"></div>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <div class="text-xs font-black text-white bg-red-700 px-2.5 py-1 rounded-t inline-block">5. 特別要求 (E1~E15 · 走肉·走米線·煮久·紙巾 $3 포함)</div>
+                        <div id="specialGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 border-t-2 border-red-700 pt-1.5"></div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-red-200 no-print">
+                        <div class="flex gap-2">
+                            <button onclick="resetOrderForm()" class="px-3.5 py-2 rounded-lg border border-stone-300 bg-stone-100 text-stone-700 text-xs font-bold">🔄 초기화</button>
+                            <button onclick="printFapiaoReceipt()" class="px-3.5 py-2 rounded-lg bg-stone-900 text-amber-100 text-xs font-bold">🖨️ 주문서 PDF 인쇄 (发票)</button>
+                        </div>
+                        <button id="toggleAnswerBtn" onclick="toggleOrderAnswers()" class="px-4 py-2 rounded-lg bg-amber-500 text-red-950 text-xs sm:text-sm font-black shadow">👀 정답 뜻 확인하기 (숨김 상태)</button>
+                    </div>
+
+                    <!-- 신규: 인민폐 화폐(100,50,20,10,1) & 손님/점원 2인 역할극 결제 패널 -->
+                    <div class="mt-4 p-4 rounded-xl bg-gradient-to-br from-amber-50 to-red-50 border-2 border-amber-400 space-y-3 no-print">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-300 pb-2">
+                            <h3 class="text-sm font-black text-red-900 flex items-center gap-1.5">
+                                <span>💴</span> 인민폐(RMB) 계산 & 손님·점원 2인 역할극
+                            </h3>
+                            <div class="flex bg-white rounded-lg p-0.5 border border-red-300 text-xs font-black">
+                                <button type="button" id="rpGuestBtn" onclick="setRolePlayMode('guest')" class="px-3 py-1 rounded bg-red-700 text-white transition">🙋 손님 (客人)</button>
+                                <button type="button" id="rpStaffBtn" onclick="setRolePlayMode('staff')" class="px-3 py-1 rounded text-red-900 hover:bg-red-50 transition">👨‍🍳 점원 (服务员)</button>
+                            </div>
+                        </div>
+
+                        <!-- 역할별 대화 가이드 -->
+                        <div id="rpGuestPanel" class="bg-white rounded-xl p-3 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-black bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">🙋 손님 대사</span>
+                                <div id="rpGuestText" class="mt-1"></div>
+                                <div class="text-xs font-bold text-stone-600 mt-0.5">"총 얼마인가요?"</div>
+                            </div>
+                            <button type="button" onclick="speakChinese('一共多少钱？')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-3.5 py-2 rounded-xl shadow shrink-0">
+                                🔊 손님 발음 듣기 (0.7x)
+                            </button>
+                        </div>
+
+                        <div id="rpStaffPanel" class="hidden bg-white rounded-xl p-3 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-black bg-red-100 text-red-800 px-2 py-0.5 rounded-full">👨‍🍳 점원 대사 (인민폐 기준)</span>
+                                <div id="rpStaffText" class="text-lg font-hanzi font-black text-red-900 mt-1">一共二十四块钱。</div>
+                                <div id="rpStaffSub" class="text-xs font-bold text-stone-600 mt-0.5">계산서 총액: ¥24 (≈ HK$26 / 4,628원)</div>
+                            </div>
+                            <button type="button" onclick="speakStaffTotalCny()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-black px-3.5 py-2 rounded-xl shadow shrink-0">
+                                🔊 모범 발음 듣기 (0.7x)
+                            </button>
+                        </div>
+                        <!-- 인민폐 화폐 선택 영역 (100, 50, 20, 10, 5, 1) -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-black text-stone-800">화폐 도안을 누를 때마다 지불 화폐가 추가됩니다 (홀수: 앞면 실사 / 짝수: 뒷면 실사):</span>
+                                <button type="button" onclick="resetPaidCny()" class="text-[11px] font-bold text-red-700 underline">지불 초기화</button>
+                            </div>
+                            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
+                                <button type="button" onclick="addPaidCny(100)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-red-800 active:scale-95 transition" style="background: linear-gradient(135deg,#dc2626,#b91c1c);">¥100<br><span class="text-[10px] font-bold opacity-90">一百元</span></button>
+                                <button type="button" onclick="addPaidCny(50)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-emerald-800 active:scale-95 transition" style="background: linear-gradient(135deg,#059669,#047857);">¥50<br><span class="text-[10px] font-bold opacity-90">五十元</span></button>
+                                <button type="button" onclick="addPaidCny(20)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-amber-800 active:scale-95 transition" style="background: linear-gradient(135deg,#d97706,#b45309);">¥20<br><span class="text-[10px] font-bold opacity-90">二十元</span></button>
+                                <button type="button" onclick="addPaidCny(10)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-sky-800 active:scale-95 transition" style="background: linear-gradient(135deg,#0284c7,#0369a1);">¥10<br><span class="text-[10px] font-bold opacity-90">十元</span></button>
+                                <button type="button" onclick="addPaidCny(5)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-purple-900 active:scale-95 transition" style="background: linear-gradient(135deg,#9333ea,#6b21a8);">¥5<br><span class="text-[10px] font-bold opacity-90">五元</span></button>
+                                <button type="button" onclick="addPaidCny(1)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-stone-900 shadow border-2 border-stone-500 active:scale-95 transition" style="background: linear-gradient(135deg,#e5e7eb,#9ca3af);">¥1<br><span class="text-[10px] font-bold opacity-90">一元</span></button>
+                            </div>
+                            <!-- 지불한 화폐가 앞면/뒷면 실사(견본)로 쌓이는 트레이 -->
+                            <div id="paidBillsTray" class="min-h-[92px] p-2.5 rounded-xl bg-white/90 border-2 border-dashed border-amber-300 flex flex-wrap items-center gap-2.5">
+                                <span class="text-[11px] font-bold text-stone-400">위 화폐 도안을 눌러 지불할 인민폐를 꺼내 보세요.</span>
+                            </div>
+                            <div class="bg-white rounded-xl px-3 py-2 border border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                                <span>낸 금액: <strong id="paidCnyBadge" class="text-blue-700 text-sm">¥0</strong></span>
+                                <span>결제할 금액: <strong id="dueCnyBadge" class="text-red-700 text-sm">¥24</strong></span>
+                                <span id="changeCnyBadge" class="text-emerald-700 font-black">거스름돈: -</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: 나만의 중국 요리 만들기 ==================== -->
+        <section id="tab3" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-4">
+                    <h2 class="text-xl font-black text-red-800">👨‍🍳 나만의 중국 요리 만들기</h2>
+                    <div>
+                        <label class="block text-sm font-black text-red-900 mb-2">1. 주재료 선택 (최대 5개, 클릭 시 표준어 0.7x 발음)</label>
+                        <div id="customIngGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-black text-red-900 mb-1">2. 조리법</label>
+                            <select id="customMethod" onchange="updateCustomDish()" class="w-full p-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/40 font-bold text-sm"></select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-black text-red-900 mb-1">3. 재료 손질법</label>
+                            <select id="customPrep" onchange="updateCustomDish()" class="w-full p-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/40 font-bold text-sm"></select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200">
+                        <div>
+                            <label class="block text-xs font-black text-red-900 mb-1">🌶️ 맵기</label>
+                            <input type="range" id="customSpicy" min="0" max="4" value="2" oninput="updateCustomDish()" class="w-full accent-red-600">
+                            <div class="text-center text-xs font-bold text-red-700" id="customSpicyLabel">중간</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-amber-900 mb-1">🍯 달기</label>
+                            <input type="range" id="customSweet" min="0" max="2" value="1" oninput="updateCustomDish()" class="w-full accent-amber-500">
+                            <div class="text-center text-xs font-bold text-amber-700" id="customSweetLabel">적당히</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-stone-800 mb-1">⚖️ 재료 양</label>
+                            <div class="flex gap-1">
+                                <button type="button" onclick="setCustomAmount('적게')" class="amt-btn flex-1 py-1.5 rounded-lg text-xs font-bold border bg-white">적게</button>
+                                <button type="button" onclick="setCustomAmount('적당히')" class="amt-btn flex-1 py-1.5 rounded-lg text-xs font-bold border border-red-600 bg-red-600 text-white">적당히</button>
+                                <button type="button" onclick="setCustomAmount('많이')" class="amt-btn flex-1 py-1.5 rounded-lg text-xs font-bold border bg-white">많이</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-black text-stone-700 mb-1">요리 이름 (한글)</label>
+                            <input type="text" id="dishTitleKo" oninput="suggestChineseTitle()" placeholder="예: 매콤 소고기 버섯 볶음" class="w-full p-2.5 rounded-xl border-2 border-stone-300 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-stone-700 mb-1">중국어 이름 (자동 추천)</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="dishTitleZh" placeholder="香辣炒牛肉" class="flex-1 p-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/50 text-lg font-hanzi font-black text-red-900">
+                                <button type="button" onclick="speakChinese(document.getElementById('dishTitleZh').value)" class="px-3 rounded-xl bg-amber-200 font-bold">🔊</button>
+                            </div>
+                        </div>
+                    </div>
+                    <textarea id="dishReason" rows="2" placeholder="요리 제작 이유를 적어주세요." class="w-full p-2.5 rounded-xl border-2 border-stone-300 text-sm"></textarea>
+                    <textarea id="dishHealth" rows="2" placeholder="건강에 좋은 점을 적어주세요." class="w-full p-2.5 rounded-xl border-2 border-stone-300 text-sm"></textarea>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button onclick="registerGroupDish()" class="py-3 px-4 rounded-xl bg-red-700 hover:bg-red-800 text-amber-100 font-black text-sm shadow">👥 모둠용 요리 등록 (맛 품평회 게시)</button>
+                        <button onclick="submitIndivDishToSheet()" id="btnSubmitSheet" class="py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm shadow">👤 개인용 요리 제출 (구글 시트 기록)</button>
+                    </div>
+                </div>
+                <div class="lg:col-span-5 lg:sticky lg:top-32">
+                    <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-lg text-center">
+                        <span class="text-xs font-black text-amber-900 bg-amber-200 px-3 py-1 rounded-full">실시간 요리 완성 프리뷰</span>
+                        <h3 id="previewDishTitle" class="text-lg font-black text-red-900 mt-3">나만의 특선 요리</h3>
+                        <button onclick="speakChinese(document.getElementById('previewDishZhRaw').value)" class="mt-1">
+                            <div id="previewDishZhBox"></div>
+                            <input type="hidden" id="previewDishZhRaw" value="特色料理">
+                        </button>
+                        <div class="w-full aspect-square max-w-[300px] mx-auto my-3">
+                            <svg viewBox="0 0 320 320" class="w-full h-full drop-shadow-lg">
+                                <circle cx="160" cy="160" r="148" fill="#1E293B" stroke="#d97706" stroke-width="5"/>
+                                <circle cx="160" cy="160" r="132" fill="#FFFDF9"/>
+                                <circle id="customSauceCircle" cx="160" cy="160" r="110" fill="#FDE68A" opacity="0.65"/>
+                                <g id="customIngLayer"></g>
+                            </svg>
+                        </div>
+                        <div id="customSummaryBadges" class="flex flex-wrap justify-center gap-1.5 text-xs font-bold"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: 맛 품평회 ==================== -->
+        <section id="tab4" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-4 border-2 border-amber-300 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl font-black text-red-800">🏆 우리 반 중국 요리 맛 품평회</h2>
+                    <p class="text-xs sm:text-sm text-stone-600 mt-0.5">별점(★ 1~5개)과 한줄평을 남겨주세요.</p>
+                </div>
+                <button onclick="switchTab(3)" class="bg-red-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">+ 요리 추가하기</button>
+            </div>
+            <div id="reviewGallery" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+
+        <!-- ==================== TAB 5: 중국 대표 요리 30선 ==================== -->
+        <section id="tab5" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-4 border-2 border-amber-300 space-y-3">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-black text-red-800">🥢 중국 대표 요리 30선</h2>
+                        <p class="text-xs sm:text-sm text-stone-600">SVG 일러스트 + 실사 사진 듀얼 비주얼! 클릭 시 표준어 0.7x 발음이 재생됩니다.</p>
+                    </div>
+                    <div class="flex items-center gap-2 no-print">
+                        <input type="text" id="dish30Search" oninput="renderDishes30()" placeholder="요리명·한자·재료 검색..." class="w-48 sm:w-64 px-3 py-2 rounded-xl border-2 border-amber-300 text-xs font-bold">
+                        <button onclick="printActiveSection(5)" class="bg-stone-900 text-amber-100 text-xs font-black px-3 py-2 rounded-xl shrink-0">🖨️ PDF 인쇄</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 no-print">
+                    <button onclick="filterDishes30('all', this)" class="d30-filter bg-red-700 text-white px-3 py-1.5 rounded-full text-xs font-black">전체 (30)</button>
+                    <button onclick="filterDishes30('sichuan', this)" class="d30-filter bg-white text-red-900 border border-red-200 px-3 py-1.5 rounded-full text-xs font-bold">🌶️ 사천·매콤 (6)</button>
+                    <button onclick="filterDishes30('canton', this)" class="d30-filter bg-white text-red-900 border border-red-200 px-3 py-1.5 rounded-full text-xs font-bold">🍤 광동·담백 (7)</button>
+                    <button onclick="filterDishes30('shandong', this)" class="d30-filter bg-white text-red-900 border border-red-200 px-3 py-1.5 rounded-full text-xs font-bold">🦆 산동·화북 (6)</button>
+                    <button onclick="filterDishes30('jiangsu', this)" class="d30-filter bg-white text-red-900 border border-red-200 px-3 py-1.5 rounded-full text-xs font-bold">🍖 강소·절강 (5)</button>
+                    <button onclick="filterDishes30('special', this)" class="d30-filter bg-white text-red-900 border border-red-200 px-3 py-1.5 rounded-full text-xs font-bold">🍜 대표 면·별미 (6)</button>
+                </div>
+            </div>
+            <div id="dishes30Grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="bg-red-950 text-amber-100/85 py-4 px-4 mt-8 border-t-4 border-amber-500 no-print">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            <p>홍콩 미센(米線) 메뉴판 추측 & 나만의 중국 요리 만들기 통합 학습 앱</p>
+            <p class="font-black text-amber-300 text-sm">개발자: 신윤기 수석</p>
+        </div>
+    </footer>
+
+    <!-- 토스트 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-stone-900 text-amber-200 px-5 py-2.5 rounded-full text-xs font-bold shadow-xl opacity-0 translate-y-4 transition-all duration-300 pointer-events-none z-50"></div>
+
+    <!-- 중국 영수증(发票) 인쇄 전용 영역 -->
+    <div id="fapiaoPrintArea"></div>
+
+    <!-- 모달 4: 중국 영수증(发票) PDF 미리보기 모달 -->
+    <div id="fapiaoPreviewModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
+        <div class="bg-stone-100 rounded-2xl max-w-3xl w-full p-4 md:p-6 border-4 border-red-700 shadow-2xl space-y-4 my-8 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-stone-300 pb-3">
+                <h3 class="text-lg font-black text-red-900 flex items-center gap-2">
+                    <span>🧾</span> 중국 영수증(发票) PDF 미리보기
+                </h3>
+                <button onclick="closeFapiaoPreview()" class="text-stone-500 hover:text-red-700 font-black text-2xl leading-none">✕</button>
+            </div>
+            <div id="fapiaoPreviewContent" class="bg-white rounded-xl p-2 md:p-4 shadow-inner overflow-x-auto"></div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-stone-300">
+                <button onclick="closeFapiaoPreview()" class="px-4 py-2.5 rounded-xl bg-stone-700 hover:bg-stone-800 text-white text-xs sm:text-sm font-black transition">닫기</button>
+                <button onclick="executeFapiaoPrint()" class="px-5 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-amber-100 text-xs sm:text-sm font-black shadow-lg transition">🖨️ 지금 인쇄 / PDF 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 1: 교사용 학생 QR 제작 -->
+    <div id="qrModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 border-4 border-amber-400 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="text-lg font-black text-red-900">📱 학생용 QR 코드 제작 (?mode=student)</h3>
+                <button onclick="closeQrModal()" class="text-stone-400 hover:text-red-600 font-black text-xl">✕</button>
+            </div>
+            <p class="text-xs text-stone-600">배포 URL 뒤에 <code>?mode=student</code>가 자동으로 붙어 교사 전용 기능(실사/해설 버튼, 시트 설정)이 숨겨집니다.</p>
+            <div class="flex gap-2">
+                <input type="text" id="qrUrlInput" class="flex-1 text-xs p-2 border-2 border-amber-300 rounded-lg">
+                <button onclick="generateQrCode()" class="bg-red-700 text-white text-xs font-black px-3 py-2 rounded-lg">갱신</button>
+            </div>
+            <div class="flex justify-center py-3 bg-amber-50 rounded-xl border border-amber-200">
+                <img id="qrcodeImg" src="" alt="학생용 QR 코드" class="w-48 h-48 bg-white p-2 rounded-xl shadow">
+            </div>
+            <button onclick="copyStudentUrl()" class="w-full py-2 rounded-xl bg-emerald-700 text-white text-xs font-black">📋 학생용 링크 복사</button>
+        </div>
+    </div>
+
+    <!-- 모달 2: 교사 설정 & 구글 시트 연동 -->
+    <div id="teacherModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 border-4 border-red-700 shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="text-lg font-black text-red-900">⚙️ 교사 설정 / 구글 시트 연동</h3>
+                <button onclick="closeTeacherModal()" class="text-stone-400 hover:text-red-600 font-black text-xl">✕</button>
+            </div>
+            <div class="bg-emerald-50 p-3.5 rounded-xl border-2 border-emerald-300 space-y-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <a href="https://docs.google.com/spreadsheets/d/1G9oqsCmfVTPmYKTGx9yXO-lMhs0pjjTmsEd0_DdVpC8/copy" target="_blank" rel="noopener noreferrer" class="bg-emerald-700 text-white text-xs font-black px-3 py-2.5 rounded-xl text-center">📄 내 구글 드라이브에 시트 자동 생성</a>
+                    <button onclick="openLinkedSheet()" class="bg-white text-emerald-900 border-2 border-emerald-600 text-xs font-black px-3 py-2.5 rounded-xl">🔗 연동된 구글 시트 바로가기</button>
+                </div>
+                <input type="text" id="sheetDirectUrlInput" placeholder="내 구글 시트 원본 URL (바로가기용)" class="w-full text-xs p-2 border border-emerald-400 rounded-lg bg-white">
+            </div>
+            <div class="bg-amber-50 p-3.5 rounded-xl border border-amber-300 space-y-2">
+                <div class="flex gap-2">
+                    <input type="text" id="sheetUrlInput" placeholder="Google Apps Script 웹 앱 URL (.../exec)" class="flex-1 text-xs p-2 border-2 border-amber-400 rounded-lg bg-white">
+                    <button onclick="saveSheetUrl()" class="bg-emerald-700 text-white text-xs font-black px-4 py-2 rounded-lg">저장</button>
+                </div>
+                <button onclick="sendTestDataToSheet()" class="w-full py-2 rounded-lg bg-amber-500 text-red-950 text-xs font-black">🧪 연동 테스트 데이터 전송</button>
+            </div>
+            <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black text-stone-800">Google Apps Script 코드 (`student_records` 자동 생성)</span>
+                    <button onclick="copyGasCode()" class="bg-amber-500 text-red-950 text-xs font-black px-3 py-1 rounded-lg">📋 코드 복사</button>
+                </div>
+                <pre id="gasCodePre" class="bg-stone-900 text-emerald-300 text-[10px] p-3 rounded-xl overflow-x-auto">function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('student_records') || ss.insertSheet('student_records');
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['제출시각','활동구분','모둠/학번','이름','요리명(한글)','요리명(중국어)','주재료','조리법','맛/양','제작이유','건강효능']);
+  }
+  var d = JSON.parse(e.postData.contents);
+  sheet.appendRow([new Date(), d.activityType, d.groupOrId, d.studentName, d.titleKo, d.titleZh, d.ingredients, d.method, d.taste, d.reason, d.health]);
+  return ContentService.createTextOutput(JSON.stringify({result:'ok'})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 3: 교사 전용 주문서 실사/해설 팝업 -->
+    <div id="orderInfoModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 border-4 border-red-700 shadow-2xl space-y-3 text-center">
+            <div id="infoHanziBox"></div>
+            <div id="infoKoTitle" class="text-lg font-black text-red-900"></div>
+            <div class="relative w-full h-48 bg-amber-50 rounded-xl border border-amber-200 overflow-hidden flex items-center justify-center">
+                <div id="infoLoading" class="text-xs font-bold text-stone-500">📷 음식 실사 사진 찾는 중...</div>
+                <img id="infoImg" src="" alt="음식 실사" class="hidden w-full h-full object-cover">
+                <div id="infoFallback" class="hidden flex flex-col items-center justify-center p-3">
+                    <span id="infoEmoji" class="text-5xl mb-1">🍜</span>
+                    <span class="text-xs font-bold text-stone-600">정확한 사진을 구글에서 확인해 보세요.</span>
+                </div>
+            </div>
+            <div id="infoDesc" class="text-xs text-stone-700 bg-amber-50 border border-amber-200 rounded-xl p-3 text-left leading-relaxed"></div>
+            <div class="flex gap-2">
+                <a id="infoGoogleLink" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-red-700 text-white text-xs font-black">🔍 구글 사진 보기</a>
+                <button onclick="closeOrderInfoModal()" class="px-5 py-2.5 rounded-xl bg-stone-800 text-white text-xs font-black">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== 전역 상태 =====
+        const isStudentMode = new URLSearchParams(window.location.search).get('mode') === 'student';
+        let scriptMode = 'trad';
+        let activityMode = localStorage.getItem('hk_activityMode') || 'group';
+        let currentGroup = localStorage.getItem('hk_groupName') || '1모둠';
+        let currentStudent = localStorage.getItem('hk_studentName') || '';
+        let sheetWebAppUrl = localStorage.getItem('hk_sheetWebAppUrl') || '';
+        let sheetDirectUrl = localStorage.getItem('hk_sheetDirectUrl') || '';
+        let showOrderAnswers = false;
+        let selectedCustomIngs = ['beef', 'mushroom'];
+        let customAmount = '적당히';
+        let currentDlgFilter = 'all', showDialogueMeanings = true;
+        let currentIng45Filter = 'all', currentVocabFilter = 'all', currentDish30Filter = 'all';
+        let fxRates = { cny: 0.92, krw: 178 }, fxDateStr = '';
+
+        // ===== 유틸: 1:1 폭 맞춤 한자+병음(1.5배) & 표준어(zh-CN) 0.7배속 TTS =====
+        function renderRubyHanzi(text, pinyinStr = '', sizeClass = 'char-row-sm', alignLeft = false) {
+            const chars = Array.from(text || '');
+            const pinyins = (pinyinStr || '').trim().split(/\s+/).filter(Boolean);
+            const items = chars.map((ch, idx) => `<span class="char-item"><span class="pinyin">${pinyins[idx] || ''}</span><span class="hanzi">${ch}</span></span>`).join('');
+            return `<span class="char-row ${sizeClass} ${alignLeft ? 'align-left' : ''}">${items}</span>`;
+        }
+        function speakChinese(text) {
+            if (!text || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'zh-CN'; // 중국어 표준어(보통화) 고정
+            utter.rate = 0.7;     // 0.7배속 고정
+            window.speechSynthesis.speak(utter);
+        }
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2200);
+        }
+
+        // ===== 환율 (전날 날짜 자동 적용) =====
+        function getYesterdayDateString() {
+            const d = new Date();
+            d.setDate(d.getDate() - 1);
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+        async function loadYesterdayExchangeRates() {
+            fxDateStr = getYesterdayDateString();
+            const dateEl = document.getElementById('fxDateLabel');
+            const rateEl = document.getElementById('fxRateLabel');
+            if (dateEl) dateEl.textContent = `${fxDateStr} 기준`;
+            try {
+                const res = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${fxDateStr}/v1/currencies/hkd.json`);
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                if (data?.hkd?.cny && data?.hkd?.krw) {
+                    fxRates = { cny: data.hkd.cny, krw: data.hkd.krw };
+                    if (rateEl) rateEl.textContent = `1 HKD = ¥${fxRates.cny.toFixed(2)} CNY · ₩${Math.round(fxRates.krw).toLocaleString()} KRW`;
+                    updateBowlVisual(); return;
+                }
+            } catch (e) {
+                try {
+                    const res2 = await fetch('https://open.er-api.com/v6/latest/HKD');
+                    const data2 = await res2.json();
+                    if (data2?.rates?.CNY && data2?.rates?.KRW) {
+                        fxRates = { cny: data2.rates.CNY, krw: data2.rates.KRW };
+                        if (rateEl) rateEl.textContent = `1 HKD = ¥${fxRates.cny.toFixed(2)} CNY · ₩${Math.round(fxRates.krw).toLocaleString()} KRW`;
+                        updateBowlVisual(); return;
+                    }
+                } catch (e2) {}
+            }
+            if (rateEl) rateEl.textContent = `1 HKD ≈ ¥${fxRates.cny.toFixed(2)} CNY · ₩${Math.round(fxRates.krw).toLocaleString()} KRW (기본)`;
+            updateBowlVisual();
+        }
+
+        // ===== 데이터 =====
+        const dialogueData = [
+            { role:'staff', num:1, simp:'欢迎光临', trad:'歡迎光臨', pinyin:'huān yíng guāng lín', ko:'어서 오세요!' },
+            { role:'staff', num:2, simp:'请问您几位', trad:'請問您幾位', pinyin:'qǐng wèn nín jǐ wèi', ko:'몇 분이신가요?' },
+            { role:'staff', num:3, simp:'这边请坐', trad:'這邊請坐', pinyin:'zhè biān qǐng zuò', ko:'이쪽으로 앉으세요.' },
+            { role:'staff', num:4, simp:'这是菜单', trad:'這是菜單', pinyin:'zhè shì cài dān', ko:'여기 메뉴판입니다.' },
+            { role:'staff', num:5, simp:'请问您现在点菜吗', trad:'請問您現在點菜嗎', pinyin:'qǐng wèn nín xiàn zài diǎn cài ma', ko:'지금 주문하시겠습니까?' },
+            { role:'staff', num:6, simp:'您要多辣', trad:'您要多辣', pinyin:'nín yào duō là', ko:'얼마나 맵게 해 드릴까요?' },
+            { role:'staff', num:7, simp:'请问您喝点什么', trad:'請問您喝點什麼', pinyin:'qǐng wèn nín hē diǎn shén me', ko:'마실 것은 무엇으로 하시겠습니까?' },
+            { role:'staff', num:8, simp:'请稍等一下', trad:'請稍等一下', pinyin:'qǐng shāo děng yī xià', ko:'잠시만 기다려 주세요.' },
+            { role:'staff', num:9, simp:'菜来了请慢用', trad:'菜來了請慢用', pinyin:'cài lái le qǐng màn yòng', ko:'요리 나왔습니다. 맛있게 드세요.' },
+            { role:'staff', num:10, simp:'一共五十块请问怎么付钱', trad:'一共五十塊請問怎麼付錢', pinyin:'yī gòng wǔ shí kuài qǐng wèn zěn me fù qián', ko:'총 50위안입니다. 어떻게 결제하시겠습니까?' },
+            { role:'guest', num:1, simp:'我们两位', trad:'我們兩位', pinyin:'wǒ men liǎng wèi', ko:'저희 두 명입니다.' },
+            { role:'guest', num:2, simp:'请给我菜单', trad:'請給我菜單', pinyin:'qǐng gěi wǒ cài dān', ko:'메뉴판 좀 주세요.' },
+            { role:'guest', num:3, simp:'请问这个菜辣吗', trad:'請問這個菜辣嗎', pinyin:'qǐng wèn zhè ge cài là ma', ko:'이 요리 매운가요?' },
+            { role:'guest', num:4, simp:'我不要香菜', trad:'我不要香菜', pinyin:'wǒ bù yào xiāng cài', ko:'고수는 빼 주세요.' },
+            { role:'guest', num:5, simp:'请少放一点儿辣椒', trad:'請少放一點兒辣椒', pinyin:'qǐng shǎo fàng yī diǎn ér là jiāo', ko:'고추는 조금만 넣어 주세요.' },
+            { role:'guest', num:6, simp:'请再给我一碗米饭', trad:'請再給我一碗米飯', pinyin:'qǐng zài gěi wǒ yī wǎn mǐ fàn', ko:'공깃밥 한 그릇 더 주세요.' },
+            { role:'guest', num:7, simp:'有什么推荐的菜', trad:'有什麼推薦的菜', pinyin:'yǒu shén me tuī jiàn de cài', ko:'추천해 주실 만한 요리가 있나요?' },
+            { role:'guest', num:8, simp:'太好吃了', trad:'太好吃了', pinyin:'tài hǎo chī le', ko:'정말 맛있어요!' },
+            { role:'guest', num:9, simp:'麻烦打包', trad:'麻煩打包', pinyin:'má fan dǎ bāo', ko:'포장 좀 부탁드립니다.' },
+            { role:'guest', num:10, simp:'服务员买单', trad:'服務員買單', pinyin:'fú wù yuán mǎi dān', ko:'종업원분, 계산할게요!' }
+        ];
+
+        const ing45Data = [
+            { id:'ig1', cat:'meat', emoji:'🐖', simp:'猪肉', trad:'豬肉', pinyin:'zhū ròu', ko:'돼지고기' },
+            { id:'ig2', cat:'meat', emoji:'🥩', simp:'牛肉', trad:'牛肉', pinyin:'niú ròu', ko:'소고기' },
+            { id:'ig3', cat:'meat', emoji:'🐑', simp:'羊肉', trad:'羊肉', pinyin:'yáng ròu', ko:'양고기' },
+            { id:'ig4', cat:'meat', emoji:'🐔', simp:'鸡肉', trad:'雞肉', pinyin:'jī ròu', ko:'닭고기' },
+            { id:'ig5', cat:'meat', emoji:'🦆', simp:'鸭肉', trad:'鴨肉', pinyin:'yā ròu', ko:'오리고기' },
+            { id:'ig6', cat:'meat', emoji:'🥓', simp:'培根', trad:'培根', pinyin:'péi gēn', ko:'베이컨' },
+            { id:'ig7', cat:'meat', emoji:'🌭', simp:'香肠', trad:'香腸', pinyin:'xiāng cháng', ko:'소시지' },
+            { id:'ig8', cat:'meat', emoji:'🥩', simp:'肥牛', trad:'肥牛', pinyin:'féi niú', ko:'우삼겹' },
+            { id:'ig9', cat:'meat', emoji:'🍗', simp:'鸡翅', trad:'雞翅', pinyin:'jī chì', ko:'닭날개' },
+            { id:'ig10', cat:'meat', emoji:'🍖', simp:'排骨', trad:'排骨', pinyin:'pái gǔ', ko:'돼지갈비' },
+            { id:'ig11', cat:'seafood', emoji:'🐟', simp:'鱼', trad:'魚', pinyin:'yú', ko:'생선' },
+            { id:'ig12', cat:'seafood', emoji:'🦐', simp:'虾', trad:'蝦', pinyin:'xiā', ko:'새우' },
+            { id:'ig13', cat:'seafood', emoji:'🦑', simp:'鱿鱼', trad:'魷魚', pinyin:'yóu yú', ko:'오징어' },
+            { id:'ig14', cat:'seafood', emoji:'🦀', simp:'蟹', trad:'蟹', pinyin:'xiè', ko:'게' },
+            { id:'ig15', cat:'seafood', emoji:'🍡', simp:'墨鱼丸', trad:'墨魚丸', pinyin:'mò yú wán', ko:'오징어완자' },
+            { id:'ig16', cat:'seafood', emoji:'🍢', simp:'鱼蛋', trad:'魚蛋', pinyin:'yú dàn', ko:'어묵볼' },
+            { id:'ig17', cat:'seafood', emoji:'🐚', simp:'蛤蜊', trad:'蛤蜊', pinyin:'gé lí', ko:'바지락' },
+            { id:'ig18', cat:'seafood', emoji:'🌿', simp:'海带', trad:'海帶', pinyin:'hǎi dài', ko:'미역/다시마' },
+            { id:'ig19', cat:'seafood', emoji:'🍙', simp:'紫菜', trad:'紫菜', pinyin:'zǐ cài', ko:'김' },
+            { id:'ig20', cat:'seafood', emoji:'🦪', simp:'牡蛎', trad:'牡蠣', pinyin:'mǔ lì', ko:'굴' },
+            { id:'ig21', cat:'veg', emoji:'🥬', simp:'白菜', trad:'白菜', pinyin:'bái cài', ko:'배추' },
+            { id:'ig22', cat:'veg', emoji:'🥬', simp:'青菜', trad:'青菜', pinyin:'qīng cài', ko:'청경채' },
+            { id:'ig23', cat:'veg', emoji:'🌿', simp:'香菜', trad:'香菜', pinyin:'xiāng cài', ko:'고수' },
+            { id:'ig24', cat:'veg', emoji:'🧅', simp:'葱', trad:'蔥', pinyin:'cōng', ko:'파' },
+            { id:'ig25', cat:'veg', emoji:'🧄', simp:'蒜', trad:'蒜', pinyin:'suàn', ko:'마늘' },
+            { id:'ig26', cat:'veg', emoji:'🫚', simp:'姜', trad:'薑', pinyin:'jiāng', ko:'생강' },
+            { id:'ig27', cat:'veg', emoji:'🌶️', simp:'辣椒', trad:'辣椒', pinyin:'là jiāo', ko:'고추' },
+            { id:'ig28', cat:'veg', emoji:'🧅', simp:'洋葱', trad:'洋蔥', pinyin:'yáng cōng', ko:'양파' },
+            { id:'ig29', cat:'veg', emoji:'🥕', simp:'胡萝卜', trad:'胡蘿蔔', pinyin:'hú luó bo', ko:'당근' },
+            { id:'ig30', cat:'veg', emoji:'🌱', simp:'豆芽', trad:'豆芽', pinyin:'dòu yá', ko:'숙주' },
+            { id:'ig31', cat:'veg', emoji:'🥔', simp:'土豆', trad:'土豆', pinyin:'tǔ dòu', ko:'감자' },
+            { id:'ig32', cat:'veg', emoji:'🍄', simp:'金针菇', trad:'金針菇', pinyin:'jīn zhēn gū', ko:'팽이버섯' },
+            { id:'ig33', cat:'veg', emoji:'🍄', simp:'香菇', trad:'香菇', pinyin:'xiāng gū', ko:'표고버섯' },
+            { id:'ig34', cat:'veg', emoji:'🍄', simp:'木耳', trad:'木耳', pinyin:'mù ěr', ko:'목이버섯' },
+            { id:'ig35', cat:'veg', emoji:'🧈', simp:'豆腐', trad:'豆腐', pinyin:'dòu fu', ko:'두부' },
+            { id:'ig36', cat:'sauce', emoji:'🫗', simp:'酱油', trad:'醬油', pinyin:'jiàng yóu', ko:'간장' },
+            { id:'ig37', cat:'sauce', emoji:'🍾', simp:'醋', trad:'醋', pinyin:'cù', ko:'식초' },
+            { id:'ig38', cat:'sauce', emoji:'🧂', simp:'盐', trad:'鹽', pinyin:'yán', ko:'소금' },
+            { id:'ig39', cat:'sauce', emoji:'🍬', simp:'糖', trad:'糖', pinyin:'táng', ko:'설탕' },
+            { id:'ig40', cat:'sauce', emoji:'🫙', simp:'胡椒粉', trad:'胡椒粉', pinyin:'hú jiāo fěn', ko:'후춧가루' },
+            { id:'ig41', cat:'sauce', emoji:'🌶️', simp:'辣油', trad:'辣油', pinyin:'là yóu', ko:'고추기름' },
+            { id:'ig42', cat:'sauce', emoji:'🧴', simp:'麻油', trad:'麻油', pinyin:'má yóu', ko:'참기름' },
+            { id:'ig43', cat:'sauce', emoji:'🦪', simp:'蚝油', trad:'蠔油', pinyin:'háo yóu', ko:'굴소스' },
+            { id:'ig44', cat:'sauce', emoji:'🥫', simp:'豆瓣酱', trad:'豆瓣醬', pinyin:'dòu bàn jiàng', ko:'두반장' },
+            { id:'ig45', cat:'sauce', emoji:'🫑', simp:'花椒', trad:'花椒', pinyin:'huā jiāo', ko:'화자오' }
+        ];
+
+        const vocabData = [
+            { id:'m1', cat:'method', emoji:'🍲', trad:'煮', simp:'煮', pinyin:'zhǔ', ko:'삶기' },
+            { id:'m2', cat:'method', emoji:'🍳', trad:'炒', simp:'炒', pinyin:'chǎo', ko:'볶기' },
+            { id:'m3', cat:'method', emoji:'🍤', trad:'炸', simp:'炸', pinyin:'zhá', ko:'튀기기' },
+            { id:'m4', cat:'method', emoji:'🥞', trad:'煎', simp:'煎', pinyin:'jiān', ko:'지지기' },
+            { id:'m5', cat:'method', emoji:'🥟', trad:'蒸', simp:'蒸', pinyin:'zhēng', ko:'찌기' },
+            { id:'m6', cat:'method', emoji:'🍢', trad:'烤', simp:'烤', pinyin:'kǎo', ko:'굽기' },
+            { id:'m7', cat:'method', emoji:'🥗', trad:'涼拌', simp:'凉拌', pinyin:'liáng bàn', ko:'무치기' },
+            { id:'p1', cat:'prep', emoji:'🧊', trad:'切丁', simp:'切丁', pinyin:'qiē dīng', ko:'깍둑썰기' },
+            { id:'p2', cat:'prep', emoji:'🍝', trad:'切絲', simp:'切丝', pinyin:'qiē sī', ko:'실처럼 썰기' },
+            { id:'p3', cat:'prep', emoji:'🔪', trad:'切片', simp:'切片', pinyin:'qiē piàn', ko:'납작썰기' },
+            { id:'p4', cat:'prep', emoji:'🧄', trad:'切末', simp:'切末', pinyin:'qiē mò', ko:'다지기' },
+            { id:'p5', cat:'prep', emoji:'🔨', trad:'拍碎', simp:'拍碎', pinyin:'pāi suì', ko:'으깨기' }
+        ];
+
+        const baseMenuList = [
+            { code:'H1', trad:'小鍋米線', simp:'小锅米线', pinyin:'xiǎo guō mǐ xiàn', ko:'뚝배기 국물 미센', price:26, emoji:'🍲', desc:'작은 뚝배기에 진한 육수와 쌀국수를 담아 끓여낸 홍콩 대표 미센입니다.', wikiQuery:'Rice noodles soup' },
+            { code:'H2', trad:'涼拌米線', simp:'凉拌米线', pinyin:'liáng bàn mǐ xiàn', ko:'비빔(무침) 미센', price:26, emoji:'🥗', desc:'국물 없이 새콤매콤한 소스에 쌀국수를 비벼 먹는 메뉴입니다.', wikiQuery:'Cold rice noodles' }
+        ];
+
+        const toppingList = [
+            { code:'A1', trad:'牛筋丸', simp:'牛筋丸', pinyin:'niú jīn wán', ko:'소힘줄 완자', price:6, color:'#78350F', isMeat:true, emoji:'🍡', desc:'쫄깃한 소힘줄을 다져 만든 탱글한 완자입니다.', wikiQuery:'Beef ball noodle soup food' },
+            { code:'A2', trad:'紫菜', simp:'紫菜', pinyin:'zǐ cài', ko:'김/해초', price:6, color:'#14532D', isMeat:false, emoji:'🌿', desc:'국물에 시원한 바다 향을 더하는 김입니다.', wikiQuery:'Nori seaweed food' },
+            { code:'A3', trad:'紅腸', simp:'红肠', pinyin:'hóng cháng', ko:'붉은 소시지', price:6, color:'#DC2626', isMeat:true, emoji:'🌭', desc:'홍콩 미센의 단골 토핑인 붉은 소시지입니다.', wikiQuery:'Harbin red sausage food' },
+            { code:'A5', trad:'腐竹', simp:'腐竹', pinyin:'fǔ zhú', ko:'건두부피', price:6, color:'#FDE047', isMeat:false, emoji:'🟨', desc:'두유를 끓일 때 생기는 막을 말린 고소한 푸주입니다.', wikiQuery:'Tofu skin yuba food' },
+            { code:'A7', trad:'豆卜', simp:'豆卜', pinyin:'dòu bo', ko:'튀긴 두부볼', price:6, color:'#D97706', isMeat:false, emoji:'🟠', desc:'국물을 듬뿍 머금는 동그란 두부 튀김입니다.', wikiQuery:'Fried tofu puff food' },
+            { code:'A8', trad:'油麥菜', simp:'油麦菜', pinyin:'yóu mài cài', ko:'로메인 상추', price:6, color:'#16A34A', isMeat:false, emoji:'🥬', desc:'아삭한 식감의 녹색 잎채소입니다.', wikiQuery:'Romaine lettuce vegetable' },
+            { code:'A9', trad:'蟹柳', simp:'蟹柳', pinyin:'xiè liǔ', ko:'게맛살', price:6, color:'#F87171', isMeat:true, emoji:'🦀', desc:'부드럽고 달콤한 게맛살입니다.', wikiQuery:'Crab stick surimi food' },
+            { code:'A12', trad:'魚蛋', simp:'魚蛋', pinyin:'yú dàn', ko:'어묵볼', price:6, color:'#FEF08A', isMeat:true, emoji:'🍢', desc:'홍콩 길거리 대표 간식인 어묵볼입니다.', wikiQuery:'Curry fish ball food' },
+            { code:'A16', trad:'雞中翼', simp:'鸡中翼', pinyin:'jī zhōng yì', ko:'닭날개', price:7, color:'#B45309', isMeat:true, emoji:'🍗', desc:'쫄깃하게 익혀낸 닭날개 가운데 부위입니다.', wikiQuery:'Cooked chicken wing food' },
+            { code:'A21', trad:'金菇菜', simp:'金菇菜', pinyin:'jīn gū cài', ko:'팽이버섯', price:7, color:'#FEFCE8', isMeat:false, emoji:'🍄', desc:'가늘고 아삭한 식감의 팽이버섯입니다.', wikiQuery:'Enoki mushroom dish food' },
+            { code:'A22', trad:'墨魚丸', simp:'墨鱼丸', pinyin:'mò yú wán', ko:'오징어 완자', price:7, color:'#E5E7EB', isMeat:true, emoji:'🦑', desc:'오징어 살로 만든 탱글한 흰색 완자입니다.', wikiQuery:'Squid ball cuttlefish ball food' },
+            { code:'A23', trad:'龍蝦丸', simp:'龙虾丸', pinyin:'lóng xiā wán', ko:'랍스터 완자', price:7, color:'#FB923C', isMeat:true, emoji:'🦞', desc:'달콤한 맛이 나는 주황빛 어묵 완자입니다.', wikiQuery:'Lobster fish ball hotpot food' },
+            { code:'A28', trad:'豬腩肉', simp:'猪腩肉', pinyin:'zhū nǎn ròu', ko:'돼지 삼겹살', price:8, color:'#991B1B', isMeat:true, emoji:'🥓', desc:'얇게 썰어 삶아낸 고소한 돼지 삼겹살입니다.', wikiQuery:'Pork belly dish food' },
+            { code:'A30', trad:'菜肉雲吞', simp:'菜肉云吞', pinyin:'cài ròu yún tūn', ko:'고기채소 완탕', price:8, color:'#FDE68A', isMeat:true, emoji:'🥟', desc:'고기와 채소를 속으로 넣은 중국식 만두입니다.', wikiQuery:'Wonton soup bowl food' },
+            { code:'A33', trad:'蘿蔔', simp:'萝卜', pinyin:'luó bo', ko:'무', price:8, color:'#F5F5F4', isMeat:false, emoji:'⚪', desc:'육수를 달고 시원하게 만드는 푹 익은 무입니다.', wikiQuery:'Braised daikon radish food' },
+            { code:'A34', trad:'肥牛', simp:'肥牛', pinyin:'féi niú', ko:'우삼겹', price:12, color:'#7F1D1D', isMeat:true, emoji:'🥩', desc:'고소한 지방과 살코기가 어우러진 얇은 소고기입니다.', wikiQuery:'Sliced beef hotpot food' }
+        ];
+
+        const spicyList = [
+            { code:'C1', trad:'走辣', simp:'走辣', pinyin:'zǒu là', ko:'안 매움', level:0 },
+            { code:'C2', trad:'小小辣', simp:'小小辣', pinyin:'xiǎo xiǎo là', ko:'아주 약간', level:1 },
+            { code:'C3', trad:'小辣', simp:'小辣', pinyin:'xiǎo là', ko:'약간 매움', level:2 },
+            { code:'C4', trad:'小中辣', simp:'小中辣', pinyin:'xiǎo zhōng là', ko:'중간 약간', level:3 },
+            { code:'C5', trad:'中辣', simp:'中辣', pinyin:'zhōng là', ko:'중간 매움', level:4 },
+            { code:'C6', trad:'中大辣', simp:'中大辣', pinyin:'zhōng dà là', ko:'꽤 매움', level:5 },
+            { code:'C7', trad:'大辣', simp:'大辣', pinyin:'dà là', ko:'매움', level:6 },
+            { code:'C8', trad:'勁辣', simp:'劲辣', pinyin:'jìn là', ko:'아주 매움', level:7 },
+            { code:'C9', trad:'超勁辣', simp:'超劲辣', pinyin:'chāo jìn là', ko:'극강 매움', level:8 }
+        ];
+        const sourList = [
+            { code:'D1', trad:'小酸', simp:'小酸', pinyin:'xiǎo suān', ko:'조금 시게' },
+            { code:'D2', trad:'普通酸', simp:'普通酸', pinyin:'pǔ tōng suān', ko:'보통 신맛' },
+            { code:'D3', trad:'非常酸', simp:'非常酸', pinyin:'fēi cháng suān', ko:'아주 시게' },
+            { code:'D4', trad:'走酸', simp:'走酸', pinyin:'zǒu suān', ko:'신맛 빼기' },
+            { code:'D5', trad:'全走', simp:'全走', pinyin:'quán zǒu', ko:'야채·신맛 빼기' }
+        ];
+        const specialList = [
+            { code:'E1', trad:'少芽', simp:'少芽', pinyin:'shǎo yá', ko:'숙주 적게', price:0 },
+            { code:'E2', trad:'多芽', simp:'多芽', pinyin:'duō yá', ko:'숙주 많이', price:0 },
+            { code:'E3', trad:'走芽', simp:'走芽', pinyin:'zǒu yá', ko:'숙주 빼기', price:0 },
+            { code:'E4', trad:'多韭菜', simp:'多韭菜', pinyin:'duō jiǔ cài', ko:'부추 많이', price:0 },
+            { code:'E5', trad:'多芫茜', simp:'多香菜', pinyin:'duō xiāng cài', ko:'고수 많이', price:0 },
+            { code:'E6', trad:'多蔥', simp:'多葱', pinyin:'duō cōng', ko:'파 많이', price:0 },
+            { code:'E7', trad:'煮久', simp:'煮久', pinyin:'zhǔ jiǔ', ko:'오래 끓이기', price:0 },
+            { code:'E8', trad:'少米線', simp:'少米线', pinyin:'shǎo mǐ xiàn', ko:'면 적게', price:0 },
+            { code:'E9', trad:'走米線', simp:'走米线', pinyin:'zǒu mǐ xiàn', ko:'면 빼기', price:0 },
+            { code:'E10', trad:'走韭菜', simp:'走韭菜', pinyin:'zǒu jiǔ cài', ko:'부추 빼기', price:0 },
+            { code:'E11', trad:'走芫茜', simp:'走香菜', pinyin:'zǒu xiāng cài', ko:'고수 빼기', price:0 },
+            { code:'E12', trad:'走蔥', simp:'走葱', pinyin:'zǒu cōng', ko:'파 빼기', price:0 },
+            { code:'E13', trad:'走肉', simp:'走肉', pinyin:'zǒu ròu', ko:'고기 빼기', price:0 },
+            { code:'E14', trad:'素食', simp:'素食', pinyin:'sù shí', ko:'채식(고기 빼기)', price:0 },
+            { code:'E15', trad:'紙巾', simp:'纸巾', pinyin:'zhǐ jīn', ko:'휴지 ($3)', price:3 }
+        ];
+
+        const customIngOptions = [
+            { id:'beef', trad:'牛肉', simp:'牛肉', pinyin:'niú ròu', ko:'소고기', emoji:'🥩' },
+            { id:'pork', trad:'豬肉', simp:'猪肉', pinyin:'zhū ròu', ko:'돼지고기', emoji:'🐖' },
+            { id:'chicken', trad:'雞肉', simp:'鸡肉', pinyin:'jī ròu', ko:'닭고기', emoji:'🐔' },
+            { id:'shrimp', trad:'蝦仁', simp:'虾仁', pinyin:'xiā rén', ko:'새우', emoji:'🦐' },
+            { id:'mushroom', trad:'蘑菇', simp:'蘑菇', pinyin:'mó gu', ko:'버섯', emoji:'🍄' },
+            { id:'bokchoy', trad:'青菜', simp:'青菜', pinyin:'qīng cài', ko:'청경채', emoji:'🥬' },
+            { id:'tofu', trad:'豆腐', simp:'豆腐', pinyin:'dòu fu', ko:'두부', emoji:'🧈' },
+            { id:'carrot', trad:'胡蘿蔔', simp:'胡萝卜', pinyin:'hú luó bo', ko:'당근', emoji:'🥕' }
+        ];
+
+        let dishes = JSON.parse(localStorage.getItem('hk_dishes_v3') || 'null') || [
+            { id:'demo1', group:'예시 1모둠', titleKo:'매콤 소고기 버섯 볶음', titleZh:'香辣炒牛肉', titlePinyin:'xiāng là chǎo niú ròu', ings:['beef','mushroom','bokchoy'], method:'炒', prep:'切片', amount:'많이', reason:'불맛과 쫄깃한 버섯의 식감을 살렸습니다.', health:'단백질과 식이섬유가 풍부합니다.', ratings:[5,4], comments:['정말 맛있어 보여요!'] },
+            { id:'demo2', group:'예시 2모둠', titleKo:'달콤 새우 두부 찜', titleZh:'鮮甜蒸蝦仁', titlePinyin:'xiān tián zhēng xiā rén', ings:['shrimp','tofu','carrot'], method:'蒸', prep:'切丁', amount:'적당히', reason:'매운 것을 못 먹는 친구들을 위한 요리입니다.', health:'저지방 고단백 건강식입니다.', ratings:[5,5], comments:['담백해요!'] }
+        ];
+
+        const dishes30Data = [
+            { id:1, cat:'sichuan', region:'사천', simp:'麻婆豆腐', trad:'麻婆豆腐', pinyin:'má pó dòu fu', ko:'마파두부', emoji:'🥘', bg:'#FEE2E2', plate:'#991B1B', ings:['두부','돼지고기','두반장'], desc:'얼얼하고 매콤한 사천 대표 밥도둑 요리입니다.', wikiQuery:'Mapo tofu' },
+            { id:2, cat:'sichuan', region:'사천', simp:'宫保鸡丁', trad:'宮保雞丁', pinyin:'gōng bǎo jī dīng', ko:'궁바오지딩', emoji:'🍗', bg:'#FFEDD5', plate:'#C2410C', ings:['닭고기','땅콩','건고추'], desc:'깍둑썬 닭고기와 땅콩을 매콤달콤하게 볶았습니다.', wikiQuery:'Kung Pao chicken' },
+            { id:3, cat:'sichuan', region:'사천', simp:'回锅肉', trad:'回鍋肉', pinyin:'huí guō ròu', ko:'회과육', emoji:'🥓', bg:'#FEE2E2', plate:'#B91C1C', ings:['돼지고기','양배추','두반장'], desc:'삶은 돼지고기를 채소·두반장과 다시 볶아냅니다.', wikiQuery:'Twice cooked pork' },
+            { id:4, cat:'sichuan', region:'사천', simp:'水煮肉片', trad:'水煮肉片', pinyin:'shuǐ zhǔ ròu piàn', ko:'수주육편', emoji:'🥩', bg:'#FEF2F2', plate:'#7F1D1D', ings:['돼지고기','숙주','고추기름'], desc:'뜨거운 고추기름을 부어 향을 낸 매운 요리입니다.', wikiQuery:'Shuizhu' },
+            { id:5, cat:'sichuan', region:'사천', simp:'担担面', trad:'擔擔麵', pinyin:'dàn dàn miàn', ko:'탄탄면', emoji:'🍜', bg:'#FFEDD5', plate:'#9A3412', ings:['중화면','돼지고기','땅콩소스'], desc:'고소하고 매콤한 사천식 비빔면입니다.', wikiQuery:'Dandan noodles' },
+            { id:6, cat:'sichuan', region:'사천', simp:'鱼香肉丝', trad:'魚香肉絲', pinyin:'yú xiāng ròu sī', ko:'위샹로스', emoji:'🥢', bg:'#FEF3C7', plate:'#B45309', ings:['돼지고기','목이버섯','죽순'], desc:'새콤달콤매콤한 어향 소스로 볶아낸 요리입니다.', wikiQuery:'Yuxiang shredded pork' },
+            { id:7, cat:'canton', region:'광동', simp:'古老肉', trad:'古老肉', pinyin:'gǔ lǎo ròu', ko:'구라오로우', emoji:'🍍', bg:'#FEF3C7', plate:'#D97706', ings:['돼지고기','파인애플','피망'], desc:'과일과 새콤달콤 소스를 버무린 광동식 탕수육입니다.', wikiQuery:'Sweet and sour pork' },
+            { id:8, cat:'canton', region:'광동', simp:'叉烧', trad:'叉燒', pinyin:'chā shāo', ko:'차슈', emoji:'🍖', bg:'#FEE2E2', plate:'#991B1B', ings:['돼지고기','꿀','오향분'], desc:'달콤한 양념을 발라 구워낸 광동 대표 바비큐입니다.', wikiQuery:'Char siu' },
+            { id:9, cat:'canton', region:'광동', simp:'白切鸡', trad:'白切雞', pinyin:'bái qiē jī', ko:'백절계', emoji:'🍗', bg:'#ECFDF5', plate:'#047857', ings:['닭고기','생강','파'], desc:'부드럽게 삶은 닭고기를 파·생강 소스에 찍어 먹습니다.', wikiQuery:'White cut chicken' },
+            { id:10, cat:'canton', region:'광동', simp:'虾饺', trad:'蝦餃', pinyin:'xiā jiǎo', ko:'하가우', emoji:'🥟', bg:'#EFF6FF', plate:'#1D4ED8', ings:['통새우','전분피','죽순'], desc:'투명한 피 안에 새우가 가득한 대표 딤섬입니다.', wikiQuery:'Har gow' },
+            { id:11, cat:'canton', region:'광동', simp:'烧卖', trad:'燒賣', pinyin:'shāo mài', ko:'샤오마이', emoji:'🥟', bg:'#FEF9C3', plate:'#CA8A04', ings:['돼지고기','새우','표고버섯'], desc:'노란 만두피에 고기와 새우를 채워 찐 딤섬입니다.', wikiQuery:'Shumai' },
+            { id:12, cat:'canton', region:'광동', simp:'云吞面', trad:'雲吞麵', pinyin:'yún tūn miàn', ko:'완탕면', emoji:'🍜', bg:'#FFFBEB', plate:'#B45309', ings:['에그누들','새우완탕','육수'], desc:'홍콩식 계란면과 탱글한 완탕이 어우러진 국수입니다.', wikiQuery:'Wonton noodles' },
+            { id:13, cat:'canton', region:'광동', simp:'肠粉', trad:'腸粉', pinyin:'cháng fěn', ko:'창펀', emoji:'🌯', bg:'#F8FAFC', plate:'#475569', ings:['쌀가루','새우','간장'], desc:'얇은 쌀전병을 말아 달콤한 간장에 먹는 아침 메뉴입니다.', wikiQuery:'Rice noodle roll' },
+            { id:14, cat:'shandong', region:'산동·화북', simp:'北京烤鸭', trad:'北京烤鴨', pinyin:'běi jīng kǎo yā', ko:'베이징 덕', emoji:'🦆', bg:'#FEF3C7', plate:'#92400E', ings:['오리고기','전병','오이'], desc:'바삭한 오리 껍질을 전병과 파·춘장에 싸 먹습니다.', wikiQuery:'Peking duck' },
+            { id:15, cat:'shandong', region:'산동·화북', simp:'炸酱面', trad:'炸醬麵', pinyin:'zhá jiàng miàn', ko:'중국식 짜장면', emoji:'🍝', bg:'#F5F5F4', plate:'#44403C', ings:['면','황장','오이채'], desc:'볶은 황장 고기 소스를 신선한 채소와 비벼 먹습니다.', wikiQuery:'Zhajiangmian' },
+            { id:16, cat:'shandong', region:'산동·화북', simp:'锅包肉', trad:'鍋包肉', pinyin:'guō bāo ròu', ko:'꿔바로우', emoji:'🍖', bg:'#FFEDD5', plate:'#EA580C', ings:['등심','감자전분','식초'], desc:'쫀득한 돼지고기 튀김에 새콤달콤 소스를 입혔습니다.', wikiQuery:'Guo bao rou' },
+            { id:17, cat:'shandong', region:'산동·화북', simp:'地三鲜', trad:'地三鮮', pinyin:'dì sān xiān', ko:'지삼선', emoji:'🍆', bg:'#ECFDF5', plate:'#059669', ings:['가지','감자','피망'], desc:'세 가지 채소를 튀긴 뒤 감칠맛 나게 볶아낸 요리입니다.', wikiQuery:'Di san xian' },
+            { id:18, cat:'shandong', region:'산동·화북', simp:'糖醋里脊', trad:'糖醋裡脊', pinyin:'táng cù lǐ jǐ', ko:'탕추리쥐', emoji:'🍗', bg:'#FEF2F2', plate:'#DC2626', ings:['돼지안심','설탕','식초'], desc:'부드러운 안심을 길게 튀겨 소스에 버무린 요리입니다.', wikiQuery:'Sweet and sour pork' },
+            { id:19, cat:'shandong', region:'산동·화북', simp:'羊肉串', trad:'羊肉串', pinyin:'yáng ròu chuàn', ko:'양꼬치', emoji:'🍢', bg:'#FEF3C7', plate:'#B45309', ings:['양고기','쯔란','고춧가루'], desc:'숯불에 구운 양고기에 쯔란을 찍어 먹는 별미입니다.', wikiQuery:'Chuanr' },
+            { id:20, cat:'jiangsu', region:'강소·절강', simp:'东坡肉', trad:'東坡肉', pinyin:'dōng pō ròu', ko:'동파육', emoji:'🍖', bg:'#FEF2F2', plate:'#7F1D1D', ings:['삼겹살','간장','황주'], desc:'삼겹살을 오래 조려 입에서 살살 녹는 요리입니다.', wikiQuery:'Dongpo pork' },
+            { id:21, cat:'jiangsu', region:'강소·절강', simp:'西湖醋鱼', trad:'西湖醋魚', pinyin:'xī hú cù yú', ko:'서호초어', emoji:'🐟', bg:'#EFF6FF', plate:'#1E40AF', ings:['민물생선','식초','생강'], desc:'부드러운 생선에 새콤달콤한 소스를 얹은 항저우 명물입니다.', wikiQuery:'West Lake fish in vinegar gravy' },
+            { id:22, cat:'jiangsu', region:'강소·절강', simp:'狮子头', trad:'獅子頭', pinyin:'shī zi tóu', ko:'사자두', emoji:'🧆', bg:'#FFFBEB', plate:'#92400E', ings:['돼지고기','배추','물밤'], desc:'큰 고기 완자를 맑은 육수에 푹 끓여낸 요리입니다.', wikiQuery:"Lion's head meatball" },
+            { id:23, cat:'jiangsu', region:'강소·절강', simp:'扬州炒饭', trad:'揚州炒飯', pinyin:'yáng zhōu chǎo fàn', ko:'양주볶음밥', emoji:'🍚', bg:'#FEF9C3', plate:'#CA8A04', ings:['밥','계란','새우'], desc:'고슬고슬한 밥알과 다채로운 재료가 어우러진 볶음밥입니다.', wikiQuery:'Yangzhou fried rice' },
+            { id:24, cat:'jiangsu', region:'강소·절강', simp:'龙井虾仁', trad:'龍井蝦仁', pinyin:'lóng jǐng xiā rén', ko:'룽징샤런', emoji:'🦐', bg:'#ECFDF5', plate:'#047857', ings:['새우살','녹차','달걀흰자'], desc:'용정차의 은은한 향을 머금은 고급 새우 볶음입니다.', wikiQuery:'Longjing shrimp' },
+            { id:25, cat:'special', region:'별미', simp:'火锅', trad:'火鍋', pinyin:'huǒ guō', ko:'훠궈', emoji:'🍲', bg:'#FEE2E2', plate:'#991B1B', ings:['홍탕/백탕','고기','채소'], desc:'반반 냄비에 육수를 끓여 재료를 익혀 먹는 요리입니다.', wikiQuery:'Chinese hot pot' },
+            { id:26, cat:'special', region:'별미', simp:'麻辣烫', trad:'麻辣燙', pinyin:'má là tàng', ko:'마라탕', emoji:'🥣', bg:'#FFEDD5', plate:'#C2410C', ings:['분모자','청경채','마라소스'], desc:'원하는 재료를 골라 얼얼한 마라 육수에 끓여 먹습니다.', wikiQuery:'Malatang' },
+            { id:27, cat:'special', region:'별미', simp:'小笼包', trad:'小籠包', pinyin:'xiǎo lóng bāo', ko:'샤오롱바오', emoji:'🥟', bg:'#F8FAFC', plate:'#334155', ings:['만두피','돼지고기','육즙'], desc:'얇은 피 속에 뜨거운 육즙이 가득 담긴 만두입니다.', wikiQuery:'Xiaolongbao' },
+            { id:28, cat:'special', region:'별미', simp:'牛肉面', trad:'牛肉麵', pinyin:'niú ròu miàn', ko:'우육면', emoji:'🍜', bg:'#FEF3C7', plate:'#78350F', ings:['소고기','수타면','육수'], desc:'진한 소고기 육수와 쫄깃한 면발의 대표 국수입니다.', wikiQuery:'Beef noodle soup' },
+            { id:29, cat:'special', region:'별미', simp:'西红柿炒鸡蛋', trad:'西紅柿炒雞蛋', pinyin:'xī hóng shì chǎo jī dàn', ko:'토마토계란볶음', emoji:'🍅', bg:'#FEF2F2', plate:'#DC2626', ings:['토마토','계란','파'], desc:'중국 국민 가정식으로 새콤달콤 부드러운 반찬입니다.', wikiQuery:'Stir-fried tomato and scrambled eggs' },
+            { id:30, cat:'special', region:'별미', simp:'冰糖葫芦', trad:'冰糖葫蘆', pinyin:'bīng táng hú lu', ko:'빙탕후루', emoji:'🍓', bg:'#FCE7F3', plate:'#BE185D', ings:['산사열매','딸기','설탕시럽'], desc:'과일 꼬치에 얇은 설탕 시럽을 입힌 달콤한 간식입니다.', wikiQuery:'Tanghulu' }
+        ];
+
+        // ===== 초기화 & 모드 =====
+        window.onload = function() {
+            if (isStudentMode) {
+                document.getElementById('roleBadge').textContent = '🧑‍🎓 학생용';
+                document.querySelectorAll('.teacher-only').forEach(el => el.classList.add('hidden'));
+            }
+            document.getElementById('groupNameInput').value = currentGroup;
+            document.getElementById('studentIdNameInput').value = currentStudent;
+            document.getElementById('sheetUrlInput').value = sheetWebAppUrl;
+            document.getElementById('sheetDirectUrlInput').value = sheetDirectUrl;
+            setActivityMode(activityMode);
+            renderDialogues('all'); renderIng45Cards('all'); renderVocabCards('all'); initMatchGame();
+            renderOrderForm(); updateBowlVisual(); loadYesterdayExchangeRates();
+            renderCustomControls(); updateCustomDish(); renderReviewGallery(); renderDishes30();
+        };
+
+        function switchTab(num) {
+            for (let i = 1; i <= 5; i++) {
+                const sec = document.getElementById(`tab${i}`);
+                sec.classList.toggle('hidden', i !== num);
+                sec.classList.toggle('print-hidden-tab', i !== num);
+                const btn = document.getElementById(`tabBtn${i}`);
+                btn.className = (i === num)
+                    ? 'tab-active flex-1 min-w-[145px] py-2.5 px-2 text-xs sm:text-sm font-black rounded-t-xl shrink-0'
+                    : 'text-amber-100 hover:bg-red-800/60 flex-1 min-w-[145px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0';
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function printActiveSection(num) { switchTab(num); setTimeout(() => window.print(), 150); }
+        function numToChineseUpper(n) {
+            const digits = ['零','壹','貳','參','肆','伍','陸','柒','捌','玖'];
+            const num = Math.max(0, Math.round(n));
+            if (num === 0) return '零元整';
+            const h = Math.floor(num / 100), t = Math.floor((num % 100) / 10), o = num % 10;
+            let res = '';
+            if (h > 0) res += digits[h] + '佰';
+            if (t > 0) res += digits[t] + '拾';
+            else if (h > 0 && o > 0) res += '零';
+            if (o > 0) res += digits[o];
+            return res + '元整';
+        }
+        function printFapiaoReceipt() {
+            const base = document.querySelector('input[name="baseMenu"]:checked')?.value || 'H1';
+            const spicyCode = document.querySelector('input[name="spicy"]:checked')?.value || 'C2';
+            const sourCode = document.querySelector('input[name="sour"]:checked')?.value || 'D2';
+            const checkedToppings = Array.from(document.querySelectorAll('input[name="topping"]:checked')).map(c => c.value);
+            const checkedSpecials = Array.from(document.querySelectorAll('input[name="special"]:checked')).map(c => c.value);
+
+            const baseObj = baseMenuList.find(b => b.code === base) || baseMenuList[0];
+            const spicyObj = spicyList.find(s => s.code === spicyCode) || spicyList[1];
+            const sourObj = sourList.find(d => d.code === sourCode) || sourList[1];
+
+            const rows = [];
+            let totalHkd = baseObj.price;
+            rows.push({ code: baseObj.code, name: `${scriptMode === 'trad' ? baseObj.trad : baseObj.simp} (${baseObj.ko})`, qty: 1, price: baseObj.price });
+
+            checkedToppings.forEach(c => {
+                const t = toppingList.find(x => x.code === c);
+                if (!t) return;
+                totalHkd += t.price;
+                rows.push({ code: t.code, name: `${scriptMode === 'trad' ? t.trad : t.simp} (${t.ko})`, qty: 1, price: t.price });
+            });
+            rows.push({ code: spicyObj.code, name: `選辣: ${scriptMode === 'trad' ? spicyObj.trad : spicyObj.simp} (${spicyObj.ko})`, qty: 1, price: 0 });
+            rows.push({ code: sourObj.code, name: `選酸: ${scriptMode === 'trad' ? sourObj.trad : sourObj.simp} (${sourObj.ko})`, qty: 1, price: 0 });
+            checkedSpecials.forEach(c => {
+                const e = specialList.find(x => x.code === c);
+                if (!e) return;
+                totalHkd += (e.price || 0);
+                rows.push({ code: e.code, name: `特別要求: ${scriptMode === 'trad' ? e.trad : e.simp} (${e.ko})`, qty: 1, price: e.price || 0 });
+            });
+
+            const today = new Date();
+            const dateStr = `${today.getFullYear()}年${String(today.getMonth()+1).padStart(2,'0')}月${String(today.getDate()).padStart(2,'0')}日`;
+            const invCode = `1440326${String(today.getMonth()+1).padStart(2,'0')}`;
+            const invNo = String(Math.floor(10000000 + Math.random() * 89999999));
+            const buyer = activityMode === 'group' ? currentGroup : (currentStudent || '학생');
+            const totalCny = (totalHkd * fxRates.cny).toFixed(1);
+            const totalKrw = Math.round(totalHkd * fxRates.krw).toLocaleString();
+
+            document.getElementById('fapiaoPrintArea').innerHTML = `
+                <div class="fapiao-sheet">
+                    <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #991b1b;padding-bottom:10px;">
+                        <div style="font-size:11px;line-height:1.6;">
+                            <div><b>發票代碼 (代码):</b> ${invCode}</div>
+                            <div><b>發票號碼 (号码):</b> ${invNo}</div>
+                            <div><b>開票日期 (日期):</b> ${dateStr}</div>
+                        </div>
+                        <div style="text-align:center;">
+                            <div style="font-size:22px;font-weight:900;color:#991b1b;letter-spacing:2px;">香港通用機打發票</div>
+                            <div style="font-size:12px;font-weight:700;color:#7f1d1d;border-top:2px double #991b1b;border-bottom:2px double #991b1b;margin-top:4px;padding:1px 10px;">발표(发票) · 중국어 주문 영수증</div>
+                        </div>
+                        <div class="fapiao-stamp">
+                            <div>全國統一</div>
+                            <div style="font-size:11px;margin:1px 0;">發票監製章</div>
+                            <div>課堂專用</div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:10px;padding:6px 8px;border:1px solid #b91c1c;background:#fff5f5;">
+                        <div><b>購買方 (손님/모둠):</b> ${buyer}</div>
+                        <div><b>銷售方 (식당):</b> 香港米線專門店 (홍콩 미센 전문점)</div>
+                    </div>
+
+                    <table class="fapiao-table">
+                        <thead>
+                            <tr>
+                                <th style="width:12%;">編號</th>
+                                <th style="width:52%;">貨物或應稅勞務名稱 (주문 항목)</th>
+                                <th style="width:10%;">數量</th>
+                                <th style="width:13%;">單價 (HK$)</th>
+                                <th style="width:13%;">金額 (HK$)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows.map(r => `
+                                <tr>
+                                    <td style="text-align:center;font-weight:700;">${r.code}</td>
+                                    <td>${r.name}</td>
+                                    <td style="text-align:center;">${r.qty}</td>
+                                    <td style="text-align:right;">$${r.price.toFixed(2)}</td>
+                                    <td style="text-align:right;font-weight:700;">$${(r.price * r.qty).toFixed(2)}</td>
+                                </tr>
+                            `).join('')}
+                            <tr style="background:#fef2f2;font-weight:900;">
+                                <td colspan="2">價稅合計 (大寫): ${numToChineseUpper(totalHkd)}</td>
+                                <td colspan="3" style="text-align:right;color:#991b1b;font-size:14px;">合計: HK$ ${totalHkd.toFixed(2)}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" style="font-size:12px;text-align:right;background:#fffbeb;padding:8px;">
+                                    💱 <b>전날(${fxDateStr || '기준'}) 환율 적용 계산서:</b> &nbsp;
+                                    <span style="color:#b91c1c;font-weight:900;">인민폐 ¥${totalCny} CNY</span> &nbsp;|&nbsp;
+                                    <span style="color:#1d4ed8;font-weight:900;">한화 ₩${totalKrw}원 KRW</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div style="display:flex;justify-content:space-between;font-size:11px;margin-top:12px;color:#4b5563;">
+                        <div>收款人 (수납): 홍콩 미센 주방</div>
+                        <div>開發者: 신윤기 수석</div>
+                        <div>備註: 中國語 課堂 活動用 (수업용 영수증)</div>
+                    </div>
+                </div>
+            `;
+
+            // 인쇄 전용 HTML을 미리보기 모달에도 동일하게 표시
+            document.getElementById('fapiaoPreviewContent').innerHTML = document.getElementById('fapiaoPrintArea').innerHTML;
+            document.getElementById('fapiaoPreviewModal').classList.remove('hidden');
+        }
+        function closeFapiaoPreview() {
+            document.getElementById('fapiaoPreviewModal').classList.add('hidden');
+        }
+        function executeFapiaoPrint() {
+            document.body.classList.add('printing-fapiao');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => document.body.classList.remove('printing-fapiao'), 500);
+            }, 150);
+        }
+        function setActivityMode(mode) {
+            activityMode = mode; localStorage.setItem('hk_activityMode', mode);
+            document.getElementById('modeGroupBtn').className = mode==='group' ? 'px-2.5 py-1 rounded bg-amber-400 text-red-950 transition' : 'px-2.5 py-1 rounded text-amber-100 hover:bg-red-800 transition';
+            document.getElementById('modeIndivBtn').className = mode==='indiv' ? 'px-2.5 py-1 rounded bg-amber-400 text-red-950 transition' : 'px-2.5 py-1 rounded text-amber-100 hover:bg-red-800 transition';
+            document.getElementById('groupInputWrap').classList.toggle('hidden', mode !== 'group');
+            document.getElementById('indivInputWrap').classList.toggle('hidden', mode !== 'indiv');
+        }
+        function saveUserInfo() {
+            if (activityMode === 'group') {
+                currentGroup = document.getElementById('groupNameInput').value.trim() || '1모둠';
+                localStorage.setItem('hk_groupName', currentGroup);
+                showToast(`✅ 모둠명 '${currentGroup}' 저장!`);
+            } else {
+                currentStudent = document.getElementById('studentIdNameInput').value.trim();
+                localStorage.setItem('hk_studentName', currentStudent);
+                showToast(`✅ '${currentStudent}' 저장!`);
+            }
+        }
+        function setScriptMode(mode) {
+            scriptMode = mode;
+            document.getElementById('btnTrad').className = mode==='trad' ? 'px-2.5 py-1 rounded bg-amber-400 text-red-950 transition' : 'px-2.5 py-1 rounded text-amber-100 hover:bg-red-800 transition';
+            document.getElementById('btnSimp').className = mode==='simp' ? 'px-2.5 py-1 rounded bg-amber-400 text-red-950 transition' : 'px-2.5 py-1 rounded text-amber-100 hover:bg-red-800 transition';
+            renderDialogues(currentDlgFilter); renderIng45Cards(currentIng45Filter); renderVocabCards(currentVocabFilter);
+            renderMatchGameDOM(); renderOrderForm(); updateBowlVisual(); renderCustomControls(); updateCustomDish(); renderDishes30();
+        }
+
+        // ===== TAB 1 함수 =====
+        function switchTab1SubView(view) {
+            ['dialogue','ing45','method','game'].forEach(k => {
+                const vId = k==='dialogue'?'tab1DialogueView':k==='ing45'?'tab1Ing45View':k==='method'?'tab1MethodView':'tab1GameView';
+                const bId = k==='dialogue'?'btnSubDialogue':k==='ing45'?'btnSubIng45':k==='method'?'btnSubMethod':'btnSubGame';
+                document.getElementById(vId).classList.toggle('hidden', k !== view);
+                document.getElementById(bId).classList.toggle('border-amber-400', k === view);
+                document.getElementById(bId).classList.toggle('opacity-90', k !== view);
+            });
+            if (view === 'game') initMatchGame();
+        }
+        function filterDialogue(role, el) {
+            currentDlgFilter = role;
+            document.querySelectorAll('.dlg-filter').forEach(b => b.className = 'dlg-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold');
+            if (el) el.className = 'dlg-filter bg-red-700 text-white px-3.5 py-1.5 rounded-full text-xs font-black';
+            renderDialogues(role);
+        }
+        function toggleDialogueMeanings() {
+            showDialogueMeanings = !showDialogueMeanings;
+            document.getElementById('btnToggleDlgMeaning').textContent = showDialogueMeanings ? '🙈 우리말 뜻 숨기기' : '👀 우리말 뜻 보기';
+            renderDialogues(currentDlgFilter);
+        }
+        function renderDialogues(role) {
+            const list = role==='all' ? dialogueData : dialogueData.filter(d => d.role === role);
+            document.getElementById('dialogueGrid').innerHTML = list.map(d => {
+                const hz = scriptMode==='trad' ? d.trad : d.simp;
+                const badge = d.role==='staff' ? `👨‍🍳 종업원 ${d.num}` : `🙋 손님 ${d.num}`;
+                return `<button onclick="speakChinese('${d.simp}')" class="card-flip bg-white rounded-2xl p-3.5 border-2 border-amber-200 text-left flex flex-col gap-2">
+                    <div class="flex justify-between"><span class="text-xs font-black px-2 py-0.5 rounded-full bg-red-100 text-red-800">${badge}</span><span class="text-xs font-bold text-red-700">🔊 표준어 0.7x</span></div>
+                    <div>${renderRubyHanzi(hz, d.pinyin, 'char-row-sm', true)}</div>
+                    <div class="pt-1.5 border-t text-sm font-bold text-stone-800 ${showDialogueMeanings?'':'hidden'}">${d.ko}</div>
+                </button>`;
+            }).join('');
+        }
+        function filterIng45(cat, el) {
+            currentIng45Filter = cat;
+            document.querySelectorAll('.ing45-filter').forEach(b => b.className = 'ing45-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold');
+            if (el) el.className = 'ing45-filter bg-red-700 text-white px-3.5 py-1.5 rounded-full text-xs font-black';
+            renderIng45Cards(cat);
+        }
+        function renderIng45Cards(cat) {
+            const list = cat==='all' ? ing45Data : ing45Data.filter(v => v.cat === cat);
+            document.getElementById('ing45Grid').innerHTML = list.map(v => `<button onclick="speakChinese('${v.simp}')" class="card-flip bg-white rounded-2xl p-3 border-2 border-amber-200 flex flex-col items-center text-center">
+                <div class="text-3xl mb-1">${v.emoji}</div>${renderRubyHanzi(scriptMode==='trad'?v.trad:v.simp, v.pinyin, 'char-row-sm')}
+                <div class="mt-2 pt-1.5 border-t w-full text-xs font-black text-stone-800">${v.ko}</div>
+            </button>`).join('');
+        }
+        function filterVocab(cat, el) {
+            currentVocabFilter = cat;
+            document.querySelectorAll('.vocab-filter').forEach(b => b.className = 'vocab-filter bg-white text-red-900 border border-red-200 px-3.5 py-1.5 rounded-full text-xs font-bold');
+            if (el) el.className = 'vocab-filter bg-red-700 text-white px-3.5 py-1.5 rounded-full text-xs font-black';
+            renderVocabCards(cat);
+        }
+        function renderVocabCards(cat) {
+            const list = cat==='all' ? vocabData : vocabData.filter(v => v.cat === cat);
+            document.getElementById('vocabGrid').innerHTML = list.map(v => `<button onclick="speakChinese('${v.simp}')" class="card-flip bg-white rounded-2xl p-3 border-2 border-amber-200 flex flex-col items-center text-center">
+                <div class="text-3xl mb-1">${v.emoji}</div>${renderRubyHanzi(scriptMode==='trad'?v.trad:v.simp, v.pinyin, 'char-row-md')}
+                <div class="mt-2 pt-1.5 border-t w-full text-xs font-black text-stone-800">${v.ko}</div>
+            </button>`).join('');
+        }
+        let gamePool=[], gamePairs=[], leftOrder=[], rightOrder=[], matchedIds=new Set(), selectedLeft=null, selectedRight=null, matchCount=0;
+        function initMatchGame() {
+            selectedLeft=null; selectedRight=null; matchCount=0; matchedIds.clear();
+            document.getElementById('gameCompleteBanner').classList.add('hidden');
+            gamePool = [...vocabData, ...ing45Data];
+            gamePairs = [...gamePool].sort(() => Math.random()-0.5).slice(0, 6);
+            leftOrder = [...gamePairs].sort(() => Math.random()-0.5);
+            rightOrder = [...gamePairs].sort(() => Math.random()-0.5);
+            document.getElementById('gameScore').textContent = '0 / 6';
+            renderMatchGameDOM();
+        }
+        function renderMatchGameDOM() {
+            document.getElementById('matchLeftCol').innerHTML = leftOrder.map(v => `<button id="ml-${v.id}" onclick="selectMatch('left','${v.id}')" class="w-full py-2.5 px-2 rounded-xl bg-white border-2 border-red-200 flex items-center justify-center gap-2 ${matchedIds.has(v.id)?'match-correct':''}"><span>${v.emoji}</span>${renderRubyHanzi(scriptMode==='trad'?v.trad:v.simp, v.pinyin, 'char-row-sm')}</button>`).join('');
+            document.getElementById('matchRightCol').innerHTML = rightOrder.map(v => `<button id="mr-${v.id}" onclick="selectMatch('right','${v.id}')" class="w-full py-4 px-2 rounded-xl bg-white border-2 border-amber-300 font-bold text-sm ${matchedIds.has(v.id)?'match-correct':''}">${v.ko}</button>`).join('');
+        }
+        function selectMatch(side, id) {
+            if (side==='left') {
+                document.querySelectorAll('#matchLeftCol button').forEach(b=>b.classList.remove('match-selected'));
+                document.getElementById(`ml-${id}`).classList.add('match-selected'); selectedLeft = id;
+                const it = gamePool.find(v=>v.id===id); if (it) speakChinese(it.simp);
+            } else {
+                document.querySelectorAll('#matchRightCol button').forEach(b=>b.classList.remove('match-selected'));
+                document.getElementById(`mr-${id}`).classList.add('match-selected'); selectedRight = id;
+            }
+            if (selectedLeft && selectedRight) {
+                const l = document.getElementById(`ml-${selectedLeft}`), r = document.getElementById(`mr-${selectedRight}`);
+                if (selectedLeft === selectedRight) {
+                    matchedIds.add(selectedLeft); l.classList.add('match-correct'); r.classList.add('match-correct'); matchCount++;
+                    document.getElementById('gameScore').textContent = `${matchCount} / 6`;
+                    if (matchCount === 6) document.getElementById('gameCompleteBanner').classList.remove('hidden');
+                } else {
+                    l.classList.add('match-wrong'); r.classList.add('match-wrong');
+                    setTimeout(() => { l.classList.remove('match-wrong','match-selected'); r.classList.remove('match-wrong','match-selected'); }, 350);
+                }
+                selectedLeft=null; selectedRight=null;
+            }
+        }
+
+        // ===== TAB 2: 주문서 렌더링 & 실사/해설 팝업(교사용) =====
+        function renderOrderForm() {
+            const curBase = document.querySelector('input[name="baseMenu"]:checked')?.value || 'H1';
+            const curSpicy = document.querySelector('input[name="spicy"]:checked')?.value || 'C2';
+            const curSour = document.querySelector('input[name="sour"]:checked')?.value || 'D2';
+            const curTops = Array.from(document.querySelectorAll('input[name="topping"]:checked')).map(c=>c.value);
+            const curSpecs = Array.from(document.querySelectorAll('input[name="special"]:checked')).map(c=>c.value);
+
+            const infoBtn = (code) => isStudentMode ? '' : `<button type="button" onclick="event.preventDefault();event.stopPropagation();openOrderInfoModal('${code}')" class="no-print text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300 px-1.5 py-0.5 rounded hover:bg-emerald-200">📷 실사/해설</button>`;
+
+            document.getElementById('baseMenuGrid').innerHTML = baseMenuList.map(b => {
+                const checked = curBase === b.code;
+                return `<label onclick="speakChinese('${b.simp}')" class="order-cell ${checked?'selected':''} flex items-center justify-between gap-2 p-2.5 rounded-lg cursor-pointer">
+                    <div class="flex items-center gap-2"><input type="radio" name="baseMenu" value="${b.code}" ${checked?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="w-4 h-4 accent-red-600">
+                    <div><div class="flex items-center gap-1 flex-wrap"><span class="text-xs font-black bg-red-600 text-white px-1.5 py-0.5 rounded">${b.code}</span><span class="text-xs font-black text-amber-900 bg-amber-100 border px-1 rounded">$${b.price}</span>${infoBtn(b.code)}</div>
+                    <div class="mt-1">${renderRubyHanzi(scriptMode==='trad'?b.trad:b.simp, b.pinyin, 'char-row-sm', true)}</div>
+                    <span class="kor-hint ${showOrderAnswers?'':'hidden'} text-xs font-bold text-emerald-700 block mt-0.5">→ ${b.ko}</span></div></div></label>`;
+            }).join('');
+
+            document.getElementById('toppingGrid').innerHTML = toppingList.map(t => {
+                const checked = curTops.includes(t.code);
+                return `<label onclick="speakChinese('${t.simp}')" class="order-cell ${checked?'selected':''} flex flex-col justify-between p-2 rounded-lg cursor-pointer">
+                    <div class="flex items-center justify-between mb-1"><div class="flex items-center gap-1"><input type="checkbox" name="topping" value="${t.code}" ${checked?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="w-3.5 h-3.5 accent-red-600"><span class="text-[10px] font-black bg-red-600 text-white px-1 py-0.5 rounded">${t.code}</span></div><span class="text-[10px] font-black text-amber-900 bg-amber-100 border px-1 rounded">$${t.price}</span></div>
+                    <div class="text-center">${renderRubyHanzi(scriptMode==='trad'?t.trad:t.simp, t.pinyin, 'char-row-sm')}</div>
+                    <div class="flex items-center justify-center gap-1 mt-1">${infoBtn(t.code)}</div>
+                    <span class="kor-hint ${showOrderAnswers?'':'hidden'} text-[11px] font-bold text-emerald-700 text-center block mt-0.5">${t.ko}</span></label>`;
+            }).join('');
+
+            document.getElementById('spicyGrid').innerHTML = spicyList.map(s => `<label onclick="speakChinese('${s.simp}')" class="order-cell ${curSpicy===s.code?'selected':''} flex flex-col items-center p-1.5 rounded-lg cursor-pointer text-center">
+                <div class="flex items-center gap-1 mb-0.5"><input type="radio" name="spicy" value="${s.code}" ${curSpicy===s.code?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="accent-red-600"><span class="text-[10px] font-black text-red-700">${s.code}</span></div>
+                ${renderRubyHanzi(scriptMode==='trad'?s.trad:s.simp, s.pinyin, 'char-row-sm')}<span class="kor-hint ${showOrderAnswers?'':'hidden'} text-[10px] text-emerald-700 font-bold mt-0.5">${s.ko}</span></label>`).join('');
+
+            document.getElementById('sourGrid').innerHTML = sourList.map(d => `<label onclick="speakChinese('${d.simp}')" class="order-cell ${curSour===d.code?'selected':''} flex flex-col items-center p-1.5 rounded-lg cursor-pointer text-center">
+                <div class="flex items-center gap-1 mb-0.5"><input type="radio" name="sour" value="${d.code}" ${curSour===d.code?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="accent-red-600"><span class="text-[10px] font-black text-red-700">${d.code}</span></div>
+                ${renderRubyHanzi(scriptMode==='trad'?d.trad:d.simp, d.pinyin, 'char-row-sm')}<span class="kor-hint ${showOrderAnswers?'':'hidden'} text-[10px] text-emerald-700 font-bold mt-0.5">${d.ko}</span></label>`).join('');
+
+            document.getElementById('specialGrid').innerHTML = specialList.map(e => `<label onclick="speakChinese('${e.simp}')" class="order-cell ${curSpecs.includes(e.code)?'selected':''} flex flex-col items-center p-1.5 rounded-lg cursor-pointer text-center">
+                <div class="flex items-center gap-1 mb-0.5"><input type="checkbox" name="special" value="${e.code}" ${curSpecs.includes(e.code)?'checked':''} onchange="renderOrderForm();updateBowlVisual();" class="w-3.5 h-3.5 accent-red-600"><span class="text-[10px] font-black bg-amber-500 text-red-950 px-1 rounded">${e.code}</span>${e.price>0?`<span class="text-[10px] font-black bg-amber-100 border px-1 rounded">$${e.price}</span>`:''}</div>
+                ${renderRubyHanzi(scriptMode==='trad'?e.trad:e.simp, e.pinyin, 'char-row-sm')}<span class="kor-hint ${showOrderAnswers?'':'hidden'} text-[10px] text-emerald-700 font-bold mt-0.5">${e.ko}</span></label>`).join('');
+        }
+        function toggleOrderAnswers() {
+            showOrderAnswers = !showOrderAnswers;
+            document.querySelectorAll('.kor-hint').forEach(el => el.classList.toggle('hidden', !showOrderAnswers));
+            document.getElementById('toggleAnswerBtn').textContent = showOrderAnswers ? '🙈 정답 뜻 다시 숨기기' : '👀 정답 뜻 확인하기 (숨김 상태)';
+        }
+        function resetOrderForm() {
+            document.querySelectorAll('input[name="topping"], input[name="special"]').forEach(c=>c.checked=false);
+            document.querySelector('input[name="baseMenu"][value="H1"]').checked = true;
+            document.querySelector('input[name="spicy"][value="C2"]').checked = true;
+            document.querySelector('input[name="sour"][value="D2"]').checked = true;
+            renderOrderForm(); updateBowlVisual(); showToast('주문서가 초기화되었습니다.');
+        }
+        function updateBowlVisual() {
+            const base = document.querySelector('input[name="baseMenu"]:checked')?.value || 'H1';
+            const spicyCode = document.querySelector('input[name="spicy"]:checked')?.value || 'C2';
+            const sourCode = document.querySelector('input[name="sour"]:checked')?.value || 'D2';
+            const checkedToppings = Array.from(document.querySelectorAll('input[name="topping"]:checked')).map(c=>c.value);
+            const checkedSpecials = Array.from(document.querySelectorAll('input[name="special"]:checked')).map(c=>c.value);
+            const baseObj = baseMenuList.find(b=>b.code===base) || baseMenuList[0];
+
+            document.getElementById('orderCountBadge').textContent = `${checkedToppings.length+checkedSpecials.length+1}개`;
+            const visualTitleEl = document.getElementById('visualMenuTitle');
+            if (visualTitleEl) {
+                visualTitleEl.innerHTML = renderRubyHanzi(scriptMode==='trad'?baseObj.trad:baseObj.simp, baseObj.pinyin, 'char-row-md');
+            }
+
+            let totalPrice = baseObj.price;
+            checkedToppings.forEach(c => { const t = toppingList.find(x=>x.code===c); if (t) totalPrice += t.price; });
+            checkedSpecials.forEach(c => { const e = specialList.find(x=>x.code===c); if (e && e.price) totalPrice += e.price; });
+            document.getElementById('orderTotalBadge').textContent = `HK$ ${totalPrice}`;
+            const totalCny = (totalPrice * fxRates.cny).toFixed(1), totalKrw = Math.round(totalPrice * fxRates.krw).toLocaleString();
+            document.getElementById('orderConvertedBadge').textContent = `≈ ¥${totalCny} / ${totalKrw}원`;
+            currentTotalCnyInt = Math.max(1, Math.round(totalPrice * fxRates.cny));
+            currentTotalHkdVal = totalPrice;
+            currentTotalKrwStr = totalKrw;
+            updateRolePlayDisplay();
+        }
+
+        // ===== TAB 2: 인민폐 화폐 계산 & 손님/점원 2인 역할극 =====
+        let currentTotalCnyInt = 24, currentTotalHkdVal = 26, currentTotalKrwStr = '4,628', paidCnyAmount = 0;
+        let paidBillsList = [];
+        let billTapCounts = { 100: 0, 50: 0, 20: 0, 10: 0, 5: 0, 1: 0 };
+        const billImageCache = {};
+
+        function setRolePlayMode(mode) {
+            const gBtn = document.getElementById('rpGuestBtn');
+            const sBtn = document.getElementById('rpStaffBtn');
+            const gPanel = document.getElementById('rpGuestPanel');
+            const sPanel = document.getElementById('rpStaffPanel');
+            if (!gBtn || !sBtn || !gPanel || !sPanel) return;
+            if (mode === 'guest') {
+                gBtn.className = 'px-3 py-1 rounded bg-red-700 text-white transition';
+                sBtn.className = 'px-3 py-1 rounded text-red-900 hover:bg-red-50 transition';
+                gPanel.classList.remove('hidden');
+                sPanel.classList.add('hidden');
+            } else {
+                sBtn.className = 'px-3 py-1 rounded bg-red-700 text-white transition';
+                gBtn.className = 'px-3 py-1 rounded text-red-900 hover:bg-red-50 transition';
+                sPanel.classList.remove('hidden');
+                gPanel.classList.add('hidden');
+            }
+        }
+        const BILL_DESIGN = {
+            100: {
+                bg: '#f8d7da', dark: '#b91c1c', mid: '#e11d48', light: '#fff1f2',
+                frontSub: '毛泽东 (앞면)', backSub: '人民大会堂 (뒷면)'
+            },
+            50: {
+                bg: '#ccfbf1', dark: '#0f766e', mid: '#14b8a6', light: '#f0fdfa',
+                frontSub: '毛泽东 (앞면)', backSub: '布达拉宫 (뒷면)'
+            },
+            20: {
+                bg: '#ffedd5', dark: '#b45309', mid: '#f59e0b', light: '#fffbeb',
+                frontSub: '毛泽东 (앞면)', backSub: '桂林山水 (뒷면)'
+            },
+            10: {
+                bg: '#e0f2fe', dark: '#0369a1', mid: '#0ea5e9', light: '#f0f9ff',
+                frontSub: '毛泽东 (앞면)', backSub: '长江三峡 (뒷면)'
+            },
+            5: {
+                bg: '#f3e8ff', dark: '#6b21a8', mid: '#a855f7', light: '#faf5ff',
+                frontSub: '毛泽东 (앞면)', backSub: '泰山 (뒷면)'
+            },
+            1: {
+                bg: '#ecfccb', dark: '#3f6212', mid: '#65a30d', light: '#f7fee7',
+                frontSub: '毛泽东 (앞면)', backSub: '西湖 (뒷면)'
+            }
+        };
+
+        function getBillSvg(val, isFront) {
+            const d = BILL_DESIGN[val] || BILL_DESIGN[1];
+            const gid = `bg_${val}_${isFront ? 'f' : 'b'}`;
+            const flowerId = `fl_${val}`;
+            const palette = {
+                100: { c1:'#f7c6cd', c2:'#fdecef', c3:'#f4b6a8', ink:'#9f1239', acc:'#d97706', strip:'#7c2d12', serial:'#881337' },
+                50:  { c1:'#99e6d8', c2:'#e6faf6', c3:'#b7e4c7', ink:'#0f766e', acc:'#0284c7', strip:'#0f172a', serial:'#115e59' },
+                20:  { c1:'#f7cf9c', c2:'#fef3e2', c3:'#e9b872', ink:'#9a3412', acc:'#16a34a', strip:'#78350f', serial:'#7c2d12' },
+                10:  { c1:'#93c5fd', c2:'#eff6ff', c3:'#a5b4fc', ink:'#1e40af', acc:'#d97706', strip:'#be123c', serial:'#1e3a8a' },
+                5:   { c1:'#d8b4fe', c2:'#faf5ff', c3:'#fbcfe8', ink:'#6b21a8', acc:'#0f766e', strip:'#4c1d95', serial:'#581c87' },
+                1:   { c1:'#d9f0a3', c2:'#f7fee7', c3:'#fde68a', ink:'#3f6212', acc:'#0284c7', strip:'#365314', serial:'#3f6212' }
+            };
+            const p = palette[val] || palette[1];
+            const landmarkPaths = {
+                100: `
+                    <circle cx="100" cy="48" r="34" fill="${p.acc}" opacity="0.14"/>
+                    <circle cx="100" cy="48" r="24" fill="${p.c1}" opacity="0.4"/>
+                    <rect x="40" y="64" width="120" height="8" fill="${p.ink}" opacity="0.28"/>
+                    <rect x="46" y="34" width="108" height="30" fill="${p.ink}" opacity="0.22"/>
+                    <rect x="44" y="29" width="112" height="5" fill="${p.ink}" opacity="0.55"/>
+                    <rect x="76" y="25" width="48" height="4" fill="${p.ink}" opacity="0.65"/>
+                    ${[52,60,68,76,84,92,100,108,116,124,132,140,148].map(x=>`<rect x="${x}" y="35" width="2.8" height="29" fill="#fff" opacity="0.88"/>`).join('')}
+                    <path d="M12 18 L24 18 L22 72 L12 72 Z" fill="${p.ink}" opacity="0.18"/>
+                    <rect x="14" y="22" width="4" height="48" fill="#fff" opacity="0.45"/>`,
+                50: `
+                    <path d="M22 78 L48 52 L72 56 L100 32 L134 46 L168 78 Z" fill="${p.ink}" opacity="0.3"/>
+                    <path d="M40 78 L62 60 L96 60 L122 48 L152 78 Z" fill="${p.ink}" opacity="0.22"/>
+                    <rect x="66" y="42" width="60" height="18" fill="#fff" opacity="0.9"/>
+                    <rect x="74" y="32" width="38" height="10" fill="${p.ink}" opacity="0.55"/>
+                    <rect x="82" y="26" width="22" height="6" fill="${p.acc}" opacity="0.65"/>
+                    ${[70,76,82,88,94,100,106,112,118].map(x=>`<rect x="${x}" y="46" width="2.5" height="3.5" fill="${p.ink}" opacity="0.65"/>`).join('')}
+                    <rect x="64" y="59" width="64" height="3" fill="${p.ink}" opacity="0.4"/>`,
+                20: `
+                    <path d="M10 72 Q26 30 42 72 Q58 22 76 72 Q96 28 118 72 Q138 36 158 72 Q174 44 190 72 L190 88 L10 88 Z" fill="${p.ink}" opacity="0.34"/>
+                    <path d="M22 72 Q40 44 58 72 Q82 38 106 72 Q130 46 152 72 Z" fill="${p.ink}" opacity="0.22"/>
+                    <rect x="10" y="72" width="180" height="16" fill="${p.c2}" opacity="0.72"/>
+                    <path d="M28 77 Q100 73 172 78" stroke="${p.ink}" stroke-width="1" fill="none" opacity="0.35"/>
+                    <ellipse cx="96" cy="79" rx="12" ry="2.2" fill="${p.ink}" opacity="0.75"/>
+                    <line x1="92" y1="78" x2="100" y2="71" stroke="${p.ink}" stroke-width="1.3"/>`,
+                10: `
+                    <path d="M6 18 L52 38 L82 62 L82 88 L6 88 Z" fill="${p.ink}" opacity="0.42"/>
+                    <path d="M194 16 L142 36 L114 62 L114 88 L194 88 Z" fill="${p.ink}" opacity="0.36"/>
+                    <path d="M36 42 L68 58 L78 74 L26 74 Z" fill="${p.c2}" opacity="0.28"/>
+                    <path d="M164 40 L128 58 L118 74 L172 74 Z" fill="${p.c2}" opacity="0.25"/>
+                    <path d="M78 62 L118 62 L134 88 L62 88 Z" fill="#fff" opacity="0.55"/>
+                    <path d="M88 68 Q98 65 108 68 M80 76 Q98 72 116 76" stroke="${p.ink}" stroke-width="1" fill="none" opacity="0.45"/>`,
+                5: `
+                    <path d="M8 80 L40 48 L66 56 L98 22 L128 48 L154 42 L192 80 Z" fill="${p.ink}" opacity="0.38"/>
+                    <path d="M28 80 L64 56 L94 64 L126 36 L168 80 Z" fill="${p.ink}" opacity="0.26"/>
+                    <path d="M98 22 L112 42 L92 50 Z" fill="#fff" opacity="0.5"/>
+                    <path d="M126 36 L138 50 L120 56 Z" fill="#fff" opacity="0.4"/>
+                    <circle cx="152" cy="28" r="10" fill="${p.acc}" opacity="0.22"/>`,
+                1: `
+                    <path d="M12 52 Q52 32 96 48 Q144 30 188 50 L188 62 L12 62 Z" fill="${p.ink}" opacity="0.18"/>
+                    <rect x="12" y="60" width="176" height="24" fill="${p.c2}" opacity="0.65"/>
+                    <g fill="${p.ink}" opacity="0.65">
+                        <ellipse cx="64" cy="64" rx="8" ry="2.2"/><rect x="61" y="42" width="6" height="21" rx="2"/><polygon points="57,43 71,43 64,34"/><circle cx="64" cy="32" r="2.2"/>
+                        <ellipse cx="106" cy="67" rx="10" ry="2.6"/><rect x="102" y="38" width="8" height="28" rx="2.5"/><polygon points="96,39 116,39 106,27"/><circle cx="106" cy="24" r="2.6"/>
+                        <ellipse cx="144" cy="63" rx="6.5" ry="1.8"/><rect x="142" y="47" width="4.5" height="15" rx="1.5"/><polygon points="139,48 149,48 144,41"/>
+                    </g>`
+            };
+            if (isFront) {
+                return `<svg viewBox="0 0 200 96" class="w-full h-full block">
+                    <defs>
+                        <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="${p.c2}"/>
+                            <stop offset="32%" stop-color="${p.c1}"/>
+                            <stop offset="68%" stop-color="${p.c3}"/>
+                            <stop offset="100%" stop-color="${p.c1}"/>
+                        </linearGradient>
+                        <radialGradient id="${flowerId}" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="${p.acc}" stop-opacity="0.45"/>
+                            <stop offset="100%" stop-color="${p.c1}" stop-opacity="0.1"/>
+                        </radialGradient>
+                    </defs>
+                    <rect x="0" y="0" width="200" height="96" rx="5" fill="url(#${gid})"/>
+                    <!-- 왼쪽 흰 워터마크 영역 -->
+                    <rect x="4" y="4" width="38" height="88" rx="3" fill="#fff" opacity="0.62"/>
+                    <!-- 국휘(国徽) -->
+                    <circle cx="19" cy="18" r="8" fill="${p.ink}" opacity="0.88"/>
+                    <circle cx="19" cy="18" r="6" fill="none" stroke="#fde68a" stroke-width="0.9"/>
+                    <polygon points="19,13.5 20.3,17 24,17 21,19.2 22.1,22.8 19,20.5 15.9,22.8 17,19.2 14,17 17.7,17" fill="#fde68a"/>
+                    <!-- 일련번호 -->
+                    <text x="8" y="72" font-size="5.5" font-weight="900" fill="${p.serial}" font-family="monospace" letter-spacing="0.4">AB${val}88664${val}</text>
+                    <text x="10" y="85" font-size="8.5" font-weight="900" fill="${p.ink}" opacity="0.75">${val}</text>
+                    <!-- 상단 은행명 -->
+                    <text x="48" y="15" font-size="9.5" font-weight="900" fill="${p.ink}" font-family="serif" letter-spacing="1.2">中国人民银行</text>
+                    <!-- 중앙 큰 액면가 & 화훼 문양 -->
+                    <text x="72" y="38" font-size="21" text-anchor="middle" font-weight="900" fill="${p.ink}" stroke="#fff" stroke-width="0.6">${val}</text>
+                    <circle cx="72" cy="60" r="16" fill="url(#${flowerId})" stroke="${p.ink}" stroke-width="0.7" opacity="0.85"/>
+                    <circle cx="72" cy="60" r="10" fill="none" stroke="${p.ink}" stroke-width="0.6" stroke-dasharray="2,1.5"/>
+                    <text x="72" y="63" font-size="6.8" text-anchor="middle" font-weight="900" fill="${p.ink}">${val}元</text>
+                    <!-- 보안선 (점선) -->
+                    <rect x="172" y="8" width="2.5" height="80" fill="none" stroke="${p.strip}" stroke-width="2" stroke-dasharray="6,4" opacity="0.65"/>
+                    <!-- 우측 모택동 초상 -->
+                    <g opacity="0.92">
+                        <path d="M108 92 C108 66, 168 66, 168 92 Z" fill="${p.ink}" opacity="0.68"/>
+                        <path d="M128 69 L138 82 L148 69 Z" fill="#fff" opacity="0.35"/>
+                        <ellipse cx="138" cy="42" rx="18" ry="22" fill="${p.ink}" opacity="0.28"/>
+                        <ellipse cx="137" cy="42" rx="15" ry="19" fill="${p.ink}" opacity="0.48"/>
+                        <path d="M122 36 C122 18, 154 18, 154 36 C148 27, 128 27, 122 36 Z" fill="${p.ink}" opacity="0.92"/>
+                        <path d="M130 40 Q133 38.5 135.5 40 M141 40 Q143.5 38.5 146 40" stroke="#fff" stroke-width="0.9" fill="none" opacity="0.65"/>
+                        <path d="M133 50 Q138 52 143 50" stroke="#fff" stroke-width="0.8" fill="none" opacity="0.55"/>
+                    </g>
+                    <!-- 우측 상단 세로 액면가 -->
+                    <text x="190" y="18" font-size="11" text-anchor="end" font-weight="900" fill="${p.ink}">${val}</text>
+                    <text x="190" y="86" font-size="7" text-anchor="end" font-weight="900" fill="${p.ink}" opacity="0.7">¥${val}</text>
+                </svg>`;
+            }
+            return `<svg viewBox="0 0 200 96" class="w-full h-full block">
+                <defs>
+                    <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="${p.c1}"/>
+                        <stop offset="48%" stop-color="${p.c2}"/>
+                        <stop offset="100%" stop-color="${p.c3}"/>
+                    </linearGradient>
+                </defs>
+                <rect x="0" y="0" width="200" height="96" rx="5" fill="url(#${gid})"/>
+                <rect x="3.5" y="3.5" width="193" height="89" rx="3.5" fill="none" stroke="${p.ink}" stroke-width="1" opacity="0.55"/>
+                <rect x="162" y="4" width="34" height="88" rx="3" fill="#fff" opacity="0.52"/>
+                <text x="10" y="14" font-size="6" font-weight="900" fill="${p.ink}" letter-spacing="0.4">ZHONGGUO RENMIN YINHANG</text>
+                <text x="188" y="16" font-size="11" text-anchor="end" font-weight="900" fill="${p.ink}">${val}</text>
+                ${landmarkPaths[val] || ''}
+                <text x="10" y="83" font-size="14" font-weight="900" fill="${p.ink}">${val} <tspan font-size="7.5" letter-spacing="0.5">YUAN</tspan></text>
+                <text x="188" y="85" font-size="6.8" text-anchor="end" font-weight="900" fill="${p.ink}">${d.backSub}</text>
+            </svg>`;
+        }
+
+        async function fetchBillRealImage(val, isFront) {
+            const key = `${val}_${isFront ? 'front' : 'back'}`;
+            if (billImageCache[key]) return billImageCache[key];
+            const d = BILL_DESIGN[val] || BILL_DESIGN[1];
+            const queries = isFront ? d.frontQueries : d.backQueries;
+            for (const q of queries) {
+                try {
+                    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    const pages = Object.values(data?.query?.pages || {});
+                    const valid = pages.find(p => {
+                        const title = (p.title || '').toLowerCase();
+                        const imgUrl = p.imageinfo?.[0]?.thumburl || '';
+                        if (!/\.(jpe?g|png|webp)/i.test(imgUrl)) return false;
+                        if (['logo', 'map', 'flag', 'icon', 'stamp', 'diagram', 'chart', 'svg'].some(w => title.includes(w))) return false;
+                        return true;
+                    });
+                    if (valid?.imageinfo?.[0]?.thumburl) {
+                        billImageCache[key] = valid.imageinfo[0].thumburl;
+                        return billImageCache[key];
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        function speakStaffTotalCny() {
+            const zhMoney = intToChineseMoney(currentTotalCnyInt);
+            speakChinese(`一共${zhMoney}块钱`);
+        }
+
+        function intToChineseMoney(n) {
+            const d = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+            const num = Math.max(0, Math.round(n));
+            if (num < 10) return d[num];
+            if (num === 10) return '十';
+            if (num < 20) return '十' + d[num % 10];
+            if (num < 100) {
+                const t = Math.floor(num / 10), o = num % 10;
+                return d[t] + '十' + (o > 0 ? d[o] : '');
+            }
+            const h = Math.floor(num / 100), rest = num % 100;
+            if (rest === 0) return d[h] + '百';
+            if (rest < 10) return d[h] + '百零' + d[rest];
+            return d[h] + '百' + intToChineseMoney(rest);
+        }
+
+        function updateRolePlayDisplay() {
+            const guestEl = document.getElementById('rpGuestText');
+            if (guestEl) {
+                guestEl.innerHTML = renderRubyHanzi(scriptMode === 'trad' ? '一共多少錢？' : '一共多少钱？', 'yī gòng duō shǎo qián', 'char-row-sm', true);
+            }
+            const zhMoney = intToChineseMoney(currentTotalCnyInt);
+            const staffEl = document.getElementById('rpStaffText');
+            if (staffEl) staffEl.textContent = `一共${zhMoney}块钱。`;
+            const staffSub = document.getElementById('rpStaffSub');
+            if (staffSub) staffSub.textContent = `계산서 총액: ¥${currentTotalCnyInt} (≈ HK$${currentTotalHkdVal} / ${currentTotalKrwStr}원)`;
+            const paidEl = document.getElementById('paidCnyBadge');
+            if (paidEl) paidEl.textContent = `¥${paidCnyAmount}`;
+            const dueEl = document.getElementById('dueCnyBadge');
+            if (dueEl) dueEl.textContent = `¥${currentTotalCnyInt}`;
+            const changeEl = document.getElementById('changeCnyBadge');
+            if (changeEl) {
+                if (paidCnyAmount === 0) {
+                    changeEl.textContent = '거스름돈: -';
+                    changeEl.className = 'text-stone-500 font-black';
+                } else if (paidCnyAmount >= currentTotalCnyInt) {
+                    changeEl.textContent = `거스름돈: ¥${paidCnyAmount - currentTotalCnyInt}`;
+                    changeEl.className = 'text-emerald-700 font-black';
+                } else {
+                    changeEl.textContent = `부족한 금액: ¥${currentTotalCnyInt - paidCnyAmount}`;
+                    changeEl.className = 'text-red-700 font-black';
+                }
+            }
+        }
+
+        function addPaidCny(val) {
+            paidCnyAmount += val;
+            billTapCounts[val] = (billTapCounts[val] || 0) + 1;
+            const isFront = billTapCounts[val] % 2 === 1; // 홀수: 앞면, 짝수: 뒷면
+            const itemId = `bill_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            paidBillsList.push({ id: itemId, val, isFront, seq: billTapCounts[val] });
+            speakChinese(`${intToChineseMoney(val)}元`);
+            renderPaidBillsTray();
+            updateRolePlayDisplay();
+        }
+
+        function renderPaidBillsTray() {
+            const tray = document.getElementById('paidBillsTray');
+            if (!tray) return;
+            if (paidBillsList.length === 0) {
+                tray.innerHTML = `<span class="text-[11px] font-bold text-stone-400">위 화폐 도안을 눌러 지불할 인민폐를 꺼내 보세요.</span>`;
+                return;
+            }
+            tray.innerHTML = paidBillsList.map(b => {
+                const sideLabel = b.isFront ? '앞면' : '뒷면';
+                return `<div class="relative rounded-lg overflow-hidden shadow-md border border-stone-300 select-none" style="width:176px;height:85px;" title="¥${b.val} ${sideLabel} #${b.seq}">
+                    ${getBillSvg(b.val, b.isFront)}
+                    <span class="absolute top-0.5 right-1 text-[8px] font-black bg-black/55 text-white px-1 rounded">#${b.seq} ${sideLabel}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function resetPaidCny() {
+            paidCnyAmount = 0;
+            paidBillsList = [];
+            billTapCounts = { 100: 0, 50: 0, 20: 0, 10: 0, 5: 0, 1: 0 };
+            renderPaidBillsTray();
+            updateRolePlayDisplay();
+        }
+
+        const BAD_WORDS = ['bird','robin','animal','insect','map','logo','flag','stamp','icon','chart','portrait','coin','shop','store','restaurant','building','street','road','sign','front','exterior','interior','market','stall','plaza','mall','car','bus','view','station','city','district','文輝','大王','店','路','街','廣場','商場','招牌'];
+        async function fetchCleanWikiImg(query) {
+            try {
+                const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*`;
+                const res = await fetch(url); const data = await res.json();
+                const pages = Object.values(data?.query?.pages || {});
+                const valid = pages.find(p => {
+                    const t = (p.title || '').toLowerCase();
+                    if (BAD_WORDS.some(w => t.includes(w))) return false;
+                    return /\.(jpe?g|png|webp)/i.test(p.imageinfo?.[0]?.thumburl || '');
+                });
+                return valid?.imageinfo?.[0]?.thumburl || null;
+            } catch (e) { return null; }
+        }
+        async function openOrderInfoModal(code) {
+            const item = [...baseMenuList, ...toppingList].find(x=>x.code===code);
+            if (!item) return;
+            document.getElementById('infoHanziBox').innerHTML = renderRubyHanzi(scriptMode==='trad'?item.trad:item.simp, item.pinyin, 'char-row-md');
+            document.getElementById('infoKoTitle').textContent = item.ko;
+            document.getElementById('infoDesc').textContent = item.desc || '';
+            document.getElementById('infoEmoji').textContent = item.emoji || '🍜';
+            document.getElementById('infoGoogleLink').href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(item.simp+' '+item.ko+' 음식')}`;
+            document.getElementById('infoLoading').classList.remove('hidden');
+            document.getElementById('infoImg').classList.add('hidden');
+            document.getElementById('infoFallback').classList.add('hidden');
+            document.getElementById('orderInfoModal').classList.remove('hidden');
+            const imgUrl = await fetchCleanWikiImg(item.wikiQuery || item.ko);
+            document.getElementById('infoLoading').classList.add('hidden');
+            if (imgUrl) { const el = document.getElementById('infoImg'); el.src = imgUrl; el.classList.remove('hidden'); }
+            else { document.getElementById('infoFallback').classList.remove('hidden'); }
+        }
+        function closeOrderInfoModal() { document.getElementById('orderInfoModal').classList.add('hidden'); }
+
+        // ===== TAB 3: 나만의 요리 만들기 =====
+        function renderCustomControls() {
+            document.getElementById('customIngGrid').innerHTML = customIngOptions.map(i => {
+                const active = selectedCustomIngs.includes(i.id);
+                return `<button type="button" onclick="toggleCustomIng('${i.id}')" class="p-2 rounded-xl border-2 text-center flex flex-col items-center ${active?'border-red-600 bg-red-50':'border-stone-200 bg-white'}">
+                    <div class="text-2xl">${i.emoji}</div>${renderRubyHanzi(scriptMode==='trad'?i.trad:i.simp, i.pinyin, 'char-row-sm')}<div class="text-[11px] font-bold mt-1">${i.ko}</div></button>`;
+            }).join('');
+            document.getElementById('customMethod').innerHTML = vocabData.filter(v=>v.cat==='method').map(m=>`<option value="${m.simp} (${m.pinyin}·${m.ko})">${m.emoji} ${m.simp} - ${m.ko}</option>`).join('');
+            document.getElementById('customPrep').innerHTML = vocabData.filter(v=>v.cat==='prep').map(p=>`<option value="${p.simp} (${p.pinyin}·${p.ko})">${p.emoji} ${p.simp} - ${p.ko}</option>`).join('');
+        }
+        function toggleCustomIng(id) {
+            const opt = customIngOptions.find(x=>x.id===id); if (opt) speakChinese(opt.simp);
+            if (selectedCustomIngs.includes(id)) { if (selectedCustomIngs.length===1) return; selectedCustomIngs = selectedCustomIngs.filter(x=>x!==id); }
+            else { if (selectedCustomIngs.length>=5) return showToast('최대 5개까지 선택 가능해요!'); selectedCustomIngs.push(id); }
+            renderCustomControls(); updateCustomDish();
+        }
+        function setCustomAmount(amt) {
+            customAmount = amt;
+            document.querySelectorAll('.amt-btn').forEach(b => b.className = b.textContent===amt ? 'amt-btn flex-1 py-1.5 rounded-lg text-xs font-bold border border-red-600 bg-red-600 text-white' : 'amt-btn flex-1 py-1.5 rounded-lg text-xs font-bold border bg-white');
+            updateCustomDish();
+        }
+        function suggestChineseTitle() {
+            const ko = document.getElementById('dishTitleKo').value.trim();
+            const sp = parseInt(document.getElementById('customSpicy').value);
+            const mStr = (document.getElementById('customMethod').value || '炒').split(' ')[0];
+            const first = customIngOptions.find(i=>i.id===selectedCustomIngs[0]);
+            const zh = `${sp>=3?'香辣':(sp===0?'清甜':'美味')}${mStr}${first?first.simp:'料理'}`;
+            const py = `${sp>=3?'xiāng là':(sp===0?'qīng tián':'měi wèi')} ${first?first.pinyin:'liào lǐ'}`;
+            if (ko) document.getElementById('dishTitleZh').value = zh;
+            document.getElementById('previewDishTitle').textContent = ko || '나만의 특선 요리';
+            document.getElementById('previewDishZhRaw').value = zh;
+            document.getElementById('previewDishZhBox').innerHTML = renderRubyHanzi(zh, py, 'char-row-sm');
+        }
+        function updateCustomDish() {
+            const sp = parseInt(document.getElementById('customSpicy').value), sw = parseInt(document.getElementById('customSweet').value);
+            document.getElementById('customSpicyLabel').textContent = ['안매움','순함','중간','매움','아주매움'][sp];
+            document.getElementById('customSweetLabel').textContent = ['담백','적당히','달콤함'][sw];
+            document.getElementById('customSauceCircle').setAttribute('fill', ['#FEF9C3','#FDE68A','#FDBA74','#EF4444','#991B1B'][sp]);
+            const mult = customAmount==='많이'?3:(customAmount==='적당히'?2:1); let svg='';
+            selectedCustomIngs.forEach((id, i) => {
+                const o = customIngOptions.find(x=>x.id===id);
+                for (let k=0;k<mult;k++) { const a=((i*mult+k)/(selectedCustomIngs.length*mult))*Math.PI*2; svg+=`<text x="${160+Math.cos(a)*(45+(k%2)*32)}" y="${160+Math.sin(a)*(45+(k%2)*32)}" font-size="28" text-anchor="middle" dominant-baseline="central">${o.emoji}</text>`; }
+            });
+            document.getElementById('customIngLayer').innerHTML = svg;
+            document.getElementById('customSummaryBadges').innerHTML = `<span class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full">양: ${customAmount}</span>`;
+            suggestChineseTitle();
+        }
+        function registerGroupDish() {
+            const titleKo = document.getElementById('dishTitleKo').value.trim(); if (!titleKo) return showToast('요리 이름을 입력해 주세요!');
+            dishes.unshift({ id:'d_'+Date.now(), group:activityMode==='group'?currentGroup:(currentStudent||'학생'), titleKo, titleZh:document.getElementById('dishTitleZh').value||'特色料理', titlePinyin:'', ings:[...selectedCustomIngs], method:document.getElementById('customMethod').value, prep:document.getElementById('customPrep').value, amount:customAmount, reason:document.getElementById('dishReason').value||'창의적인 조합', health:document.getElementById('dishHealth').value||'영양 균형식', ratings:[], comments:[] });
+            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+            renderReviewGallery(); showToast('🎉 맛 품평회에 등록되었습니다!'); switchTab(4);
+        }
+        function submitIndivDishToSheet() {
+            if (!sheetWebAppUrl) { showToast('먼저 교사 설정에서 시트 URL을 저장해주세요!'); return openTeacherModal(); }
+            const payload = { activityType:activityMode==='group'?'모둠활동':'개인활동', groupOrId:currentGroup, studentName:currentStudent||currentGroup, titleKo:document.getElementById('dishTitleKo').value||'요리', titleZh:document.getElementById('dishTitleZh').value||'料理', ingredients:selectedCustomIngs.join(','), method:document.getElementById('customMethod').value, taste:`양:${customAmount}`, reason:document.getElementById('dishReason').value, health:document.getElementById('dishHealth').value };
+            fetch(sheetWebAppUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) }).then(()=>showToast('✅ 구글 시트로 전송 완료!'));
+        }
+
+        // ===== TAB 4: 맛 품평회 =====
+        function renderReviewGallery() {
+            document.getElementById('reviewBadge').textContent = dishes.length;
+            document.getElementById('reviewGallery').innerHTML = dishes.map(d => {
+                const avg = d.ratings.length ? (d.ratings.reduce((a,b)=>a+b,0)/d.ratings.length).toFixed(1) : '0.0';
+                const em = d.ings.map(id=>customIngOptions.find(x=>x.id===id)?.emoji||'🍽️').join(' ');
+                return `<article class="bg-white rounded-2xl p-4 border-2 border-amber-200 shadow space-y-3">
+                    <div class="flex justify-between"><div><span class="text-xs font-black bg-red-100 text-red-800 px-2 py-0.5 rounded-full">${d.group}</span><h3 class="text-lg font-black text-red-950 mt-1">${d.titleKo}</h3><button onclick="speakChinese('${d.titleZh}')">${renderRubyHanzi(d.titleZh, d.titlePinyin, 'char-row-sm', true)}</button></div>
+                    <div class="bg-amber-50 px-3 py-1 rounded-xl border border-amber-300 text-center"><span class="text-amber-500">★</span> <b>${avg}</b><span class="block text-[10px]">${d.ratings.length}명</span></div></div>
+                    <div class="text-2xl bg-amber-50 p-3 rounded-xl text-center">${em}</div>
+                    <div class="text-xs space-y-1 bg-stone-50 p-2.5 rounded-xl"><p><b>💡 이유:</b> ${d.reason}</p><p><b>💪 건강:</b> ${d.health}</p></div>
+                    <div class="flex items-center justify-between"><span class="text-xs font-bold">별점:</span><div>${[1,2,3,4,5].map(s=>`<button onclick="rateDish('${d.id}',${s})" class="text-xl text-amber-400 hover:text-amber-500">★</button>`).join('')}</div></div>
+                    <div class="flex gap-1.5"><input id="cmt-${d.id}" placeholder="한줄평..." class="flex-1 text-xs p-2 border rounded-lg"><button onclick="addComment('${d.id}')" class="bg-amber-500 text-red-950 text-xs font-black px-3 rounded-lg">등록</button></div>
+                    ${d.comments.map(c=>`<div class="text-[11px] bg-amber-50 px-2 py-1 rounded">💬 ${c}</div>`).join('')}
+                </article>`;
+            }).join('');
+        }
+        function rateDish(id, s) { const d=dishes.find(x=>x.id===id); if(d){d.ratings.push(s); localStorage.setItem('hk_dishes_v3',JSON.stringify(dishes)); renderReviewGallery();} }
+        function addComment(id) { const inp=document.getElementById(`cmt-${id}`), t=inp.value.trim(); if(!t) return; const d=dishes.find(x=>x.id===id); if(d){d.comments.unshift(t); localStorage.setItem('hk_dishes_v3',JSON.stringify(dishes)); renderReviewGallery();} }
+
+        // ===== TAB 5: 중국 대표 요리 30선 =====
+        function filterDishes30(cat, el) {
+            currentDish30Filter = cat;
+            document.querySelectorAll('.d30-filter').forEach(b=>b.className='d30-filter bg-white text-red-900 border border-red-200 px-3 py-1.5 rounded-full text-xs font-bold');
+            if (el) el.className = 'd30-filter bg-red-700 text-white px-3 py-1.5 rounded-full text-xs font-black';
+            renderDishes30();
+        }
+        function renderDishes30() {
+            const q = (document.getElementById('dish30Search')?.value||'').toLowerCase();
+            const list = dishes30Data.filter(d => (currentDish30Filter==='all'||d.cat===currentDish30Filter) && (!q || d.ko.toLowerCase().includes(q) || d.simp.includes(q) || d.ings.join(' ').includes(q)));
+            document.getElementById('dishes30Grid').innerHTML = list.map(d => {
+                const gUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d.simp+' '+d.ko+' 음식')}`;
+                return `<article onclick="speakChinese('${d.simp}')" class="card-flip bg-white rounded-2xl overflow-hidden border-2 border-amber-200 shadow-sm cursor-pointer">
+                    <div class="grid grid-cols-2 h-36 border-b border-amber-200">
+                        <div class="flex items-center justify-center p-2" style="background:${d.bg}"><span class="text-5xl">${d.emoji}</span></div>
+                        <div class="relative bg-stone-100 flex items-center justify-center overflow-hidden">
+                            <img id="d30img-${d.id}" src="" alt="${d.ko}" class="hidden w-full h-full object-cover">
+                            <span id="d30load-${d.id}" class="text-[10px] font-bold text-stone-400">📷 로딩중...</span>
+                            <a href="${gUrl}" target="_blank" onclick="event.stopPropagation()" class="no-print absolute bottom-1 right-1 text-[9px] font-black bg-black/70 text-white px-1.5 py-0.5 rounded">🔍 실사</a>
+                        </div>
+                    </div>
+                    <div class="p-3 space-y-1.5">
+                        ${renderRubyHanzi(scriptMode==='trad'?d.trad:d.simp, d.pinyin, 'char-row-sm', true)}
+                        <div class="text-sm font-black text-stone-900">${d.id}. ${d.ko} <span class="text-[10px] text-red-700">(${d.region})</span></div>
+                        <p class="text-[11px] text-stone-600">${d.desc}</p>
+                        <div class="flex flex-wrap gap-1">${d.ings.map(i=>`<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full font-bold">#${i}</span>`).join('')}</div>
+                    </div></article>`;
+            }).join('');
+            list.forEach(async d => {
+                const url = await fetchCleanWikiImg(d.wikiQuery);
+                const img = document.getElementById(`d30img-${d.id}`), ld = document.getElementById(`d30load-${d.id}`);
+                if (img && url) { img.src = url; img.classList.remove('hidden'); if (ld) ld.classList.add('hidden'); }
+                else if (ld) ld.textContent = d.emoji;
+            });
+        }
+
+        // ===== 모달 제어 =====
+        function openQrModal() {
+            const base = window.location.href.split('?')[0];
+            document.getElementById('qrUrlInput').value = base + '?mode=student';
+            generateQrCode();
+            document.getElementById('qrModal').classList.remove('hidden');
+        }
+        function closeQrModal() { document.getElementById('qrModal').classList.add('hidden'); }
+        function generateQrCode() {
+            let url = document.getElementById('qrUrlInput').value.trim();
+            if (url && !url.includes('mode=student')) url += (url.includes('?') ? '&' : '?') + 'mode=student';
+            document.getElementById('qrUrlInput').value = url;
+            document.getElementById('qrcodeImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+        }
+        function copyStudentUrl() {
+            const inp = document.getElementById('qrUrlInput'); inp.select(); document.execCommand('copy');
+            showToast('✅ 학생용 링크가 복사되었습니다!');
+        }
+        function openTeacherModal() { document.getElementById('teacherModal').classList.remove('hidden'); }
+        function closeTeacherModal() { document.getElementById('teacherModal').classList.add('hidden'); }
+        function saveSheetUrl() {
+            sheetWebAppUrl = document.getElementById('sheetUrlInput').value.trim();
+            sheetDirectUrl = document.getElementById('sheetDirectUrlInput').value.trim();
+            localStorage.setItem('hk_sheetWebAppUrl', sheetWebAppUrl);
+            localStorage.setItem('hk_sheetDirectUrl', sheetDirectUrl);
+            showToast('✅ 구글 시트 연동 주소가 저장되었습니다!');
+        }
+        function openLinkedSheet() {
+            const u = document.getElementById('sheetDirectUrlInput').value.trim() || 'https://docs.google.com/spreadsheets/d/1G9oqsCmfVTPmYKTGx9yXO-lMhs0pjjTmsEd0_DdVpC8/edit';
+            window.open(u, '_blank');
+        }
+        function copyGasCode() {
+            const txt = document.getElementById('gasCodePre').textContent;
+            const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+            showToast('📋 Apps Script 코드가 복사되었습니다!');
+        }
+        function sendTestDataToSheet() {
+            if (!sheetWebAppUrl) return showToast('웹 앱 URL을 먼저 저장해주세요!');
+            fetch(sheetWebAppUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify({activityType:'테스트',groupOrId:'교사',studentName:'연동확인',titleKo:'테스트요리',titleZh:'测试料理',ingredients:'소고기',method:'볶기',taste:'중간',reason:'연동테스트',health:'좋음'}) }).then(()=>showToast('✅ 테스트 데이터 전송 완료!'));
+        }
+
+        // ===== 타인 무단 복사 방지 =====
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('selectstart', e => { if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
+        document.addEventListener('copy', e => { if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); showToast('개발자: 신윤기 수석 — 무단 복사를 금합니다.'); } });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C','i','j','c'].includes(e.key)) || (e.ctrlKey && ['U','S','u','s'].includes(e.key))) e.preventDefault();
+        });
+    </script>
+</body>
+</html>
