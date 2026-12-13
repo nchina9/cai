@@ -168,6 +168,9 @@
                     <button id="btnQrModal" onclick="openQrModal()" class="teacher-only bg-amber-500 hover:bg-amber-400 text-red-950 text-xs font-black px-2.5 py-1.5 rounded-lg shadow transition">
                         📱 학생용 QR 제작
                     </button>
+                    <button type="button" onclick="openLinkedSheet()" class="teacher-only bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-2.5 py-1.5 rounded-lg shadow transition">
+                        📊 내 구글 시트 가기
+                    </button>
                     <button id="btnTeacherModal" onclick="openTeacherModal()" class="teacher-only bg-stone-900 hover:bg-stone-800 text-amber-200 text-xs font-black px-2.5 py-1.5 rounded-lg border border-amber-400/40 transition">
                         ⚙️ 교사 설정 / 시트 연동
                     </button>
@@ -260,6 +263,7 @@
                     <input type="text" id="dlgStudentIdInput" placeholder="학번 (예: 30333 또는 3333)" class="w-full sm:w-48 bg-white border border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-stone-900">
                     <input type="text" id="dlgStudentNameInput" placeholder="이름 (예: 홍길동)" class="w-full sm:w-36 bg-white border border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-stone-900">
                     <button type="button" onclick="submitDialogueTestToSheet()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black px-3.5 py-1.5 rounded-lg shadow shrink-0">📤 결과 구글 시트 제출</button>
+                    <button type="button" onclick="openLinkedSheet()" class="teacher-only bg-white hover:bg-emerald-100 text-emerald-900 border-2 border-emerald-600 text-xs font-black px-3 py-1.5 rounded-lg shadow-sm shrink-0">📊 내 구글 시트 가기</button>
                     <span class="text-[10px] font-bold text-emerald-800 sm:ml-auto">※ 30333 = 3333 동일 학급 자동 정렬</span>
                 </div>
 
@@ -2726,7 +2730,10 @@
         }
         function openLinkedSheet() {
             const url = (document.getElementById('sheetDirectUrlInput')?.value || sheetDirectUrl).trim();
-            if (!url) return showToast('먼저 내 구글 시트 원본 URL을 입력해 주세요.');
+            if (!url) {
+                showToast('먼저 교사 설정에서 내 구글 시트 원본 URL을 입력해 주세요.');
+                return openTeacherModal();
+            }
             window.open(url, '_blank', 'noopener,noreferrer');
         }
         function sendTestDataToSheet() {
