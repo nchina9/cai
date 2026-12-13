@@ -43,6 +43,9 @@
                 <button onclick="openTeacherModal()" class="teacher-only px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-900 text-xs font-bold shadow transition flex items-center gap-1">
                     ⚙️ 교사 설정 / 시트 연동
                 </button>
+                <button onclick="openStudentQrModal()" class="teacher-only px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shadow transition flex items-center gap-1">
+                    📱 학생용 QR 보기
+                </button>
                 <button onclick="copyStudentLink()" class="teacher-only px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 transition">
                     🔗 학생용 링크 복사
                 </button>
@@ -94,8 +97,9 @@
                     <span class="text-xs font-bold text-stone-700">📝 응시자 정보:</span>
                     <input type="text" id="dlgStudentId" placeholder="학번 (예: 30333 또는 3333)" class="px-3 py-1.5 rounded-lg border border-stone-300 text-sm focus:ring-2 focus:ring-red-700 outline-none w-48">
                     <input type="text" id="dlgStudentName" placeholder="이름 (예: 홍길동)" class="px-3 py-1.5 rounded-lg border border-stone-300 text-sm focus:ring-2 focus:ring-red-700 outline-none w-36">
-                    <button onclick="submitDialogueTestToSheet()" class="px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow transition">📤 결과 구글 시트 제출</button>
+                    <button type="button" id="dlgSubmitBtn" onclick="submitDialogueTestToSheet()" class="touch-manipulation cursor-pointer px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white text-xs sm:text-sm font-bold shadow transition">📤 결과 구글 시트 제출</button>
                     <button onclick="openLinkedSheet()" class="teacher-only px-3 py-1.5 rounded-lg bg-white hover:bg-stone-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition">📊 내 구글 시트 가기</button>
+                    <div id="dlgSubmitStatus" class="hidden w-full text-xs font-bold p-2.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300"></div>
                 </div>
             </div>
 
@@ -487,6 +491,37 @@
         </div>
     </div>
 
+    <!-- 학생용 QR 보기 모달 (교사용) -->
+    <div id="studentQrModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-red-200">
+            <div class="bg-red-800 text-white p-4 flex items-center justify-between">
+                <div>
+                    <div class="text-xs font-bold opacity-90">중화요리 미슐랭 전문점 체험하기</div>
+                    <div class="text-base font-black">📱 학생용 활동 앱 접속 QR</div>
+                </div>
+                <button onclick="document.getElementById('studentQrModal').classList.add('hidden')" class="text-white/80 hover:text-white text-xl font-bold">✕</button>
+            </div>
+            <div class="p-6 text-center space-y-4">
+                <p class="text-xs text-stone-600 leading-relaxed">
+                    학생들이 휴대폰 카메라로 이 QR을 스캔하면<br>
+                    <b>학생용 모드(?mode=student)</b>로 이 활동 앱에 바로 접속합니다.
+                </p>
+                <div class="inline-block p-3 bg-white rounded-2xl border-2 border-red-800/30 shadow-inner">
+                    <img id="studentQrModalImg" src="" alt="학생용 접속 QR 코드" class="w-48 h-48 mx-auto rounded-lg">
+                </div>
+                <div class="space-y-2 text-left">
+                    <label class="text-[11px] font-bold text-stone-700">📌 접속 URL (GitHub Pages 등 실제 배포 주소 입력 가능)</label>
+                    <div class="flex gap-1.5">
+                        <input type="text" id="studentQrUrlInput" class="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-300 text-[11px] outline-none focus:ring-2 focus:ring-red-700" placeholder="https://아이디.github.io/.../index.html?mode=student">
+                        <button onclick="refreshStudentQrFromInput()" class="px-3 py-1.5 rounded-lg bg-red-800 hover:bg-red-700 text-white text-[11px] font-bold whitespace-nowrap">QR 갱신</button>
+                    </div>
+                </div>
+                <div class="text-[11px] text-stone-500 break-all bg-stone-50 p-2 rounded-xl border border-stone-200" id="studentQrUrlText"></div>
+                <button onclick="document.getElementById('studentQrModal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold transition">닫기</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 교사 설정 / 구글 시트 연동 모달 -->
     <div id="teacherModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
@@ -571,6 +606,7 @@ function doPost(e) {
         // ===== 기본 설정 (선생님 시트 및 Apps Script 기본 연결) =====
         const DEFAULT_SHEET_VIEW_URL = 'https://docs.google.com/spreadsheets/d/14aLf_4jKLYgGSjjwEGQlcufV_m_C0hkK6O8G85ymbVY/edit?gid=0#gid=0';
         const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzqL0vRw3cp6gwQO6iK__5uON2f0a-GPpKf3pVm7oj2sZoIYmzsfici1a4nwh4SSZNawg/exec';
+        const DEFAULT_PUBLIC_APP_URL = 'https://nchina9.github.io/cai/?mode=student';
 
         let sheetViewUrl = localStorage.getItem('hk_sheet_view_url') || DEFAULT_SHEET_VIEW_URL;
         let sheetWebAppUrl = localStorage.getItem('hk_sheet_webapp_url') || DEFAULT_WEB_APP_URL;
@@ -967,12 +1003,23 @@ function doPost(e) {
         }
 
         function submitDialogueTestToSheet() {
+            const btn = document.getElementById('dlgSubmitBtn');
+            const statusBox = document.getElementById('dlgSubmitStatus');
             const rawId = (document.getElementById('dlgStudentId')?.value || '').trim();
             const studentName = (document.getElementById('dlgStudentName')?.value || '').trim();
             if (!rawId || !studentName) {
                 showToast('학번과 이름을 모두 입력해 주세요.');
+                if (statusBox) {
+                    statusBox.className = 'w-full text-xs font-bold p-2.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300';
+                    statusBox.textContent = '⚠️ 학번과 이름을 먼저 입력해 주세요!';
+                    statusBox.classList.remove('hidden');
+                }
                 return;
             }
+            const targetUrl = (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/'))
+                ? sheetWebAppUrl
+                : DEFAULT_WEB_APP_URL;
+
             const { classLabel, normId } = normalizeStudentId(rawId);
             const triedCount = Object.keys(dlgScores).length;
             const totalScore = Object.values(dlgScores).reduce((a, b) => a + b, 0);
@@ -986,8 +1033,15 @@ function doPost(e) {
                 })
                 .join(' / ');
 
-            fetch(sheetWebAppUrl, {
-                method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = '⏳ 제출 중...';
+            }
+            showToast('📤 구글 시트로 제출 중입니다...');
+            fetch(targetUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
                     type: 'dialogue_test',
                     classLabel,
@@ -1000,9 +1054,27 @@ function doPost(e) {
                     weakItems: weakItems || '없음'
                 })
             }).then(() => {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '✅ 제출 완료 (다시 제출)';
+                }
+                if (statusBox) {
+                    statusBox.className = 'w-full text-xs font-bold p-2.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300';
+                    statusBox.textContent = `✅ [${classLabel}] ${studentName} (${totalScore}점) 결과가 구글 시트에 정상 제출되었습니다!`;
+                    statusBox.classList.remove('hidden');
+                }
                 showToast(`✅ [${classLabel}] ${studentName} (${totalScore}점) 결과가 구글 시트에 제출되었습니다!`);
-            }).catch(() => {
-                showToast('제출 중 오류가 발생했습니다. 네트워크 상태를 확인해 주세요.');
+            }).catch((err) => {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '📤 결과 구글 시트 제출';
+                }
+                if (statusBox) {
+                    statusBox.className = 'w-full text-xs font-bold p-2.5 rounded-lg bg-rose-100 text-rose-900 border border-rose-300';
+                    statusBox.textContent = '❌ 제출 중 오류가 발생했습니다. 인터넷 연결을 확인하고 다시 눌러주세요.';
+                    statusBox.classList.remove('hidden');
+                }
+                showToast('제출 중 오류가 발생했습니다. 인터넷 연결을 확인해 주세요.');
             });
         }
 
@@ -1391,8 +1463,9 @@ function doPost(e) {
             if (!qrImg) return;
             const { cny } = getTotalPrices();
             const clerk = (document.getElementById('alipayOwnerInput')?.value || '').trim() || '점원';
-            const payUrl = `${window.location.origin}${window.location.pathname}?mode=student&pay=${cny}&from=${encodeURIComponent(clerk)}`;
-            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=1677FF&data=${encodeURIComponent(payUrl)}`;
+            const u = new URL(window.location.href);
+            u.search = `?mode=student&pay=${cny}&from=${encodeURIComponent(clerk)}`;
+            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&color=000000&bgcolor=ffffff&data=${encodeURIComponent(u.toString())}`;
         }
 
         function renderCustomVocabGrids() {
@@ -1750,14 +1823,87 @@ function doPost(e) {
             showToast('📋 Apps Script 코드가 복사되었습니다!');
         }
         function copyStudentLink() {
-            const url = window.location.origin + window.location.pathname + '?mode=student';
+            const savedPublicUrl = localStorage.getItem('hk_public_app_url') || '';
+            let url = savedPublicUrl;
+
+            if (!url) {
+                const rawHref = window.location.href;
+                if (rawHref.startsWith('blob:') || rawHref.includes('scf.usercontent.goog')) {
+                    showToast('⚠️ 미리보기 주소는 복사할 수 없습니다. [학생용 QR 보기]에서 실제 배포 주소를 먼저 저장해 주세요!');
+                    openStudentQrModal();
+                    return;
+                }
+                const u = new URL(rawHref);
+                u.search = '?mode=student';
+                url = u.toString();
+            }
+
             const ta = document.createElement('textarea');
             ta.value = url;
             document.body.appendChild(ta);
             ta.select();
             document.execCommand('copy');
             document.body.removeChild(ta);
-            showToast('🔗 학생용 링크가 복사되었습니다!');
+
+            showToast('🔗 학생용 링크가 복사되었습니다! 새 탭으로 엽니다.');
+            window.open(url, '_blank', 'noopener');
+        }
+
+        function refreshStudentQrFromInput() {
+            const inp = document.getElementById('studentQrUrlInput');
+            let url = (inp?.value || '').trim();
+            const img = document.getElementById('studentQrModalImg');
+            const txt = document.getElementById('studentQrUrlText');
+            if (!url) {
+                if (img) { img.src = ''; img.classList.add('hidden'); }
+                return;
+            }
+            // ?mode=student 중복 방지
+            if (!url.includes('mode=student')) {
+                url += (url.includes('?') ? '&' : '?') + 'mode=student';
+                if (inp) inp.value = url;
+            }
+            const isTemp = url.includes('scf.usercontent.goog') || url.startsWith('http://localhost') || url.startsWith('blob:') || url.startsWith('null');
+            if (!isTemp) {
+                localStorage.setItem('hk_public_app_url', url);
+            }
+            if (img) {
+                if (isTemp) {
+                    img.src = '';
+                    img.classList.add('hidden');
+                } else {
+                    img.classList.remove('hidden');
+                    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=16&color=000000&bgcolor=ffffff&data=${encodeURIComponent(url)}`;
+                }
+            }
+            if (txt) {
+                if (isTemp) {
+                    txt.innerHTML = `<span class="text-red-700 font-bold">⚠️ 현재 미리보기(blob/임시) 주소는 스마트폰에서 열리지 않습니다.<br>실제 GitHub Pages에 올리시면 본인 저장소 주소가 <b>자동으로</b> 채워집니다!</span>`;
+                } else {
+                    txt.textContent = url;
+                }
+            }
+        }
+
+        function openStudentQrModal() {
+            const rawHref = window.location.href;
+            const isTempHost = rawHref.startsWith('blob:') || rawHref.includes('scf.usercontent.goog') || rawHref.startsWith('http://localhost');
+            let url = '';
+
+            if (!isTempHost) {
+                // 타교사 등 실제 배포된 사이트(GitHub Pages 등)에서는 현재 저장소 주소를 100% 자동 사용
+                const u = new URL(rawHref);
+                u.search = '?mode=student';
+                url = u.toString();
+            } else {
+                // 미리보기 화면에서는 저장된 배포 주소 또는 기본 GitHub Pages 주소(nchina9.github.io/cai/)를 자동 사용
+                url = localStorage.getItem('hk_public_app_url') || DEFAULT_PUBLIC_APP_URL;
+            }
+
+            const inp = document.getElementById('studentQrUrlInput');
+            if (inp) inp.value = url;
+            refreshStudentQrFromInput();
+            document.getElementById('studentQrModal').classList.remove('hidden');
         }
 
         // ===== 초기화 =====
@@ -1777,15 +1923,18 @@ function doPost(e) {
             const params = new URLSearchParams(window.location.search);
             const scanPayAmt = Number(params.get('pay'));
             const scanFrom = params.get('from');
-            if (scanPayAmt > 0) {
+            const openAlipay = params.get('open') === 'alipay';
+            if (openAlipay || scanPayAmt > 0) {
+                const amt = scanPayAmt > 0 ? scanPayAmt : getTotalPrices().cny;
+                const merchant = scanFrom || '홍콩 미센 전문점';
                 switchTab(2);
                 selectPayMethod('qr');
                 const ownerEl = document.getElementById('alipayOwnerInput');
-                if (ownerEl && scanFrom) ownerEl.value = scanFrom;
+                if (ownerEl) ownerEl.value = merchant;
                 const qrAmtEl = document.getElementById('qrAmountText');
-                if (qrAmtEl) qrAmtEl.textContent = `¥${scanPayAmt}`;
-                openQrConfirmModal(scanPayAmt, scanFrom || '홍콩 미센 점원');
-                showToast(`📱 QR 스캔 완료! ${scanFrom || '점원'}에게 ¥${scanPayAmt} 결제 확인창이 열렸습니다.`);
+                if (qrAmtEl) qrAmtEl.textContent = `¥${amt}`;
+                openQrConfirmModal(amt, merchant);
+                showToast(`📱 QR 스캔 완료! ${merchant}에게 ¥${amt} 가상 알리페이 결제 화면이 열렸습니다.`);
             }
         };
     </script>
