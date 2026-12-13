@@ -570,13 +570,13 @@ function doPost(e) {
     var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     var d = JSON.parse(raw);
     if (d.type === 'dialogue_test') {
-      var sheetName = '회화테스트_' + (d.classLabel || '기타');
+      var cleanClass = String(d.classLabel || '기타').replace(/\s+/g, '');
+      var sheetName = '회화테스트_' + cleanClass;
       var dSheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
       if (dSheet.getLastRow() === 0) {
         dSheet.appendRow(['제출시각','학급','정렬학번(5자리)','입력학번','이름','도전문항수','총점(100)','통과여부','미흡문항(3점이하)']);
       }
-      dSheet.appendRow([new Date(), d.classLabel, d.normId, d.rawId, d.studentName, d.triedCount, d.totalScore, d.passed ? '통과' : '미흡(재도전)', d.weakItems]);
-      if (dSheet.getLastRow() > 2) {
+      dSheet.appendRow([new Date(), cleanClass, d.normId, d.rawId, d.studentName, d.triedCount, d.totalScore, d.passed ? '통과' : '미흡(재도전)', d.weakItems]);
         dSheet.getRange(2, 1, dSheet.getLastRow() - 1, 9).sort({column: 3, ascending: true});
       }
       // 반별 시트 탭 순서 정렬
@@ -1038,22 +1038,31 @@ function doPost(e) {
                 btn.textContent = '⏳ 제출 중...';
             }
             showToast('📤 구글 시트로 제출 중입니다...');
-            fetch(targetUrl, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({
-                    type: 'dialogue_test',
-                    classLabel,
-                    normId,
-                    rawId,
-                    studentName,
-                    triedCount,
-                    totalScore,
-                    passed,
-                    weakItems: weakItems || '없음'
-                })
-            }).then(() => {
+
+            const payload = JSON.stringify({
+                type: 'dialogue_test',
+                classLabel,
+                normId,
+                rawId,
+                studentName,
+                triedCount,
+                totalScore,
+                passed,
+                weakItems: weakItems || '없음'
+            });
+
+            // 모바일 브라우저(Safari/Chrome) 안정성을 위해 sendBeacon 폴백 + fetch redirect:'follow' 병행
+            let sentByBeacon = false;
+            try {
+                if (navigator.sendBeacon) {
+                    const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
+                    sentByBeacon = navigator.sendBeacon(targetUrl, blob);
+                }
+            } catch (e) {
+                sentByBeacon = false;
+            }
+
+            const onSuccess = () => {
                 if (btn) {
                     btn.disabled = false;
                     btn.textContent = '✅ 제출 완료 (다시 제출)';
@@ -1064,7 +1073,20 @@ function doPost(e) {
                     statusBox.classList.remove('hidden');
                 }
                 showToast(`✅ [${classLabel}] ${studentName} (${totalScore}점) 결과가 구글 시트에 제출되었습니다!`);
-            }).catch((err) => {
+            };
+
+            if (sentByBeacon) {
+                setTimeout(onSuccess, 400);
+                return;
+            }
+
+            fetch(targetUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: payload
+            }).then(onSuccess).catch(() => {
                 if (btn) {
                     btn.disabled = false;
                     btn.textContent = '📤 결과 구글 시트 제출';
