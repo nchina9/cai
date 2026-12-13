@@ -195,15 +195,15 @@
                 </div>
             </div>
         </div>
-
-        <!-- 네비게이션 탭 (1~5) -->
+        <!-- 네비게이션 탭 (1~6) -->
         <nav class="bg-red-950/60 border-t border-red-800/50">
             <div class="max-w-7xl mx-auto px-2 flex overflow-x-auto gap-1 py-1">
-                <button onclick="switchTab(1)" id="tabBtn1" class="tab-active flex-1 min-w-[145px] py-2.5 px-2 text-xs sm:text-sm font-black rounded-t-xl shrink-0">📚 1. 사전 활동</button>
-                <button onclick="switchTab(2)" id="tabBtn2" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[155px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🍜 2. 홍콩 주문서 추측</button>
-                <button onclick="switchTab(3)" id="tabBtn3" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[155px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🍳 3. 나만의 요리 만들기</button>
-                <button onclick="switchTab(4)" id="tabBtn4" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[130px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">⭐ 4. 맛 품평회 <span id="reviewBadge" class="ml-1 bg-amber-400 text-red-950 text-[10px] px-1.5 py-0.5 rounded-full font-black">2</span></button>
-                <button onclick="switchTab(5)" id="tabBtn5" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[155px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🥢 5. 중국 대표 요리 30선</button>
+                <button onclick="switchTab(1)" id="tabBtn1" class="tab-active flex-1 min-w-[140px] py-2.5 px-2 text-xs sm:text-sm font-black rounded-t-xl shrink-0">📚 1. 사전 활동</button>
+                <button onclick="switchTab(2)" id="tabBtn2" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[145px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🍜 2. 홍콩 주문서 추측</button>
+                <button onclick="switchTab(3)" id="tabBtn3" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[145px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🍳 3. 나만의 요리 만들기</button>
+                <button onclick="switchTab(4)" id="tabBtn4" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[125px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">⭐ 4. 맛 품평회 <span id="reviewBadge" class="ml-1 bg-amber-400 text-red-950 text-[10px] px-1.5 py-0.5 rounded-full font-black">2</span></button>
+                <button onclick="switchTab(5)" id="tabBtn5" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[145px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🥢 5. 중국 대표 요리 30선</button>
+                <button onclick="switchTab(6)" id="tabBtn6" class="text-amber-100 hover:bg-red-800/60 flex-1 min-w-[155px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0">🚀 6. 메뉴 개발 기획서</button>
             </div>
         </nav>
     </header>
@@ -424,30 +424,44 @@
                             </div>
                             <div id="rpStaffSpeechResult" class="hidden rounded-lg p-2.5 text-xs font-bold border"></div>
                         </div>
-                        <!-- 인민폐 화폐 선택 영역 (100, 50, 20, 10, 5, 1) -->
-                        <div class="space-y-2">
-                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span class="font-black text-stone-800">화폐 도안을 누를 때마다 지불 화폐가 추가됩니다 (홀수: 앞면 / 짝수: 뒷면):</span>
-                                <div class="flex items-center gap-2">
-                                    <button type="button" onclick="resetPaidCny()" class="text-[11px] font-bold text-red-700 underline">지불 초기화</button>
+
+                        <!-- 신규: 현금/扫码 결제 방식 선택 회화 & 알리페이(支付宝) QR 결제 (당일 500위안 가상 지갑) -->
+                        <div class="bg-sky-50 border-2 border-sky-400 rounded-xl p-3 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-black bg-sky-600 text-white px-2 py-0.5 rounded-full">💬 실전 결제 회화 (중국 현지 최다 사용 표현)</span>
+                                    <div class="font-hanzi text-base font-black text-sky-950 mt-1">
+                                        점원: 用现金还是扫码？ <span class="text-xs font-sans font-bold text-sky-700">(yòng xiàn jīn hái shì sǎo mǎ?)</span>
+                                    </div>
+                                    <div class="text-[11px] font-bold text-stone-600">"현금으로 하실래요, QR코드로 결제하실래요?"</div>
                                 </div>
+                                <button type="button" onclick="speakChinese('用现金还是扫码？')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-black px-3 py-1.5 rounded-lg shrink-0">🔊 듣기</button>
                             </div>
-                            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
-                                <button type="button" onclick="addPaidCny(100)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-red-800 active:scale-95 transition" style="background: linear-gradient(135deg,#dc2626,#b91c1c);">¥100<br><span class="text-[10px] font-bold opacity-90">一百元</span></button>
-                                <button type="button" onclick="addPaidCny(50)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-emerald-800 active:scale-95 transition" style="background: linear-gradient(135deg,#059669,#047857);">¥50<br><span class="text-[10px] font-bold opacity-90">五十元</span></button>
-                                <button type="button" onclick="addPaidCny(20)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-amber-800 active:scale-95 transition" style="background: linear-gradient(135deg,#d97706,#b45309);">¥20<br><span class="text-[10px] font-bold opacity-90">二十元</span></button>
-                                <button type="button" onclick="addPaidCny(10)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-sky-800 active:scale-95 transition" style="background: linear-gradient(135deg,#0284c7,#0369a1);">¥10<br><span class="text-[10px] font-bold opacity-90">十元</span></button>
-                                <button type="button" onclick="addPaidCny(5)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-white shadow border-2 border-purple-900 active:scale-95 transition" style="background: linear-gradient(135deg,#9333ea,#6b21a8);">¥5<br><span class="text-[10px] font-bold opacity-90">五元</span></button>
-                                <button type="button" onclick="addPaidCny(1)" class="py-2 rounded-lg font-black text-xs sm:text-sm text-stone-900 shadow border-2 border-stone-500 active:scale-95 transition" style="background: linear-gradient(135deg,#e5e7eb,#9ca3af);">¥1<br><span class="text-[10px] font-bold opacity-90">一元</span></button>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="button" onclick="selectPayMethod('cash')" id="btnPayCash" class="px-3 py-1.5 rounded-lg bg-white border-2 border-amber-500 text-amber-900 text-xs font-black">💵 손님: 用现金。(현금)</button>
+                                <button type="button" onclick="selectPayMethod('qr')" id="btnPayQr" class="px-3 py-1.5 rounded-lg bg-sky-600 border-2 border-sky-700 text-white text-xs font-black">📱 손님: 扫码吧。(QR결제)</button>
                             </div>
-                            <!-- 지불한 화폐가 앞면/뒷면 실사(견본)로 쌓이는 트레이 -->
-                            <div id="paidBillsTray" class="min-h-[92px] p-2.5 rounded-xl bg-white/90 border-2 border-dashed border-amber-300 flex flex-wrap items-center gap-2.5">
-                                <span class="text-[11px] font-bold text-stone-400">위 화폐 도안을 눌러 지불할 인민폐를 꺼내 보세요.</span>
-                            </div>
-                            <div class="bg-white rounded-xl px-3 py-2 border border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                                <span>낸 금액: <strong id="paidCnyBadge" class="text-blue-700 text-sm">¥0</strong></span>
-                                <span>결제할 금액: <strong id="dueCnyBadge" class="text-red-700 text-sm">¥24</strong></span>
-                                <span id="changeCnyBadge" class="text-emerald-700 font-black">거스름돈: -</span>
+
+                            <!-- 알리페이(支付宝) 스타일 결제창 & 가상 500위안 지갑 -->
+                            <div id="alipayBox" class="bg-white rounded-xl border-2 border-sky-500 p-3.5 flex flex-col sm:flex-row items-center gap-4">
+                                <div class="w-40 shrink-0 rounded-xl overflow-hidden border-2 border-sky-600 shadow text-center">
+                                    <div class="bg-[#1677FF] text-white py-1.5 px-2 text-xs font-black">支付宝 Alipay 결제</div>
+                                    <div class="p-2 bg-white flex flex-col items-center">
+                                        <img id="alipayQrImg" src="" alt="Alipay QR" class="w-28 h-28 bg-white">
+                                        <span class="text-[10px] font-black text-[#1677FF] mt-1">결제액: ¥<span id="alipayDueText">24</span></span>
+                                    </div>
+                                </div>
+                                <div class="flex-1 w-full space-y-2 text-xs">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 bg-sky-50 border border-sky-200 rounded-lg px-3 py-2">
+                                        <span class="font-bold text-sky-900">💳 내 가상 지갑 (<span id="walletDateText">오늘</span>)</span>
+                                        <span class="font-black text-base text-[#1677FF]">잔액: ¥<span id="walletBalanceText">500</span> / ¥500</span>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button type="button" onclick="executeAlipayScanPay()" class="flex-1 bg-[#1677FF] hover:bg-blue-700 text-white font-black py-2 px-3 rounded-lg shadow">📱 QR 스캔하여 결제하기</button>
+                                        <button type="button" onclick="resetDailyWallet()" class="bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold py-2 px-3 rounded-lg">지갑 확인</button>
+                                    </div>
+                                    <div id="alipayReceiptBox" class="hidden bg-emerald-50 border border-emerald-400 rounded-lg p-2.5 text-[11px] font-bold text-emerald-950 space-y-0.5"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -589,6 +603,71 @@
                 </div>
             </div>
             <div id="dishes30Grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ==================== TAB 6: 중국인 타겟 우리 메뉴 개발 기획서 ==================== -->
+        <section id="tab6" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-5 border-2 border-amber-400 shadow-sm space-y-4">
+                <div class="border-b border-amber-200 pb-3">
+                    <span class="bg-red-700 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full">프로젝트 최종 단계</span>
+                    <h2 class="text-xl font-black text-red-900 mt-1">🚀 중국인 타겟 우리 메뉴 개발하기 (기획서)</h2>
+                    <p class="text-xs text-stone-600 mt-0.5">작성 후 제출하면 학번·이름 기준으로 <b>동일한 구글 시트(student_records)</b>에 자동 기록됩니다.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-black text-stone-700 mb-1">학번·이름 (또는 모둠명)</label>
+                        <input type="text" id="p6Author" placeholder="예: 30333 홍길동 / 1모둠" class="w-full p-2.5 rounded-xl border-2 border-amber-300 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-stone-700 mb-1">개발 음식명 (한글)</label>
+                        <input type="text" id="p6NameKo" placeholder="예: 마라 불고기 김치 컵밥" class="w-full p-2.5 rounded-xl border-2 border-amber-300 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-stone-700 mb-1">개발 음식명 (중국어)</label>
+                        <input type="text" id="p6NameZh" placeholder="예: 麻辣烤肉泡菜杯饭" class="w-full p-2.5 rounded-xl border-2 border-amber-300 text-sm font-hanzi font-black text-red-900">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-black text-stone-700 mb-1">재료 구성</label>
+                            <textarea id="p6Ingredients" rows="2" placeholder="주재료, 부재료, 소스를 자세히 적어주세요." class="w-full p-2.5 rounded-xl border-2 border-stone-300 text-xs"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-stone-700 mb-1">조리 레시피 (순서대로)</label>
+                            <textarea id="p6Recipe" rows="3" placeholder="1. ... 2. ... 3. ..." class="w-full p-2.5 rounded-xl border-2 border-stone-300 text-xs"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-stone-700 mb-1">요리의 특징</label>
+                            <textarea id="p6Features" rows="2" placeholder="맛, 식감, 향, 비주얼 등 특징을 적어주세요." class="w-full p-2.5 rounded-xl border-2 border-stone-300 text-xs"></textarea>
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-black text-stone-700 mb-1">구성한 음식 사진 (AI 이미지 또는 직접 만든 실사 사진)</label>
+                            <div class="border-2 border-dashed border-amber-400 rounded-xl p-3 bg-amber-50/60 text-center space-y-2">
+                                <img id="p6PhotoPreview" src="" alt="기획 음식 사진" class="hidden w-full h-40 object-cover rounded-lg border border-amber-300">
+                                <input type="file" id="p6PhotoInput" accept="image/*" class="hidden" onchange="handleP6PhotoUpload(event)">
+                                <button type="button" onclick="document.getElementById('p6PhotoInput').click()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-4 py-2 rounded-lg shadow">📷 음식 사진 업로드 (AI / 실사)</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-stone-700 mb-1">기획 의도</label>
+                            <textarea id="p6Intent" rows="2" placeholder="이 메뉴를 기획하게 된 배경과 목표를 적어주세요." class="w-full p-2.5 rounded-xl border-2 border-stone-300 text-xs"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-stone-700 mb-1">중국인 타겟으로 개발한 이유</label>
+                            <textarea id="p6TargetReason" rows="2" placeholder="중국인의 입맛, 식문화, 선호 재료 등과 연결해 설명해 주세요." class="w-full p-2.5 rounded-xl border-2 border-stone-300 text-xs"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-2 border-t border-amber-200">
+                    <button type="button" onclick="submitProjectPlanToSheet()" class="bg-red-700 hover:bg-red-800 text-amber-100 font-black text-sm px-6 py-3 rounded-xl shadow-lg">📤 메뉴 개발 기획서 구글 시트 제출</button>
+                </div>
+            </div>
         </section>
     </main>
 
@@ -1054,13 +1133,13 @@
             { code:'E2', trad:'多芽', simp:'多芽', pinyin:'duō yá', ko:'숙주 많이', price:0 },
             { code:'E3', trad:'走芽', simp:'走芽', pinyin:'zǒu yá', ko:'숙주 빼기', price:0 },
             { code:'E4', trad:'多韭菜', simp:'多韭菜', pinyin:'duō jiǔ cài', ko:'부추 많이', price:0 },
-            { code:'E5', trad:'多芫茜', simp:'多香菜', pinyin:'duō xiāng cài', ko:'고수 많이', price:0 },
+            { code:'E5', trad:'多香菜', simp:'多香菜', pinyin:'duō xiāng cài', ko:'고수 많이', price:0 },
             { code:'E6', trad:'多蔥', simp:'多葱', pinyin:'duō cōng', ko:'파 많이', price:0 },
             { code:'E7', trad:'煮久', simp:'煮久', pinyin:'zhǔ jiǔ', ko:'오래 끓이기', price:0 },
             { code:'E8', trad:'少米線', simp:'少米线', pinyin:'shǎo mǐ xiàn', ko:'면 적게', price:0 },
             { code:'E9', trad:'走米線', simp:'走米线', pinyin:'zǒu mǐ xiàn', ko:'면 빼기', price:0 },
             { code:'E10', trad:'走韭菜', simp:'走韭菜', pinyin:'zǒu jiǔ cài', ko:'부추 빼기', price:0 },
-            { code:'E11', trad:'走芫茜', simp:'走香菜', pinyin:'zǒu xiāng cài', ko:'고수 빼기', price:0 },
+            { code:'E11', trad:'走香菜', simp:'走香菜', pinyin:'zǒu xiāng cài', ko:'고수 빼기', price:0 },
             { code:'E12', trad:'走蔥', simp:'走葱', pinyin:'zǒu cōng', ko:'파 빼기', price:0 },
             { code:'E13', trad:'走肉', simp:'走肉', pinyin:'zǒu ròu', ko:'고기 빼기', price:0 },
             { code:'E14', trad:'素食', simp:'素食', pinyin:'sù shí', ko:'채식(고기 빼기)', price:0 },
@@ -1133,14 +1212,16 @@
         };
 
         function switchTab(num) {
-            for (let i = 1; i <= 5; i++) {
+            for (let i = 1; i <= 6; i++) {
                 const sec = document.getElementById(`tab${i}`);
+                if (!sec) continue;
                 sec.classList.toggle('hidden', i !== num);
                 sec.classList.toggle('print-hidden-tab', i !== num);
                 const btn = document.getElementById(`tabBtn${i}`);
+                if (!btn) continue;
                 btn.className = (i === num)
-                    ? 'tab-active flex-1 min-w-[145px] py-2.5 px-2 text-xs sm:text-sm font-black rounded-t-xl shrink-0'
-                    : 'text-amber-100 hover:bg-red-800/60 flex-1 min-w-[145px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0';
+                    ? 'tab-active flex-1 min-w-[140px] py-2.5 px-2 text-xs sm:text-sm font-black rounded-t-xl shrink-0'
+                    : 'text-amber-100 hover:bg-red-800/60 flex-1 min-w-[140px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl shrink-0';
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -1898,6 +1979,144 @@
             if (subEl) subEl.textContent = `계산서 총액: ¥${currentTotalCnyInt} (≈ HK$${currentTotalHkdVal} / ${currentTotalKrwStr}원)`;
             if (dueEl) dueEl.textContent = `¥${currentTotalCnyInt}`;
             updatePaidCnyStatus();
+            updateAlipayPanel();
+        }
+
+        // ===== 알리페이(支付宝) QR 결제 & 당일 500위안 가상 지갑 =====
+        function getTodayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+        function getDailyWalletBalance() {
+            const today = getTodayKey();
+            const saved = JSON.parse(localStorage.getItem('hk_dailyWallet') || 'null');
+            if (!saved || saved.date !== today) {
+                const init = { date: today, balance: 500 };
+                localStorage.setItem('hk_dailyWallet', JSON.stringify(init));
+                return 500;
+            }
+            return Number(saved.balance);
+        }
+        function setDailyWalletBalance(bal) {
+            localStorage.setItem('hk_dailyWallet', JSON.stringify({ date: getTodayKey(), balance: bal }));
+        }
+        function updateAlipayPanel() {
+            const bal = getDailyWalletBalance();
+            const dateEl = document.getElementById('walletDateText');
+            const balEl = document.getElementById('walletBalanceText');
+            const dueEl = document.getElementById('alipayDueText');
+            const qrImg = document.getElementById('alipayQrImg');
+            if (dateEl) dateEl.textContent = getTodayKey();
+            if (balEl) balEl.textContent = bal;
+            if (dueEl) dueEl.textContent = currentTotalCnyInt;
+            if (qrImg) {
+                const payload = `ALIPAY|CNY:${currentTotalCnyInt}|DATE:${getTodayKey()}|MIXIAN`;
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(payload)}`;
+            }
+        }
+        function selectPayMethod(method) {
+            const box = document.getElementById('alipayBox');
+            if (method === 'cash') {
+                speakChinese('用现金。');
+                if (box) box.classList.add('hidden');
+                showToast('💵 현금(用现金)을 선택했습니다. 위 인민폐 지폐를 눌러 지불하세요.');
+            } else {
+                speakChinese('扫码吧。');
+                if (box) box.classList.remove('hidden');
+                updateAlipayPanel();
+                showToast('📱 QR결제(扫码吧)를 선택했습니다.');
+            }
+        }
+        function executeAlipayScanPay() {
+            const bal = getDailyWalletBalance();
+            const amount = currentTotalCnyInt;
+            if (amount > bal) {
+                return showToast(`⚠️ 당일 잔액이 부족합니다! (남은 잔액: ¥${bal})`);
+            }
+            const nextBal = bal - amount;
+            setDailyWalletBalance(nextBal);
+            updateAlipayPanel();
+            const nowStr = new Date().toLocaleString('ko-KR');
+            const receipt = document.getElementById('alipayReceiptBox');
+            if (receipt) {
+                receipt.classList.remove('hidden');
+                receipt.innerHTML = `
+                    <div>✅ 알리페이(扫码) 결제 완료!</div>
+                    <div>• 결제 금액: <b>¥${amount}</b> (결제 후 남은 잔액: <b>¥${nextBal}</b>)</div>
+                    <div>• 결제 일시: ${nowStr}</div>
+                `;
+            }
+            const owner = activityMode === 'group' ? currentGroup : (currentStudent || '학생');
+            if (sheetWebAppUrl) {
+                fetch(sheetWebAppUrl, {
+                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        activityType: '알리페이(扫码) 결제',
+                        groupOrId: owner,
+                        studentName: owner,
+                        titleKo: `결제금액 ¥${amount}`,
+                        titleZh: '扫码支付',
+                        ingredients: `잔액 ¥${nextBal}`,
+                        method: '扫码',
+                        taste: nowStr,
+                        reason: '주문서 실전 결제 연습',
+                        health: ''
+                    })
+                }).catch(() => {});
+            }
+            showToast(`✅ ¥${amount} QR 결제 완료! (남은 잔액: ¥${nextBal})`);
+        }
+        function resetDailyWallet() {
+            updateAlipayPanel();
+            showToast(`오늘(${getTodayKey()}) 남은 가상 잔액은 ¥${getDailyWalletBalance()}입니다.`);
+        }
+
+        // ===== TAB 6: 중국인 타겟 우리 메뉴 개발 기획서 =====
+        let p6PhotoDataUrl = '';
+        function handleP6PhotoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                p6PhotoDataUrl = e.target.result || '';
+                const img = document.getElementById('p6PhotoPreview');
+                if (img && p6PhotoDataUrl) {
+                    img.src = p6PhotoDataUrl;
+                    img.classList.remove('hidden');
+                }
+                showToast('📷 기획 음식 사진이 업로드되었습니다!');
+            };
+            reader.readAsDataURL(file);
+        }
+        function submitProjectPlanToSheet() {
+            const author = (document.getElementById('p6Author')?.value || '').trim() || (activityMode === 'group' ? currentGroup : (currentStudent || '학생'));
+            const nameKo = (document.getElementById('p6NameKo')?.value || '').trim();
+            const nameZh = (document.getElementById('p6NameZh')?.value || '').trim();
+            const ingredients = (document.getElementById('p6Ingredients')?.value || '').trim();
+            const recipe = (document.getElementById('p6Recipe')?.value || '').trim();
+            const features = (document.getElementById('p6Features')?.value || '').trim();
+            const intent = (document.getElementById('p6Intent')?.value || '').trim();
+            const targetReason = (document.getElementById('p6TargetReason')?.value || '').trim();
+            if (!nameKo) return showToast('개발 음식명(한글)을 입력해 주세요.');
+            if (!sheetWebAppUrl) {
+                showToast('교사 설정에서 구글 시트 웹 앱 URL을 먼저 저장하세요.');
+                return openTeacherModal();
+            }
+            fetch(sheetWebAppUrl, {
+                method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    activityType: '메뉴개발기획서(중국인타겟)',
+                    groupOrId: author,
+                    studentName: author,
+                    titleKo: nameKo,
+                    titleZh: nameZh,
+                    ingredients,
+                    method: recipe,
+                    taste: features,
+                    reason: intent,
+                    health: targetReason
+                })
+            }).then(() => showToast(`✅ '${nameKo}' 메뉴 개발 기획서가 구글 시트에 제출되었습니다!`));
         }
 
         function setRolePlayMode(mode) {
