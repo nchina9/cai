@@ -717,6 +717,14 @@
                     <div>• <b>내 시트 공유 설정:</b> 학생들에게 시트를 <b>'편집'으로 공유할 필요 없이 비공개(나만 보기)</b>로 두고, 시트 안의 <b>Apps Script 웹 앱</b>만 배포해 앱에 연결하세요. 그래야 학생들이 다른 친구 기록을 지우거나 수정하지 못하고 내 시트에만 안전하게 쌓입니다.</div>
                     <div>• <b>원작자 데이터 보호:</b> 복사본을 배포하기 전에는 반드시 원작자 본인의 시트에서 <code>student_records</code>의 <b>2행 이하(학생 기록)를 비워 둔 깨끗한 템플릿 시트</b> 링크를 사용하세요.</div>
                 </div>
+                <div class="bg-emerald-900/70 border border-emerald-400/50 rounded-lg p-3 leading-relaxed space-y-1 text-[11px]">
+                    <div class="font-black text-amber-300">📌 [필수] 복사한 시트에 내 앱 연결하기 (Apps Script 5단계)</div>
+                    <div>1. 복사한 내 구글 시트 상단 메뉴에서 <b>[확장 프로그램] → [Apps Script]</b>를 클릭합니다.</div>
+                    <div>2. 기존 코드를 모두 지우고, 앱 상단 <b>[⚙️ 교사 설정 / 시트 연동] → [📋 코드 복사]</b>로 복사한 코드를 붙여넣고 저장(Ctrl+S)합니다.</div>
+                    <div>3. 오른쪽 위 <b>[배포] → [새 배포]</b> 클릭 → 유형을 <b>[웹 앱]</b>으로 선택합니다.</div>
+                    <div>4. 실행 권한은 <b>'나'</b>, 액세스 권한은 <b>'모든 사용자'</b>로 설정한 뒤 <b>[배포]</b>를 누릅니다.</div>
+                    <div>5. 발급된 <b><code>https://script.google.com/macros/s/.../exec</code></b> 주소를 복사해 앱의 <b>[⚙️ 교사 설정 / 시트 연동]</b> 아래 빈칸에 붙여넣고 <b>[저장]</b>하면 학생 기록이 내 시트에 자동 저장됩니다!</div>
+                </div>
             </div>
         </div>
 
@@ -783,6 +791,13 @@
                 <input type="text" id="sheetDirectUrlInput" placeholder="내 구글 시트 원본 URL (바로가기용)" class="w-full text-xs p-2 border border-emerald-400 rounded-lg bg-white">
             </div>
             <div class="bg-amber-50 p-3.5 rounded-xl border border-amber-300 space-y-2">
+                <div class="text-[11px] text-amber-950 bg-white border border-amber-300 rounded-lg p-2.5 leading-relaxed space-y-0.5">
+                    <div class="font-black text-red-900">📌 일반 교사용 연동 안내 (Apps Script <code>.../exec</code> 주소 발급 방법)</div>
+                    <div>1. 위 버튼으로 <b>내 구글 시트</b>를 생성(복사)한 뒤 상단 메뉴 <b>[확장 프로그램] → [Apps Script]</b> 클릭</div>
+                    <div>2. 기존 코드를 지우고 아래 <b>[📋 코드 복사]</b> 내용을 붙여넣기 후 저장(Ctrl+S)</div>
+                    <div>3. 우측 상단 <b>[배포] → [새 배포] → 유형: [웹 앱]</b> (실행: <b>나</b> / 액세스: <b>모든 사용자</b>)</div>
+                    <div>4. 발급된 <b><code>.../exec</code></b> 주소를 아래 빈칸에 붙여넣고 <b>[저장]</b> 후 테스트 전송!</div>
+                </div>
                 <div class="flex gap-2">
                     <input type="text" id="sheetUrlInput" placeholder="Google Apps Script 웹 앱 URL (.../exec)" class="flex-1 text-xs p-2 border-2 border-amber-400 rounded-lg bg-white">
                     <button onclick="saveSheetUrl()" class="bg-emerald-700 text-white text-xs font-black px-4 py-2 rounded-lg">저장</button>
@@ -2722,11 +2737,36 @@
         function openTeacherModal() { document.getElementById('teacherModal')?.classList.remove('hidden'); }
         function closeTeacherModal() { document.getElementById('teacherModal')?.classList.add('hidden'); }
         function saveSheetUrl() {
-            sheetWebAppUrl = (document.getElementById('sheetUrlInput')?.value || '').trim();
+            let rawWeb = (document.getElementById('sheetUrlInput')?.value || '').trim();
+            // 주소가 두 번 겹쳐 붙여넣어진 경우 첫 번째 .../exec 주소만 추출
+            const matchExec = rawWeb.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/);
+            if (matchExec) {
+                rawWeb = matchExec[0];
+                const el = document.getElementById('sheetUrlInput');
+                if (el) el.value = rawWeb;
+            }
+            sheetWebAppUrl = rawWeb;
             sheetDirectUrl = (document.getElementById('sheetDirectUrlInput')?.value || '').trim();
             localStorage.setItem('hk_sheetWebAppUrl', sheetWebAppUrl);
             localStorage.setItem('hk_sheetDirectUrl', sheetDirectUrl);
             showToast('✅ 구글 시트 연동 정보가 저장되었습니다.');
+        }
+        function openLinkedSheet() {
+            const url = (document.getElementById('sheetDirectUrlInput')?.value || sheetDirectUrl).trim();
+            if (!url) {
+                showToast('먼저 교사 설정에서 내 구글 시트 원본 URL을 입력해 주세요.');
+                return openTeacherModal();
+            }
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+        function sendTestDataToSheet() {
+            saveSheetUrl();
+            if (!sheetWebAppUrl) return showToast('웹 앱 URL(.../exec)을 먼저 입력하고 저장하세요.');
+            fetch(sheetWebAppUrl, {
+                method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ activityType:'테스트', groupOrId:'TEST', studentName:'개발자', titleKo:'연동 테스트 요리', titleZh:'测试菜', ingredients:'두부', method:'炒', taste:'중간', reason:'연동 확인', health:'좋음' })
+            }).then(() => showToast('🧪 테스트 데이터 전송 완료! 2~3초 뒤 시트 하단 student_records 탭을 확인하세요.'))
+              .catch(() => showToast('⚠️ 전송 실패: Apps Script 배포 설정(액세스 권한: 모든 사용자)을 확인하세요.'));
         }
         function openLinkedSheet() {
             const url = (document.getElementById('sheetDirectUrlInput')?.value || sheetDirectUrl).trim();
