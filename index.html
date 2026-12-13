@@ -923,8 +923,8 @@
         let activityMode = localStorage.getItem('hk_activityMode') || 'group';
         let currentGroup = localStorage.getItem('hk_groupName') || '1모둠';
         let currentStudent = localStorage.getItem('hk_studentName') || '';
-        let sheetWebAppUrl = localStorage.getItem('hk_sheetWebAppUrl') || '';
-        let sheetDirectUrl = localStorage.getItem('hk_sheetDirectUrl') || '';
+        let sheetWebAppUrl = localStorage.getItem('hk_sheetWebAppUrl') || 'https://script.google.com/macros/s/AKfycbyQAJZaBGwg4RAC-CV7yGo3fOVKLSIhrHc2csfAPFcNLbK5sJGTaoU_8bZqrLpGZPFoPw/exec';
+        let sheetDirectUrl = localStorage.getItem('hk_sheetDirectUrl') || 'https://docs.google.com/spreadsheets/d/14aLf_4jKLYgGSjjwEGQlcufV_m_C0hkK6O8G85ymbVY/edit?gid=0#gid=0';
         let showOrderAnswers = false;
         let selectedCustomIngs = ['beef', 'mushroom'];
         let customAmount = '적당히';
@@ -2767,21 +2767,6 @@
                 body: JSON.stringify({ activityType:'테스트', groupOrId:'TEST', studentName:'개발자', titleKo:'연동 테스트 요리', titleZh:'测试菜', ingredients:'두부', method:'炒', taste:'중간', reason:'연동 확인', health:'좋음' })
             }).then(() => showToast('🧪 테스트 데이터 전송 완료! 2~3초 뒤 시트 하단 student_records 탭을 확인하세요.'))
               .catch(() => showToast('⚠️ 전송 실패: Apps Script 배포 설정(액세스 권한: 모든 사용자)을 확인하세요.'));
-        }
-        function openLinkedSheet() {
-            const url = (document.getElementById('sheetDirectUrlInput')?.value || sheetDirectUrl).trim();
-            if (!url) {
-                showToast('먼저 교사 설정에서 내 구글 시트 원본 URL을 입력해 주세요.');
-                return openTeacherModal();
-            }
-            window.open(url, '_blank', 'noopener,noreferrer');
-        }
-        function sendTestDataToSheet() {
-            if (!sheetWebAppUrl) return showToast('웹 앱 URL(.../exec)을 먼저 입력하고 저장하세요.');
-            fetch(sheetWebAppUrl, {
-                method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ activityType:'테스트', groupOrId:'TEST', studentName:'개발자', titleKo:'연동 테스트 요리', titleZh:'测试菜', ingredients:'두부', method:'炒', taste:'중간', reason:'연동 확인', health:'좋음' })
-            }).then(() => showToast('🧪 테스트 데이터 전송 완료! 시트를 확인하세요.'));
         }
         function copyGasCode() {
             const code = document.getElementById('gasCodePre')?.textContent || '';
