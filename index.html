@@ -282,26 +282,41 @@
                                 <input type="text" id="dishTitleZh" oninput="updateCustomDishPreview()" placeholder="예: 麻辣芝士牛肉面" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm font-tc outline-none focus:ring-2 focus:ring-red-700">
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="text-xs font-bold text-stone-700">조리법</label>
-                                <select id="customMethod" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm">
-                                    <option value="炒">炒 (볶기)</option>
-                                    <option value="煮">煮 (끓이기)</option>
-                                    <option value="蒸">蒸 (찌기)</option>
-                                    <option value="炸">炸 (튀기기)</option>
-                                    <option value="烤">烤 (굽기)</option>
-                                </select>
+
+                        <!-- 선택한 재료/조리법/칼질법 요약 박스 -->
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-stone-700 space-y-1">
+                            <div class="font-bold text-amber-900">📋 현재 선택한 재료·조리법·칼질법</div>
+                            <div id="customSelectionSummary">아래 카드에서 육류, 어류, 채소, 소스, 조리법, 칼질법을 선택해 보세요!</div>
+                        </div>
+
+                        <!-- 육류 / 어류 / 채소 / 소스류 / 조리법 / 칼질법 선택 패널 -->
+                        <div class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-red-800 mb-2">🥩 육류 (肉类) · 클릭=선택+발음듣기 / 🎤=말하기 연습</div>
+                                <div id="catMeatGrid" class="flex flex-wrap gap-2"></div>
                             </div>
-                            <div>
-                                <label class="text-xs font-bold text-stone-700">손질법</label>
-                                <select id="customPrep" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm">
-                                    <option value="切片">切片 (납작 썰기)</option>
-                                    <option value="切丝">切丝 (채 썰기)</option>
-                                    <option value="切丁">切丁 (깍둑 썰기)</option>
-                                </select>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-sky-800 mb-2">🐟 어류·해산물 (海鲜/鱼类)</div>
+                                <div id="catSeafoodGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-emerald-800 mb-2">🥬 채소 (蔬菜)</div>
+                                <div id="catVegGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-amber-800 mb-2">🧂 소스·양념류 (调料/酱料)</div>
+                                <div id="catSauceGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-rose-800 mb-2">🔥 조리 방법 (烹饪方法)</div>
+                                <div id="catMethodGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-indigo-800 mb-2">🔪 칼질 방법 (刀法 · 깍둑 썰기 등)</div>
+                                <div id="catCutGrid" class="flex flex-wrap gap-2"></div>
                             </div>
                         </div>
+
                         <div>
                             <label class="text-xs font-bold text-stone-700">제작 이유 & 맛의 특징</label>
                             <textarea id="dishReason" rows="2" placeholder="이 요리를 만든 이유와 특징을 적어주세요." class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-red-700"></textarea>
@@ -438,7 +453,10 @@
                     <input type="text" id="sheetWebAppUrlInput" placeholder="Google Apps Script 웹 앱 URL (.../exec)" class="flex-1 px-3 py-2 rounded-lg border border-amber-300 text-xs">
                     <button onclick="saveSheetUrl()" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">저장</button>
                 </div>
-                <button onclick="sendTestDataToSheet()" class="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-900 text-xs font-bold">🧪 연동 테스트 데이터 전송</button>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="sendTestDataToSheet()" class="flex-1 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-900 text-xs font-bold">🧪 연동 테스트 데이터 전송</button>
+                    <button onclick="checkWebAppDeploy()" class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">🔍 배포 상태 확인</button>
+                </div>
             </div>
 
             <div>
@@ -490,6 +508,12 @@ function doPost(e) {
 
         let sheetViewUrl = localStorage.getItem('hk_sheet_view_url') || DEFAULT_SHEET_VIEW_URL;
         let sheetWebAppUrl = localStorage.getItem('hk_sheet_webapp_url') || DEFAULT_WEB_APP_URL;
+
+        // 옛날 배포 주소가 브라우저에 남아 있으면 자동으로 새 주소로 교체
+        if (sheetWebAppUrl.includes('AKfycbyQAJZaBGwg4RAC-CV7yGo3fOVKLSIhrHc2csfAPFcNLbK5sJGTaoU_8bZqrLpGZPFoPw')) {
+            sheetWebAppUrl = DEFAULT_WEB_APP_URL;
+            localStorage.setItem('hk_sheet_webapp_url', sheetWebAppUrl);
+        }
 
         const isStudentMode = new URLSearchParams(window.location.search).get('mode') === 'student';
         if (isStudentMode) {
@@ -583,129 +607,165 @@ function doPost(e) {
         let planPhotoDataUrl = '';
         let dishes = JSON.parse(localStorage.getItem('hk_dishes_v3') || '[]');
 
-        // 중국 대표 요리 30선 (요약 및 발음/구글 검색)
-        const dishes30 = [
-            { zh: '宫保鸡丁', py: 'Gōng bǎo jī dīng', ko: '궁바오지딩', emoji: '🌶️', desc: '닭고기·땅콩·고추를 달콤매콤하게 볶은 사천 대표 요리' },
-            { zh: '麻婆豆腐', py: 'Má pó dòu fu', ko: '마파두부', emoji: '🥘', desc: '두반장과 화자오로 얼얼하고 감칠맛 나는 두부 요리' },
-            { zh: '北京烤鸭', py: 'Běi jīng kǎo yā', ko: '베이징덕', emoji: '🦆', desc: '바삭한 껍질이 일품인 베이징 대표 오리 구이' },
-            { zh: '小笼包', py: 'Xiǎo lóng bāo', ko: '샤오롱바오', emoji: '🥟', desc: '한입 베어 물면 따뜻한 육즙이 가득 나오는 딤섬' },
-            { zh: '糖醋排骨', py: 'Táng cù pái gǔ', ko: '탕추파이구', emoji: '🍖', desc: '새콤달콤한 소스로 졸인 돼지갈비 요리' },
-            { zh: '鱼香肉丝', py: 'Yú xiāng ròu sī', ko: '위샹러우쓰', emoji: '🥢', desc: '채 썬 돼지고기와 채소를 매콤달콤하게 볶은 요리' },
-            { zh: '回锅肉', py: 'Huí guō ròu', ko: '회과육', emoji: '🥓', desc: '삶은 삼겹살을 얇게 썰어 볶아낸 사천 가정식' },
-            { zh: '西红柿炒鸡蛋', py: 'Xī hóng shì chǎo jī dàn', ko: '토마토달걀볶음', emoji: '🍅', desc: '남녀노소 사랑하는 중국 국민 가정식' },
-            { zh: '酸菜鱼', py: 'Suān cài yú', ko: '쏸차이위', emoji: '🐟', desc: '절인 배추와 생선 살이 어우러진 시원칼칼한 탕' },
-            { zh: '水煮牛肉', py: 'Shuǐ zhǔ niú ròu', ko: '수이주뉴러우', emoji: '🥩', desc: '매운 고추기름과 화자오 향이 진한 소고기 요리' },
-            { zh: '东坡肉', py: 'Dōng pō ròu', ko: '동파육', emoji: '🍖', desc: '간장과 소흥주로 오래 쪄 입에서 녹는 삼겹살' },
-            { zh: '扬州炒饭', py: 'Yáng zhōu chǎo fàn', ko: '양저우 볶음밥', emoji: '🍚', desc: '새우·달걀·완두콩이 어우러진 황금빛 볶음밥' },
-            { zh: '担担面', py: 'Dàn dàn miàn', ko: '탄탄면', emoji: '🍜', desc: '고소한 참깨 소스와 매콤한 고추기름의 비빔면' },
-            { zh: '兰州拉面', py: 'Lán zhōu lā miàn', ko: '란저우 라면', emoji: '🍜', desc: '맑은 소고기 육수에 수타면을 말아낸 국수' },
-            { zh: '重庆火锅', py: 'Chóng qìng huǒ guō', ko: '충칭 훠궈', emoji: '🍲', desc: '얼얼한 홍탕에 고기와 채소를 데쳐 먹는 요리' }
-        ];
+        // ===== TAB 3: 육류·어류·채소·소스·조리법·칼질법 데이터 =====
+        const vocabCategories = {
+            meat: [
+                { zh: '牛肉', py: 'niú ròu', ko: '소고기' },
+                { zh: '猪肉', py: 'zhū ròu', ko: '돼지고기' },
+                { zh: '鸡肉', py: 'jī ròu', ko: '닭고기' },
+                { zh: '鸭肉', py: 'yā ròu', ko: '오리고기' },
+                { zh: '羊肉', py: 'yáng ròu', ko: '양고기' }
+            ],
+            seafood: [
+                { zh: '鱼', py: 'yú', ko: '생선' },
+                { zh: '虾', py: 'xiā', ko: '새우' },
+                { zh: '鱿鱼', py: 'yóu yú', ko: '오징어' },
+                { zh: '蟹', py: 'xiè', ko: '게' },
+                { zh: '贝壳', py: 'bèi ké', ko: '조개' }
+            ],
+            veg: [
+                { zh: '白菜', py: 'bái cài', ko: '배추' },
+                { zh: '青菜', py: 'qīng cài', ko: '청경채' },
+                { zh: '西红柿', py: 'xī hóng shì', ko: '토마토' },
+                { zh: '土豆', py: 'tǔ dòu', ko: '감자' },
+                { zh: '洋葱', py: 'yáng cōng', ko: '양파' },
+                { zh: '香菜', py: 'xiāng cài', ko: '고수' },
+                { zh: '葱', py: 'cōng', ko: '파' },
+                { zh: '豆腐', py: 'dòu fu', ko: '두부' },
+                { zh: '蘑菇', py: 'mó gu', ko: '버섯' }
+            ],
+            sauce: [
+                { zh: '酱油', py: 'jiàng yóu', ko: '간장' },
+                { zh: '醋', py: 'cù', ko: '식초' },
+                { zh: '糖', py: 'táng', ko: '설탕' },
+                { zh: '盐', py: 'yán', ko: '소금' },
+                { zh: '麻辣酱', py: 'má là jiàng', ko: '마라소스' },
+                { zh: '豆瓣酱', py: 'dòu bàn jiàng', ko: '두반장' },
+                { zh: '蚝油', py: 'háo yóu', ko: '굴소스' },
+                { zh: '蒜', py: 'suàn', ko: '마늘' }
+            ],
+            method: [
+                { zh: '炒', py: 'chǎo', ko: '볶기' },
+                { zh: '煮', py: 'zhǔ', ko: '끓이기' },
+                { zh: '蒸', py: 'zhēng', ko: '찌기' },
+                { zh: '炸', py: 'zhá', ko: '튀기기' },
+                { zh: '烤', py: 'kǎo', ko: '굽기' },
+                { zh: '炖', py: 'dùn', ko: '조림/푹 끓이기' },
+                { zh: '拌', py: 'bàn', ko: '무치기/비비기' }
+            ],
+            cut: [
+                { zh: '切丁', py: 'qiē dīng', ko: '깍둑 썰기' },
+                { zh: '切丝', py: 'qiē sī', ko: '채 썰기' },
+                { zh: '切片', py: 'qiē piàn', ko: '납작 썰기' },
+                { zh: '切块', py: 'qiē kuài', ko: '덩어리 썰기' },
+                { zh: '切段', py: 'qiē duàn', ko: '토막 썰기' },
+                { zh: '切末', py: 'qiē mò', ko: '다지기' }
+            ]
+        };
 
-        // ===== 유틸리티 =====
+        let selectedCustom = {
+            meat: [],
+            seafood: [],
+            veg: [],
+            sauce: [],
+            method: ['炒'],
+            cut: ['切片']
+        };
+
+        // ===== 공통 유틸리티 =====
         function showToast(msg) {
             const box = document.getElementById('toastBox');
+            if (!box) return;
             box.textContent = msg;
             box.classList.remove('hidden');
             clearTimeout(window.__toastTimer);
-            window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+            window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
         }
 
         function switchTab(n) {
             for (let i = 1; i <= 6; i++) {
-                document.getElementById('tab' + i)?.classList.toggle('hidden', i !== n);
-                document.getElementById('tabBtn' + i)?.classList.toggle('active', i === n);
+                const panel = document.getElementById('tab' + i);
+                const btn = document.getElementById('tabBtn' + i);
+                if (panel) panel.classList.toggle('hidden', i !== n);
+                if (btn) btn.classList.toggle('active', i === n);
             }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function speakZh(text, onEnd) {
+        function speakZh(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('이 브라우저는 음성 합성을 지원하지 않습니다.');
+                return;
+            }
             window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(text);
-            u.lang = 'zh-CN';
-            u.rate = 0.72;
-            u.onend = () => { if (onEnd) onEnd(); };
-            u.onerror = () => { if (onEnd) onEnd(); };
-            window.speechSynthesis.speak(u);
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'zh-CN';
+            utter.rate = 0.78;
+            window.speechSynthesis.speak(utter);
         }
 
         function normalizeStudentId(raw) {
-            const digits = String(raw || '').replace(/\D/g, '');
+            const digits = (raw || '').replace(/\D/g, '');
+            if (digits.length === 5) {
+                return { classLabel: `${digits[0]}학년 ${parseInt(digits.slice(1, 3), 10)}반`, normId: digits };
+            }
             if (digits.length === 4) {
-                const g = digits[0], c = '0' + digits[1], num = digits.slice(2);
-                return { classLabel: `${g}-${c}반`, normId: `${g}${c}${num}` };
+                const norm = digits[0] + '0' + digits.slice(1);
+                return { classLabel: `${digits[0]}학년 ${parseInt(digits.slice(1, 2), 10)}반`, normId: norm };
             }
-            if (digits.length >= 5) {
-                const g = digits[0], c = digits.slice(1, 3), num = digits.slice(3, 5);
-                return { classLabel: `${g}-${c}반`, normId: `${g}${c}${num}` };
-            }
-            return { classLabel: '기타', normId: digits || '00000' };
+            return { classLabel: '기타', normId: digits || raw };
         }
 
-        // ===== TAB 1: 회화 테스트 =====
+        // ===== TAB 1: 기초 회화문 20개 렌더링 & 음성 테스트 =====
         function renderDialogues() {
             const grid = document.getElementById('dialogueGrid');
             if (!grid) return;
-            grid.innerHTML = '';
-            dialogues.forEach((d, i) => {
-                const score = dlgScores[i] ?? null;
-                if (showWeakOnly && score !== null && score >= 4) return;
-                const isPlaying = playingDlgIdx === i;
-                const isRec = recordingDlgIdx === i;
-                const fbHtml = dlgFeedback[i] || d.zh;
-                const card = document.createElement('div');
-                card.className = 'bg-white rounded-2xl p-4 shadow-sm border border-stone-200 card-hover space-y-2.5';
-                card.innerHTML = `
-                    <div class="flex items-start justify-between gap-2">
-                        <span class="px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 text-[11px] font-bold">#${i + 1}</span>
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${score === null ? 'bg-stone-100 text-stone-500' : (score >= 4 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900')}">
-                            ${score === null ? '미도전' : `${score} / 5점`}
+            const list = dialogues.map((d, idx) => ({ ...d, idx }))
+                .filter(d => !showWeakOnly || (dlgScores[d.idx] !== undefined && dlgScores[d.idx] <= 3));
+
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-8 text-stone-400 text-sm">미흡한 문항(3점 이하)이 없습니다! 훌륭해요 👍</div>`;
+                updateDlgTestSummary();
+                return;
+            }
+
+            grid.innerHTML = list.map(d => {
+                const score = dlgScores[d.idx];
+                const fb = dlgFeedback[d.idx] || '';
+                const isRec = recordingDlgIdx === d.idx;
+                return `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border ${score >= 4 ? 'border-emerald-300' : score !== undefined ? 'border-amber-300' : 'border-stone-200'} space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-black">#${d.idx + 1}</span>
+                        <span class="text-xs font-bold ${score >= 4 ? 'text-emerald-700' : score !== undefined ? 'text-amber-700' : 'text-stone-400'}">
+                            ${score !== undefined ? `${score} / 5점` : '미응시'}
                         </span>
                     </div>
-                    <div class="font-tc text-xl font-black tracking-wide leading-snug">${fbHtml}</div>
+                    <div class="font-tc text-xl font-black text-stone-900">${d.zh}</div>
                     <div class="text-xs font-bold text-red-700">${d.py}</div>
                     ${showDlgMeanings ? `<div class="text-xs text-stone-600">${d.ko}</div>` : ''}
+                    ${fb ? `<div class="text-[11px] p-2 rounded-lg bg-stone-50 border border-stone-200">${fb}</div>` : ''}
                     <div class="flex flex-wrap gap-2 pt-1">
-                        <button onclick="toggleDlgPlay(${i})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${isPlaying ? 'bg-rose-600 text-white' : 'bg-sky-100 hover:bg-sky-200 text-sky-900'}">
-                            ${isPlaying ? '⏹️ 멈춤' : '🔊 모범발음 읽기'}
-                        </button>
-                        <button onclick="toggleDlgRecord(${i})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${isRec ? 'bg-red-700 text-white animate-pulse' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900'}">
-                            ${isRec ? '🛑 녹음 중지' : '🎤 녹음 시작'}
+                        <button onclick="speakZh('${d.zh}')" class="px-3 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-bold transition">🔊 모범발음</button>
+                        <button onclick="startDialogueRecord(${d.idx})" class="px-3 py-1.5 rounded-lg ${isRec ? 'bg-red-600 text-white animate-pulse' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} text-xs font-bold transition">
+                            ${isRec ? '⏹ 녹음 중...' : '🎤 따라 읽기 녹음'}
                         </button>
                     </div>
-                `;
-                grid.appendChild(card);
-            });
+                </div>`;
+            }).join('');
             updateDlgTestSummary();
         }
 
-        function toggleDlgPlay(idx) {
-            if (playingDlgIdx === idx) {
-                window.speechSynthesis.cancel();
-                playingDlgIdx = -1;
-                renderDialogues();
-                return;
-            }
-            playingDlgIdx = idx;
-            renderDialogues();
-            speakZh(dialogues[idx].zh, () => {
-                playingDlgIdx = -1;
-                renderDialogues();
-            });
-        }
-
-        function toggleDlgRecord(idx) {
+        function startDialogueRecord(idx) {
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SR) {
-                showToast('이 브라우저는 음성 인식을 지원하지 않습니다. Chrome을 이용해 주세요.');
+                showToast('음성 인식을 지원하지 않는 브라우저입니다. Chrome을 이용해 주세요.');
                 return;
             }
-            if (recordingDlgIdx === idx && activeRecognition) {
+            if (activeRecognition) {
                 activeRecognition.stop();
-                recordingDlgIdx = -1;
-                renderDialogues();
-                return;
+                activeRecognition = null;
             }
-            if (activeRecognition) activeRecognition.stop();
             const rec = new SR();
             rec.lang = 'zh-CN';
             rec.interimResults = false;
@@ -714,26 +774,27 @@ function doPost(e) {
             renderDialogues();
 
             rec.onresult = (e) => {
-                const spoken = (e.results[0][0].transcript || '').replace(/[，。！？、\s]/g, '');
-                const target = dialogues[idx].zh.replace(/[，。！？、\s]/g, '');
+                const spokenRaw = e.results[0][0].transcript || '';
+                const clean = s => s.replace(/[，。！？、,.!?\s]/g, '');
+                const target = clean(dialogues[idx].zh);
+                const spoken = clean(spokenRaw);
                 let match = 0;
-                let colored = '';
-                for (let ch of dialogues[idx].zh) {
-                    if (/[，。！？、\s]/.test(ch)) { colored += ch; continue; }
-                    if (spoken.includes(ch)) {
-                        match++;
-                        colored += `<span class="text-emerald-600">${ch}</span>`;
-                    } else {
-                        colored += `<span class="text-[#7c2d12] underline decoration-dotted">${ch}</span>`;
-                    }
-                }
+                const html = [...target].map(ch => {
+                    if (spoken.includes(ch)) { match++; return `<span class="font-bold text-emerald-700">${ch}</span>`; }
+                    return `<span class="font-bold text-[#7c2d12] underline">${ch}</span>`;
+                }).join('');
                 const ratio = target.length ? match / target.length : 0;
-                const score = ratio >= 0.85 ? 5 : ratio >= 0.65 ? 4 : ratio >= 0.4 ? 3 : ratio >= 0.2 ? 2 : 1;
+                const score = ratio >= 0.9 ? 5 : ratio >= 0.7 ? 4 : ratio >= 0.45 ? 3 : ratio >= 0.2 ? 2 : 1;
                 dlgScores[idx] = score;
-                dlgFeedback[idx] = colored;
+                dlgFeedback[idx] = `인식: "${spokenRaw}"<br>비교: ${html} (${score}점)`;
                 localStorage.setItem('hk_dlg_scores', JSON.stringify(dlgScores));
                 localStorage.setItem('hk_dlg_feedback', JSON.stringify(dlgFeedback));
-                showToast(`인식: "${spoken}" → ${score}점`);
+                renderDialogues();
+            };
+            rec.onerror = () => {
+                showToast('마이크 권한을 확인하거나 다시 시도해 주세요.');
+                recordingDlgIdx = -1;
+                renderDialogues();
             };
             rec.onend = () => {
                 recordingDlgIdx = -1;
@@ -741,6 +802,22 @@ function doPost(e) {
             };
             rec.start();
         }
+
+        // ===== TAB 5 데이터: 중국 대표 요리 30선 (기본) =====
+        const dishes30 = [
+            { emoji: '🍗', zh: '宫保鸡丁', py: 'gōng bǎo jī dīng', ko: '궁바오지딩', desc: '닭고기와 땅콩을 매콤달콤하게 볶은 사천 요리' },
+            { emoji: '🌶️', zh: '麻婆豆腐', py: 'má pó dòu fu', ko: '마파두부', desc: '얼얼한 마라 소스와 부드러운 두부의 조화' },
+            { emoji: '🦆', zh: '北京烤鸭', py: 'běi jīng kǎo yā', ko: '베이징덕', desc: '바삭한 껍질이 일품인 베이징 대표 오리구이' },
+            { emoji: '🥩', zh: '糖醋里脊', py: 'táng cù lǐ jǐ', ko: '탕추리지', desc: '새콤달콤한 소스를 입힌 돼지고기 안심 튀김' },
+            { emoji: '🥟', zh: '小笼包', py: 'xiǎo lóng bāo', ko: '샤오롱바오', desc: '따뜻한 육즙이 가득한 상하이식 만두' },
+            { emoji: '🍲', zh: '火锅', py: 'huǒ guō', ko: '훠궈', desc: '다양한 육수에 재료와 소스를 곁들여 먹는 전골' },
+            { emoji: '🍜', zh: '兰州拉面', py: 'lán zhōu lā miàn', ko: '란저우 라면', desc: '맑은 소고기 육수와 쫄깃한 수타면' },
+            { emoji: '🍳', zh: '西红柿炒鸡蛋', py: 'xī hóng shì chǎo jī dàn', ko: '토마토 달걀볶음', desc: '중국인이 가장 사랑하는 대표 가정식' },
+            { emoji: '🐟', zh: '酸菜鱼', py: 'suān cài yú', ko: '쏸차이위', desc: '새콤한 절임 채소와 부드러운 생선탕' },
+            { emoji: '🍖', zh: '红烧肉', py: 'hóng shāo ròu', ko: '홍샤오로우', desc: '달콤짭짤한 간장 양념에 푹 조린 삼겹살' },
+            { emoji: '🥦', zh: '鱼香肉丝', py: 'yú xiāng ròu sī', ko: '위샹로우스', desc: '새콤달콤 매콤한 소스로 볶은 돼지고기 채' },
+            { emoji: '🍤', zh: '白灼虾', py: 'bái zhuó xiā', ko: '바이줘샤', desc: '신선한 새우를 데쳐 간장 소스에 찍어 먹는 광둥 요리' }
+        ];
 
         function updateDlgTestSummary() {
             const total = Object.values(dlgScores).reduce((a, b) => a + b, 0);
@@ -998,6 +1075,80 @@ function doPost(e) {
         }
 
         // ===== TAB 3 & 4: 나만의 요리 만들기 & 맛 품평회 =====
+        function renderCustomVocabGrids() {
+            const map = [
+                ['meat', 'catMeatGrid'],
+                ['seafood', 'catSeafoodGrid'],
+                ['veg', 'catVegGrid'],
+                ['sauce', 'catSauceGrid'],
+                ['method', 'catMethodGrid'],
+                ['cut', 'catCutGrid']
+            ];
+            map.forEach(([cat, elId]) => {
+                const container = document.getElementById(elId);
+                if (!container) return;
+                container.innerHTML = vocabCategories[cat].map(item => {
+                    const active = selectedCustom[cat].includes(item.zh);
+                    return `
+                    <div class="flex items-center gap-1 rounded-xl border-2 px-2 py-1 text-xs transition ${active ? 'border-red-700 bg-red-50' : 'border-stone-200 bg-white hover:border-red-300'}">
+                        <button type="button" onclick="toggleCustomVocab('${cat}','${item.zh}')" class="text-left">
+                            <span class="font-tc font-black text-stone-900">${item.zh}</span>
+                            <span class="text-[10px] text-red-700 font-bold ml-0.5">${item.py}</span>
+                            <span class="text-[11px] text-stone-600 ml-0.5">(${item.ko})</span>
+                        </button>
+                        <button type="button" onclick="event.stopPropagation();practiceVocabSpeech('${item.zh}','${item.ko}')" title="발음 따라 말하기 연습" class="ml-1 px-1.5 py-0.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] font-bold">🎤</button>
+                    </div>`;
+                }).join('');
+            });
+            updateCustomSelectionSummary();
+        }
+
+        function toggleCustomVocab(cat, zh) {
+            speakZh(zh);
+            if (cat === 'method' || cat === 'cut') {
+                selectedCustom[cat] = [zh];
+            } else {
+                selectedCustom[cat] = selectedCustom[cat].includes(zh)
+                    ? selectedCustom[cat].filter(x => x !== zh)
+                    : [...selectedCustom[cat], zh];
+            }
+            renderCustomVocabGrids();
+        }
+
+        function updateCustomSelectionSummary() {
+            const el = document.getElementById('customSelectionSummary');
+            if (!el) return;
+            const ing = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg, ...selectedCustom.sauce].join(', ') || '미선택';
+            const meth = selectedCustom.method.join(', ') || '미선택';
+            const cut = selectedCustom.cut.join(', ') || '미선택';
+            el.innerHTML = `<b>재료·소스:</b> ${ing} &nbsp;|&nbsp; <b>조리법:</b> ${meth} &nbsp;|&nbsp; <b>칼질법:</b> ${cut}`;
+        }
+
+        function practiceVocabSpeech(targetZh, targetKo) {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                showToast('음성 인식을 지원하지 않는 브라우저입니다. Chrome을 이용해 주세요.');
+                return;
+            }
+            if (activeRecognition) activeRecognition.stop();
+            const rec = new SR();
+            rec.lang = 'zh-CN';
+            rec.interimResults = false;
+            activeRecognition = rec;
+            showToast(`🎤 "${targetZh} (${targetKo})" 따라 말해 보세요!`);
+            rec.onresult = (e) => {
+                const spoken = (e.results[0][0].transcript || '').replace(/[，。！？、\s]/g, '');
+                const ok = spoken.includes(targetZh) || targetZh.includes(spoken);
+                if (ok) {
+                    showToast(`✅ 정확해요! 인식: "${spoken}"`);
+                } else {
+                    showToast(`🔁 다시 도전! 인식: "${spoken}" / 정답: "${targetZh}"`);
+                }
+            };
+            rec.onerror = () => showToast('마이크 권한을 확인하거나 다시 시도해 주세요.');
+            rec.start();
+        }
+
         function updateCustomDishPreview() {
             const ko = (document.getElementById('dishTitleKo')?.value || '').trim() || '나만의 특선 요리';
             const zh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
@@ -1026,20 +1177,21 @@ function doPost(e) {
         function submitIndivDishToSheet() {
             const titleKo = (document.getElementById('dishTitleKo')?.value || '').trim() || '나만의 특선 요리';
             const titleZh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
-            const method = document.getElementById('customMethod')?.value || '炒';
-            const prep = document.getElementById('customPrep')?.value || '切片';
+            const method = selectedCustom.method.join(', ') || '炒';
+            const prep = selectedCustom.cut.join(', ') || '切片';
+            const ingredientsStr = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg, ...selectedCustom.sauce].join(', ');
             const reason = (document.getElementById('dishReason')?.value || '').trim() || '나만의 특별한 레시피!';
             const health = (document.getElementById('dishHealth')?.value || '').trim() || '영양 균형이 좋습니다.';
             const ownerLabel = (document.getElementById('tab3AuthorInput')?.value || '').trim() || '개인/모둠';
 
-            dishes.unshift({ id: 'd_' + Date.now(), group: ownerLabel, titleKo, titleZh, method, prep, reason, health, photoUrl: customDishPhotoDataUrl });
+            dishes.unshift({ id: 'd_' + Date.now(), group: ownerLabel, titleKo, titleZh, method, prep, ingredients: ingredientsStr, reason, health, photoUrl: customDishPhotoDataUrl });
             localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
             renderReviewGallery();
 
             if (sheetWebAppUrl) {
                 fetch(sheetWebAppUrl, {
                     method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ activityType: '나만의 요리 만들기', groupOrId: ownerLabel, studentName: ownerLabel, titleKo, titleZh, ingredients: '', method, taste: prep, reason, health })
+                    body: JSON.stringify({ activityType: '나만의 요리 만들기', groupOrId: ownerLabel, studentName: ownerLabel, titleKo, titleZh, ingredients: ingredientsStr, method, taste: prep, reason, health })
                 }).then(() => showToast(`✅ '${titleKo}' 맛 품평회 등록 및 동일 시트 제출 완료!`));
             } else {
                 showToast(`✅ '${titleKo}' 요리가 맛 품평회에 등록되었습니다!`);
@@ -1155,6 +1307,11 @@ function doPost(e) {
                 })
             }).then(() => showToast('🧪 테스트 데이터 전송 완료! 구글 시트를 새로고침해 확인하세요.'));
         }
+        function checkWebAppDeploy() {
+            saveSheetUrl();
+            if (!sheetWebAppUrl) { showToast('.../exec 주소를 먼저 입력해 주세요.'); return; }
+            window.open(sheetWebAppUrl, '_blank', 'noopener');
+        }
         function copyGasCode() {
             const text = document.getElementById('gasCodePre')?.innerText || '';
             const ta = document.createElement('textarea');
@@ -1185,6 +1342,7 @@ function doPost(e) {
             renderDialogues();
             renderOrderForm();
             renderPaidBillsTray();
+            renderCustomVocabGrids();
             renderReviewGallery();
             renderDishes30();
         };
