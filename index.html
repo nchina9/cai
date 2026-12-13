@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>홍콩 미센 주문서 추측 & 중국 요리 통합 학습 앱</title>
+    <title>중화요리 미슐랭 전문점 체험하기</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
@@ -29,7 +29,7 @@
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-2xl shadow-inner">🍜</div>
                 <div>
-                    <h1 class="text-lg sm:text-xl font-black tracking-tight leading-tight">홍콩 미센(米線) 주문서 & 중국 요리 프로젝트</h1>
+                    <h1 class="text-lg sm:text-xl font-black tracking-tight leading-tight">중화요리 미슐랭 전문점 체험하기</h1>
                     <p class="text-[11px] sm:text-xs text-amber-200 font-medium">회화 테스트 · 실전 QR 결제 · 요리 창작 · 메뉴 개발 기획서</p>
                 </div>
             </div>
@@ -157,9 +157,18 @@
                         </div>
                         <div id="bowlSummaryText" class="text-xs text-stone-600 bg-stone-50 p-3 rounded-xl border border-stone-200 leading-relaxed min-h-[70px]"></div>
                         <div class="flex items-center justify-between text-xs font-bold bg-amber-50 p-3 rounded-xl border border-amber-200">
-                            <span>인민폐 환산 (1 HKD ≈ 0.92 CNY)</span>
-                            <span id="orderTotalCny" class="text-amber-900 text-base font-black">¥29</span>
+                            <div>
+                                <div>인민폐 · 한화 환산 <span id="rateDateLabel" class="text-[10px] font-normal text-stone-500"></span></div>
+                                <div class="text-[10px] text-stone-500">1 HKD ≈ 0.92 CNY / 1 CNY ≈ 195 KRW</div>
+                            </div>
+                            <div class="text-right">
+                                <div id="orderTotalCny" class="text-amber-900 text-base font-black">¥29</div>
+                                <div id="orderTotalKrw" class="text-stone-700 text-xs font-bold">약 5,655원</div>
+                            </div>
                         </div>
+                        <button onclick="openFapiaoModal()" class="w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-black transition">
+                            🧾 发票 (fā piào · 영수증) 보기
+                        </button>
 
                         <!-- 계산 회화: 用现金还是扫码？ -->
                         <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-2.5">
@@ -208,24 +217,16 @@
                             <div class="bg-[#1677FF] text-white rounded-2xl p-4 text-center space-y-3 shadow-md">
                                 <div class="text-sm font-black tracking-wide">支付宝 Alipay · 扫码支付</div>
                                 <div class="bg-white p-3 rounded-xl inline-block mx-auto shadow-inner">
-                                    <!-- SVG QR 코드 -->
-                                    <svg viewBox="0 0 100 100" class="w-32 h-32 mx-auto" xmlns="http://www.w3.org/2000/svg">
-                                        <rect width="100" height="100" fill="#ffffff"/>
-                                        <rect x="6" y="6" width="26" height="26" fill="none" stroke="#111827" stroke-width="5"/>
-                                        <rect x="14" y="14" width="10" height="10" fill="#1677FF"/>
-                                        <rect x="68" y="6" width="26" height="26" fill="none" stroke="#111827" stroke-width="5"/>
-                                        <rect x="76" y="14" width="10" height="10" fill="#1677FF"/>
-                                        <rect x="6" y="68" width="26" height="26" fill="none" stroke="#111827" stroke-width="5"/>
-                                        <rect x="14" y="76" width="10" height="10" fill="#1677FF"/>
-                                        <path d="M40 10h6v6h-6zM52 10h8v6h-8zM40 22h12v6H40zM10 40h10v6H10zM26 40h6v12h-6zM40 40h18v18H40zM64 40h10v6H64zM80 40h12v10H80zM46 46h6v6h-6zM10 52h10v8H10zM64 52h8v8h-8zM80 56h12v6H80zM40 64h6v10h-6zM52 64h10v6H52zM68 68h10v10H68zM84 68h8v8h-8zM40 80h18v12H40zM64 84h8v8h-8zM78 82h14v10H78z" fill="#111827"/>
-                                    </svg>
-                                    <div class="text-xs font-black text-stone-900 mt-1">결제 금액: <span id="qrAmountText" class="text-[#1677FF]">¥29</span></div>
+                                    <!-- 진짜 휴대폰 카메라로 스캔 가능한 동적 QR 코드 -->
+                                    <img id="alipayRealQrImg" src="" alt="결제 QR 코드" class="w-36 h-36 mx-auto rounded-lg border border-stone-200 bg-white">
+                                    <div class="text-xs font-black text-stone-900 mt-1.5">결제 금액: <span id="qrAmountText" class="text-[#1677FF]">¥29</span></div>
+                                    <div class="text-[10px] text-stone-500 mt-0.5">친구(점원) 화면의 QR을 휴대폰 카메라로 스캔!</div>
                                 </div>
                                 <div class="text-xs bg-white/15 rounded-xl p-2 flex justify-between items-center">
                                     <span>내 가상 지갑 (당일 500위안)</span>
                                     <span id="alipayBalanceText" class="font-black text-amber-200">¥500</span>
                                 </div>
-                                <input type="text" id="alipayOwnerInput" placeholder="결제자 학번·이름 (예: 30333 홍길동)" class="w-full px-3 py-1.5 rounded-lg text-stone-900 text-xs outline-none">
+                                <input type="text" id="alipayOwnerInput" oninput="updateAlipayQrCode()" placeholder="점원/결제자 학번·이름 (예: 30333 홍길동)" class="w-full px-3 py-1.5 rounded-lg text-stone-900 text-xs outline-none">
                                 <button onclick="executeAlipayScanPay()" class="w-full py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#1677FF] font-black text-sm shadow transition">
                                     📱 QR 결제하기 (스캔 시뮬레이션)
                                 </button>
@@ -429,6 +430,63 @@
         </div>
     </div>
 
+    <!-- 发票 (영수증) 모달 -->
+    <div id="fapiaoModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl border-2 border-red-800/30">
+            <div class="flex items-center justify-between border-b pb-2">
+                <div>
+                    <div class="text-base font-black text-red-900">🧾 发票 (fā piào · 공식 영수증)</div>
+                    <div id="fapiaoDate" class="text-[11px] text-stone-500"></div>
+                </div>
+                <button onclick="document.getElementById('fapiaoModal').classList.add('hidden')" class="text-stone-400 hover:text-stone-800 text-xl font-bold">✕</button>
+            </div>
+            <div id="fapiaoBody" class="text-xs text-stone-800 space-y-1.5 bg-amber-50 p-3 rounded-xl border border-amber-200"></div>
+            <button onclick="document.getElementById('fapiaoModal').classList.add('hidden')" class="w-full py-2 rounded-xl bg-red-800 hover:bg-red-700 text-white text-xs font-bold">닫기</button>
+        </div>
+    </div>
+
+    <!-- 알리페이 QR 스캔 가상 결제 확인 모달 -->
+    <div id="qrConfirmModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-sky-200">
+            <div class="bg-[#1677FF] text-white p-5 text-center space-y-1">
+                <div class="text-xs font-bold opacity-90">支付宝 Alipay · 确认付款</div>
+                <div class="text-lg font-black">가상 결제 확인 화면</div>
+            </div>
+            <div class="p-5 space-y-4 text-center">
+                <div class="text-xs text-stone-500">받는 사람 (점원)</div>
+                <div id="qrConfirmMerchant" class="text-base font-black text-stone-900">홍콩 미센 전문점</div>
+                <div class="text-3xl font-black text-[#1677FF]" id="qrConfirmAmount">¥0</div>
+                <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs flex justify-between items-center">
+                    <span class="text-stone-600 font-bold">내 당일 가상 지갑 잔액</span>
+                    <span id="qrConfirmBalance" class="font-black text-emerald-700">¥500</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button onclick="document.getElementById('qrConfirmModal').classList.add('hidden')" class="py-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-bold transition">취소</button>
+                    <button onclick="confirmQrPayment()" class="py-3 rounded-xl bg-[#1677FF] hover:bg-blue-600 text-white text-sm font-black shadow-md transition">✅ 결제 승인하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 알리페이 QR 결제 완료 영수증 모달 (손님 휴대폰 표시용) -->
+    <div id="qrSuccessModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-emerald-200">
+            <div class="bg-gradient-to-b from-[#1677FF] to-emerald-600 text-white p-6 text-center space-y-2">
+                <div class="w-16 h-16 mx-auto rounded-full bg-white text-emerald-600 flex items-center justify-center text-4xl font-black shadow-lg animate-bounce">✓</div>
+                <div class="text-xs font-bold tracking-wider opacity-95">支付宝 Alipay · 支付成功</div>
+                <div class="text-xl font-black">결제가 완료되었습니다!</div>
+            </div>
+            <div class="p-5 space-y-3 text-center">
+                <div id="qrSuccessAmount" class="text-4xl font-black text-stone-900">¥0</div>
+                <div id="qrSuccessDetails" class="text-left text-xs text-stone-700 bg-stone-50 p-3.5 rounded-2xl border border-stone-200 space-y-1.5"></div>
+                <div class="text-[11px] text-emerald-700 font-bold bg-emerald-50 rounded-xl py-2 px-3">
+                    📸 이 화면을 점원(친구)에게 보여주면 결제 확인 완료!
+                </div>
+                <button onclick="document.getElementById('qrSuccessModal').classList.add('hidden')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-black shadow-md transition">확인 (닫기)</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 교사 설정 / 구글 시트 연동 모달 -->
     <div id="teacherModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
@@ -441,6 +499,7 @@
                 <div class="flex flex-wrap gap-2">
                     <button onclick="openLinkedSheet()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">📊 연동된 구글 시트 바로가기</button>
                 </div>
+                <div class="text-[11px] text-emerald-900 font-bold">※ 타교사는 반드시 <b>파일 → 사본 만들기</b>로 현재까지의 시트 내용만 복사해 본인 드라이브에 저장하세요. (이후 원작자 시트 데이터는 절대 반영되지 않습니다.)</div>
                 <input type="text" id="sheetViewUrlInput" placeholder="내 구글 시트 원본 URL (바로가기용)" class="w-full px-3 py-2 rounded-lg border border-emerald-300 text-xs">
             </div>
 
@@ -529,12 +588,13 @@ function doPost(e) {
         // ===== 간체/번체 변환 상태 및 기본 매핑 =====
         let useSimplified = false;
         const tradToSimpMap = {
-            '米線':'米线','涼拌':'凉拌','小鍋':'小锅','清湯':'清汤','牛筋丸':'牛筋丸','紅腸':'红肠','腸仔':'肠仔','火腿':'火腿',
-            '魚腐':'鱼腐','貢丸':'贡丸','魚蛋':'鱼蛋','唐生菜':'唐生菜','芝士腸':'芝士肠','雞中翼':'鸡中翼','雞翼尖':'鸡翼尖',
-            '魚皮餃':'鱼皮饺','豬紅':'猪红','蟹籽包':'蟹籽包','金菇':'金菇','墨魚丸':'墨鱼丸','龍蝦丸':'龙虾丸','腐皮角':'腐皮角',
+            '米線':'米线','涼拌':'凉拌','小鍋':'小锅','清湯':'清汤','紅腸':'红肠','腸仔':'肠仔',
+            '魚腐':'鱼腐','貢丸':'贡丸','魚蛋':'鱼蛋','芝士腸':'芝士肠','雞中翼':'鸡中翼','雞翼尖':'鸡翼尖',
+            '魚皮餃':'鱼皮饺','豬紅':'猪红','墨魚丸':'墨鱼丸','龍蝦丸':'龙虾丸',
             '炸醬':'炸酱','油麥菜':'油麦菜','豬皮':'猪皮','雲耳':'云耳','豬潤':'猪润','蘿蔔':'萝卜','鮑片':'鲍片','豬大腸':'猪大肠',
-            '走辣':'走辣','勁辣':'劲辣','蔥':'葱','紙巾':'纸巾','歡迎光臨':'欢迎光临','點什麼':'点什么','幾位':'几位','兩位':'两位',
-            '買單':'买单','現金':'现金','掃碼':'扫码','謝謝':'谢谢','請':'请'
+            '勁辣':'劲辣','蔥':'葱','紙巾':'纸巾','歡迎光臨':'欢迎光临','點什麼':'点什么','幾位':'几位','兩位':'两位',
+            '買單':'买单','現金':'现金','掃碼':'扫码','謝謝':'谢谢','請':'请','選辣':'选辣','選酸':'选酸','特別要求':'特别要求',
+            '雞':'鸡','鴨':'鸭','魚':'鱼','蝦':'虾','魷':'鱿','殼':'壳','蘿':'萝','菜':'菜','湯':'汤','鍋':'锅','麵':'面'
         };
         function convertScript(str) {
             if (!useSimplified || !str) return str;
@@ -548,6 +608,7 @@ function doPost(e) {
             if (btn) btn.textContent = useSimplified ? '简→繁 번체로 보기' : '繁→简 간체로 보기';
             renderDialogues();
             renderOrderForm();
+            renderCustomVocabGrids();
             renderDishes30();
             showToast(useSimplified ? '간체(简体) 표기로 전환했습니다.' : '번체(繁體) 표기로 전환했습니다.');
         }
@@ -725,7 +786,7 @@ function doPost(e) {
             } else if (digits.length > 0) {
                 num = digits.slice(-2).padStart(2, '0');
             }
-            const classLabel = `${grade}학년 ${Number(cls)}반`;
+            const classLabel = `${grade}학년${Number(cls)}반`;
             const normId = `${grade}${cls}${num}`;
             return { classLabel, normId };
         }
@@ -785,7 +846,7 @@ function doPost(e) {
                             ${score !== undefined ? `${score} / 5점` : '미응시'}
                         </span>
                     </div>
-                    <div class="font-tc text-xl font-black text-stone-900">${d.zh}</div>
+                    <div class="font-tc text-xl font-black text-stone-900">${convertScript(d.zh)}</div>
                     <div class="text-xs font-bold text-red-700">${d.py}</div>
                     ${showDlgMeanings ? `<div class="text-xs text-stone-600">${d.ko}</div>` : ''}
                     ${fb ? `<div class="text-[11px] p-2 rounded-lg bg-stone-50 border border-stone-200">${fb}</div>` : ''}
@@ -897,76 +958,125 @@ function doPost(e) {
         }
 
         function resetDialogueTest() {
-            dlgScores = {}; dlgFeedback = {};
+            dlgScores = {};
+            dlgFeedback = {};
             localStorage.removeItem('hk_dlg_scores');
             localStorage.removeItem('hk_dlg_feedback');
             renderDialogues();
-            showToast('회화 테스트 기록을 초기화했습니다.');
+            showToast('🔄 회화 테스트 점수가 초기화되었습니다.');
         }
 
         function submitDialogueTestToSheet() {
             const rawId = (document.getElementById('dlgStudentId')?.value || '').trim();
             const studentName = (document.getElementById('dlgStudentName')?.value || '').trim();
-            if (!rawId || !studentName) { showToast('학번과 이름을 모두 입력해 주세요.'); return; }
+            if (!rawId || !studentName) {
+                showToast('학번과 이름을 모두 입력해 주세요.');
+                return;
+            }
             const { classLabel, normId } = normalizeStudentId(rawId);
             const triedCount = Object.keys(dlgScores).length;
             const totalScore = Object.values(dlgScores).reduce((a, b) => a + b, 0);
-            const weakItems = Object.entries(dlgScores).filter(([, s]) => s <= 3).map(([i]) => `#${+i + 1}`).join(', ');
-            if (!sheetWebAppUrl) { showToast('교사 설정에서 Apps Script 웹 앱 URL을 먼저 연결해 주세요.'); return; }
-
-            fetch(sheetWebAppUrl, {
-                method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ type: 'dialogue_test', classLabel, normId, rawId, studentName, triedCount, totalScore, passed: totalScore >= 70, weakItems })
-            }).catch(() => {});
+            const passed = totalScore >= 70;
+            const weakItems = Object.entries(dlgScores)
+                .filter(([, s]) => s <= 3)
+                .map(([i, s]) => {
+                    const idx = Number(i);
+                    const sent = dialogues[idx] ? dialogues[idx].zh : '';
+                    return `#${idx + 1} ${sent} (${s}점)`;
+                })
+                .join(' / ');
 
             fetch(sheetWebAppUrl, {
                 method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
-                    activityType: '기초회화문 읽기테스트',
-                    groupOrId: `${classLabel} ${normId}`,
+                    type: 'dialogue_test',
+                    classLabel,
+                    normId,
+                    rawId,
                     studentName,
-                    titleKo: `총점 ${totalScore}/100 (${totalScore >= 70 ? '통과' : '미흡'})`,
-                    titleZh: `도전 ${triedCount}/20문항`,
-                    ingredients: weakItems ? `미흡: ${weakItems}` : '전체 우수',
-                    method: '말하기 테스트',
-                    taste: totalScore >= 70 ? '통과' : '재도전',
-                    reason: `입력학번: ${rawId}`,
-                    health: ''
+                    triedCount,
+                    totalScore,
+                    passed,
+                    weakItems: weakItems || '없음'
                 })
-            }).then(() => showToast(`✅ ${classLabel} ${studentName} 학생 결과(${totalScore}점) 동일 시트 제출 완료!`));
+            }).then(() => {
+                showToast(`✅ [${classLabel}] ${studentName} (${totalScore}점) 결과가 구글 시트에 제출되었습니다!`);
+            }).catch(() => {
+                showToast('제출 중 오류가 발생했습니다. 네트워크 상태를 확인해 주세요.');
+            });
         }
 
-        // ===== TAB 2: 주문서 & 알리페이 QR =====
+        // ===== TAB 2: 홍콩 주문서 추측 & 계산 =====
+        function getTotalPrices() {
+            const base = baseItems.find(b => b.code === selectedBase) || baseItems[0];
+            const toppingSum = selectedToppings.reduce((sum, code) => {
+                const it = toppingItems.find(t => t.code === code);
+                return sum + (it ? it.price : 0);
+            }, 0);
+            const tissueExtra = selectedSpecials.includes('紙巾') ? 3 : 0;
+            const hkd = base.price + toppingSum + tissueExtra;
+            const cny = Math.round(hkd * 0.92);
+            const krw = Math.round(cny * 195);
+            return { hkd, cny, krw };
+        }
+
         function renderOrderForm() {
             const baseGrid = document.getElementById('baseGrid');
             if (baseGrid) {
-                baseGrid.innerHTML = baseItems.map(it => `
-                    <div onclick="selectedBase='${it.code}';speakZh('${it.zh}');renderOrderForm()" class="cursor-pointer p-3 rounded-xl border-2 transition ${selectedBase === it.code ? 'border-red-700 bg-red-50' : 'border-stone-200 hover:border-red-300'}">
-                        <div class="flex justify-between text-xs font-bold text-red-800"><span>${it.code}</span><span>$${it.price}</span></div>
-                        <div class="text-[11px] font-bold text-red-700">${it.py}</div>
-                        <div class="font-tc text-xl font-black">${it.zh}</div>
-                        ${showOrderMeanings ? `<div class="text-xs font-bold text-stone-700 mt-1">${it.ko}</div>` : ''}
-                        <div class="teacher-only flex gap-1.5 mt-2">
-                            <button onclick="event.stopPropagation();openOrderInfoModal('${it.code}')" class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 text-[10px] font-bold">📷 사진</button>
-                            <button onclick="event.stopPropagation();openOrderInfoModal('${it.code}')" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">📖 뜻·설명</button>
+                baseGrid.innerHTML = baseItems.map(it => {
+                    const active = selectedBase === it.code;
+                    return `
+                    <button onclick="selectedBase='${it.code}';speakZh('${it.zh}');renderOrderForm();" class="p-3 rounded-xl border-2 text-left transition ${active ? 'border-red-700 bg-red-50' : 'border-stone-200 bg-white hover:bg-stone-50'}">
+                        <div class="flex justify-between items-center text-xs font-bold">
+                            <span class="px-1.5 py-0.5 rounded bg-red-800 text-white">${it.code}</span>
+                            <span class="text-red-800">$${it.price}</span>
                         </div>
-                    </div>
-                `).join('');
+                        <div class="font-tc text-lg font-black text-stone-900 mt-1">${convertScript(it.zh)}</div>
+                        <div class="text-[11px] text-red-700 font-bold">${it.py}</div>
+                        ${showOrderMeanings ? `<div class="text-xs text-stone-600 mt-0.5">${it.ko}</div>` : ''}
+                    </button>`;
+                }).join('');
             }
 
-            const topGrid = document.getElementById('toppingGrid');
-            if (topGrid) {
-                topGrid.innerHTML = toppingItems.map(it => {
+            const toppingGrid = document.getElementById('toppingGrid');
+            if (toppingGrid) {
+                toppingGrid.innerHTML = toppingItems.map((it, idx) => {
                     const active = selectedToppings.includes(it.code);
+                    const kwMap = {
+                        'A1':'beef,meatball','A2':'seaweed,soup','A3':'sausage,red','A4':'sausage',
+                        'A5':'tofu,skin','A6':'ham,meat','A7':'tofu,fried','A8':'lettuce,vegetable',
+                        'A9':'crab,stick','A10':'fish,tofu','A11':'meatball,pork','A12':'fish,ball',
+                        'A13':'lettuce,green','A14':'cheese,sausage','A15':'gluten,soup','A16':'chicken,wing'
+                    };
+                    const emojiMap = {
+                        'A1':'🥩','A2':'🌿','A3':'🌭','A4':'🌭','A5':'🧈','A6':'🥓','A7':'🧆','A8':'🥬',
+                        'A9':'🦀','A10':'🍢','A11':' meatballs'.trim() ? '🍡' : '🍡','A12':'🍢','A13':'🥬','A14':'🧀','A15':'🥣','A16':'🍗'
+                    };
+                    const thumbUrl = `https://loremflickr.com/300/200/${kwMap[it.code] || 'chinese,food'}?lock=${idx + 301}`;
+                    const fallbackSvg = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+                        `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
+                            <rect width="300" height="200" fill="#fff7ed"/>
+                            <text x="150" y="92" text-anchor="middle" font-size="54">${emojiMap[it.code] || '🍲'}</text>
+                            <text x="150" y="150" text-anchor="middle" font-size="26" font-weight="bold" fill="#9a3412">${it.zh}</text>
+                        </svg>`
+                    );
                     return `
-                    <div onclick="toggleTopping('${it.code}','${it.zh}')" class="cursor-pointer p-2.5 rounded-xl border-2 transition ${active ? 'border-red-700 bg-red-50' : 'border-stone-200 hover:border-red-300'}">
-                        <div class="flex justify-between text-[11px] font-bold text-red-800"><span>${active ? '☑️' : '⬜'} ${it.code}</span><span>$${it.price}</span></div>
-                        <div class="text-[10px] font-bold text-red-700 mt-0.5">${it.py}</div>
-                        <div class="font-tc text-lg font-black">${it.zh}</div>
-                        ${showOrderMeanings ? `<div class="text-[11px] text-stone-700 font-bold">${it.ko}</div>` : ''}
-                        <div class="teacher-only flex flex-wrap gap-1 mt-1.5">
-                            <button onclick="event.stopPropagation();openOrderInfoModal('${it.code}')" class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 text-[9px] font-bold">📷 사진</button>
-                            <button onclick="event.stopPropagation();openOrderInfoModal('${it.code}')" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-bold">📖 설명</button>
+                    <div class="p-2.5 rounded-xl border-2 text-left transition ${active ? 'border-red-700 bg-red-50' : 'border-stone-200 bg-white'}">
+                        <div class="relative mb-1.5">
+                            <img src="${thumbUrl}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${it.ko}" class="w-full h-24 object-cover rounded-lg border border-stone-200 bg-amber-50 cursor-pointer" onclick="toggleTopping('${it.code}','${it.zh}')">
+                            <button onclick="toggleTopping('${it.code}','${it.zh}')" class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-black shadow ${active ? 'bg-red-700 text-white' : 'bg-white/95 text-stone-700 border border-stone-300'}">
+                                ${active ? '☑ 선택됨' : '☐ 선택'}
+                            </button>
+                            <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold">$${it.price}</span>
+                        </div>
+                        <button onclick="toggleTopping('${it.code}','${it.zh}')" class="w-full text-left">
+                            <div class="text-[10px] text-red-700 font-bold">${it.py}</div>
+                            <div class="font-tc text-base font-black text-stone-900">${convertScript(it.zh)}</div>
+                            ${showOrderMeanings ? `<div class="text-[11px] text-stone-600">${it.ko}</div>` : ''}
+                        </button>
+                        <div class="flex gap-1 mt-1.5">
+                            <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(it.zh + ' ' + it.ko)}" class="flex-1 text-center py-1 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-bold">📷 사진</a>
+                            <button onclick="openOrderInfoModal('${it.code}')" class="flex-1 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold">📖 설명</button>
                         </div>
                     </div>`;
                 }).join('');
@@ -974,163 +1084,317 @@ function doPost(e) {
 
             const spicyGrid = document.getElementById('spicyGrid');
             if (spicyGrid) {
-                spicyGrid.innerHTML = spicyItems.map(it => `
-                    <button onclick="selectedSpicy='${it.zh}';speakZh('${it.zh}');renderOrderForm()" class="p-2 rounded-xl border-2 text-center transition ${selectedSpicy === it.zh ? 'border-red-700 bg-red-50' : 'border-stone-200'}">
-                        <div class="font-tc font-bold text-sm">${it.zh}</div>
+                spicyGrid.innerHTML = spicyItems.map(it => {
+                    const active = selectedSpicy === it.zh;
+                    return `<button onclick="selectedSpicy='${it.zh}';speakZh('${it.zh}');renderOrderForm();" class="p-2 rounded-xl border-2 text-center transition ${active ? 'border-red-700 bg-red-50' : 'border-stone-200 bg-white'}">
+                        <div class="font-tc text-sm font-black">${convertScript(it.zh)}</div>
                         <div class="text-[10px] text-red-700">${it.py}</div>
                         ${showOrderMeanings ? `<div class="text-[10px] text-stone-600">${it.ko}</div>` : ''}
-                    </button>
-                `).join('');
+                    </button>`;
+                }).join('');
             }
 
             const sourGrid = document.getElementById('sourGrid');
             if (sourGrid) {
-                sourGrid.innerHTML = sourItems.map(it => `
-                    <button onclick="selectedSour='${it.zh}';speakZh('${it.zh}');renderOrderForm()" class="p-2 rounded-xl border-2 text-center transition ${selectedSour === it.zh ? 'border-red-700 bg-red-50' : 'border-stone-200'}">
-                        <div class="font-tc font-bold text-sm">${it.zh}</div>
+                sourGrid.innerHTML = sourItems.map(it => {
+                    const active = selectedSour === it.zh;
+                    return `<button onclick="selectedSour='${it.zh}';speakZh('${it.zh}');renderOrderForm();" class="p-2 rounded-xl border-2 text-center transition ${active ? 'border-red-700 bg-red-50' : 'border-stone-200 bg-white'}">
+                        <div class="font-tc text-sm font-black">${convertScript(it.zh)}</div>
                         <div class="text-[10px] text-red-700">${it.py}</div>
                         ${showOrderMeanings ? `<div class="text-[10px] text-stone-600">${it.ko}</div>` : ''}
-                    </button>
-                `).join('');
+                    </button>`;
+                }).join('');
             }
 
             const specialGrid = document.getElementById('specialGrid');
             if (specialGrid) {
                 specialGrid.innerHTML = specialItems.map(it => {
                     const active = selectedSpecials.includes(it.zh);
-                    return `
-                    <button onclick="toggleSpecial('${it.zh}')" class="p-2 rounded-xl border-2 text-center transition ${active ? 'border-red-700 bg-red-50' : 'border-stone-200'}">
-                        <div class="font-tc font-bold text-sm">${it.zh}</div>
+                    return `<button onclick="toggleSpecial('${it.zh}')" class="p-2 rounded-xl border-2 text-center transition ${active ? 'border-red-700 bg-red-50' : 'border-stone-200 bg-white'}">
+                        <div class="font-tc text-sm font-black">${convertScript(it.zh)}</div>
                         <div class="text-[10px] text-red-700">${it.py}</div>
                         ${showOrderMeanings ? `<div class="text-[10px] text-stone-600">${it.ko}</div>` : ''}
                     </button>`;
                 }).join('');
             }
-            updateBowlSummary();
-        }
 
-        function toggleTopping(code, zh) {
-            speakZh(zh);
-            selectedToppings = selectedToppings.includes(code) ? selectedToppings.filter(c => c !== code) : [...selectedToppings, code];
-            renderOrderForm();
-        }
-        function toggleSpecial(zh) {
-            speakZh(zh);
-            selectedSpecials = selectedSpecials.includes(zh) ? selectedSpecials.filter(x => x !== zh) : [...selectedSpecials, zh];
-            renderOrderForm();
-        }
-        function toggleOrderMeanings() { showOrderMeanings = !showOrderMeanings; renderOrderForm(); }
-        function resetOrder() { selectedBase = 'H1'; selectedToppings = []; selectedSpicy = '小小辣'; selectedSour = '普通酸'; selectedSpecials = []; paidBills = []; renderOrderForm(); renderPaidBillsTray(); }
+            const { hkd, cny, krw } = getTotalPrices();
+            const hkdEl = document.getElementById('orderTotalHkd');
+            const cnyEl = document.getElementById('orderTotalCny');
+            const krwEl = document.getElementById('orderTotalKrw');
+            const qrAmtEl = document.getElementById('qrAmountText');
+            const rateDateEl = document.getElementById('rateDateLabel');
+            if (hkdEl) hkdEl.textContent = `$${hkd} HKD`;
+            if (cnyEl) cnyEl.textContent = `¥${cny}`;
+            if (krwEl) krwEl.textContent = `약 ${krw.toLocaleString('ko-KR')}원`;
+            if (qrAmtEl) qrAmtEl.textContent = `¥${cny}`;
+            if (rateDateEl) {
+                const y = new Date(Date.now() - 86400000);
+                rateDateEl.textContent = `(${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')} 기준)`;
+            }
 
-        function getTotalPrices() {
-            const base = baseItems.find(x => x.code === selectedBase) || baseItems[0];
-            let hkd = base.price;
-            selectedToppings.forEach(c => { const t = toppingItems.find(x => x.code === c); if (t) hkd += t.price; });
-            if (selectedSpecials.includes('紙巾')) hkd += 3;
-            return { hkd, cny: Math.round(hkd * 0.92) };
-        }
+            const summaryEl = document.getElementById('bowlSummaryText');
+            if (summaryEl) {
+                const base = baseItems.find(b => b.code === selectedBase) || baseItems[0];
+                const tops = selectedToppings.map(c => toppingItems.find(t => t.code === c)?.zh).filter(Boolean).map(convertScript).join(', ') || '없음';
+                const specs = selectedSpecials.map(convertScript).join(', ') || '없음';
+                summaryEl.innerHTML = `<b>기본:</b> ${convertScript(base.zh)}<br><b>사리/고명:</b> ${tops}<br><b>맵기/신맛:</b> ${convertScript(selectedSpicy)} / ${convertScript(selectedSour)}<br><b>특별요청:</b> ${specs}`;
+            }
 
-        function updateBowlSummary() {
-            const base = baseItems.find(x => x.code === selectedBase) || baseItems[0];
-            const tops = selectedToppings.map(c => toppingItems.find(x => x.code === c)?.zh).filter(Boolean).join(', ') || '없음';
-            const specs = selectedSpecials.join(', ') || '없음';
-            const { hkd, cny } = getTotalPrices();
-            document.getElementById('bowlSummaryText').innerHTML = `
-                <b>기본:</b> ${base.zh} (${base.ko})<br>
-                <b>토핑:</b> ${tops}<br>
-                <b>맵기/신맛:</b> ${selectedSpicy} / ${selectedSour}<br>
-                <b>특별 요청:</b> ${specs}
-            `;
-            document.getElementById('orderTotalHkd').textContent = `$${hkd} HKD`;
-            document.getElementById('orderTotalCny').textContent = `¥${cny}`;
-            document.getElementById('qrAmountText').textContent = `¥${cny}`;
             updatePaidCnyStatus();
             updateAlipayBalanceUI();
         }
 
+        function toggleTopping(code, zh) {
+            speakZh(zh);
+            selectedToppings = selectedToppings.includes(code)
+                ? selectedToppings.filter(x => x !== code)
+                : [...selectedToppings, code];
+            renderOrderForm();
+        }
+
+        function toggleSpecial(zh) {
+            speakZh(zh);
+            selectedSpecials = selectedSpecials.includes(zh)
+                ? selectedSpecials.filter(x => x !== zh)
+                : [...selectedSpecials, zh];
+            renderOrderForm();
+        }
+
+        function toggleOrderMeanings() {
+            showOrderMeanings = !showOrderMeanings;
+            const btn = document.getElementById('toggleOrderMeaningBtn');
+            if (btn) btn.textContent = showOrderMeanings ? '🙈 정답 뜻 숨기기' : '👀 정답 뜻 확인하기';
+            renderOrderForm();
+        }
+
+        function resetOrder() {
+            selectedBase = 'H1';
+            selectedToppings = ['A1'];
+            selectedSpicy = '小小辣';
+            selectedSour = '普通酸';
+            selectedSpecials = [];
+            renderOrderForm();
+        }
+
         function openOrderInfoModal(code) {
-            const it = [...baseItems, ...toppingItems].find(x => x.code === code);
+            const it = toppingItems.find(t => t.code === code);
             if (!it) return;
-            document.getElementById('modalFoodTitle').textContent = `${it.zh} (${it.ko})`;
+            document.getElementById('modalFoodTitle').textContent = `${it.code} ${convertScript(it.zh)} (${it.ko})`;
             document.getElementById('modalFoodPinyin').textContent = it.py;
             document.getElementById('modalFoodDesc').textContent = it.desc;
-            document.getElementById('modalGoogleImgLink').href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(it.zh + ' ' + it.ko + ' food')}`;
+            document.getElementById('modalGoogleImgLink').href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(it.zh + ' ' + it.ko)}`;
             document.getElementById('orderInfoModal').classList.remove('hidden');
         }
-        function closeOrderInfoModal() { document.getElementById('orderInfoModal').classList.add('hidden'); }
 
-        function selectPayMethod(m) {
-            if (m === 'cash') speakZh('用现金。');
-            else speakZh('扫码吧。');
-            document.getElementById('cashPayPanel').classList.toggle('hidden', m !== 'cash');
-            document.getElementById('qrPayPanel').classList.toggle('hidden', m !== 'qr');
+        function closeOrderInfoModal() {
+            document.getElementById('orderInfoModal').classList.add('hidden');
         }
 
-        function addPaidCny(val) { paidBills.push(val); renderPaidBillsTray(); updatePaidCnyStatus(); }
-        function resetPaidCny() { paidBills = []; renderPaidBillsTray(); updatePaidCnyStatus(); }
-        function renderPaidBillsTray() {
-            const tray = document.getElementById('paidBillsTray');
-            if (!tray) return;
-            const billColor = { 1: 'bg-emerald-700', 5: 'bg-purple-700', 10: 'bg-sky-700', 20: 'bg-amber-700', 50: 'bg-teal-700', 100: 'bg-rose-700' };
-            tray.innerHTML = paidBills.map((v, i) => {
-                const isFront = i % 2 === 0; // 1번째(인덱스0)=앞면, 2번째=뒷면
-                return `<div class="px-2.5 py-1.5 rounded-lg ${billColor[v] || 'bg-stone-800'} text-white text-[11px] font-bold shadow border border-white/30 flex items-center gap-1">
-                    <span>${isFront ? '👤 앞면' : '🏞️ 뒷면'}</span>
-                    <span>¥${v}</span>
-                </div>`;
-            }).join('');
+        function openFapiaoModal() {
+            const { hkd, cny, krw } = getTotalPrices();
+            const base = baseItems.find(b => b.code === selectedBase) || baseItems[0];
+            const tops = selectedToppings.map(c => {
+                const it = toppingItems.find(t => t.code === c);
+                return it ? `${convertScript(it.zh)} (${it.ko})` : '';
+            }).filter(Boolean).join(', ') || '없음';
+            const spItem = spicyItems.find(x => x.zh === selectedSpicy);
+            const srItem = sourItems.find(x => x.zh === selectedSour);
+            const specs = selectedSpecials.map(z => {
+                const it = specialItems.find(x => x.zh === z);
+                return it ? `${convertScript(it.zh)} (${it.ko})` : convertScript(z);
+            }).join(', ') || '없음';
+            document.getElementById('fapiaoDate').textContent = new Date().toLocaleString('ko-KR');
+            document.getElementById('fapiaoBody').innerHTML = `
+                <div><b>기본 면:</b> ${convertScript(base.zh)} (${base.ko}) - $${base.price}</div>
+                <div><b>사리/고명:</b> ${tops}</div>
+                <div><b>맵기/신맛:</b> ${convertScript(selectedSpicy)}${spItem ? ` (${spItem.ko})` : ''} / ${convertScript(selectedSour)}${srItem ? ` (${srItem.ko})` : ''}</div>
+                <div><b>특별요청:</b> ${specs}</div>
+                <hr class="border-amber-300 my-1.5">
+                <div class="font-black text-red-900 text-sm">합계: $${hkd} HKD / ¥${cny} CNY (약 ${krw.toLocaleString('ko-KR')}원)</div>
+            `;
+            document.getElementById('fapiaoModal').classList.remove('hidden');
         }
-        function updatePaidCnyStatus() {
-            const paid = paidBills.reduce((a, b) => a + b, 0);
-            const { cny } = getTotalPrices();
-            const box = document.getElementById('paidStatusBox');
-            if (!box) return;
-            const diff = paid - cny;
-            box.innerHTML = `<span>낸 금액: ¥${paid}</span><span class="${diff >= 0 ? 'text-emerald-700' : 'text-red-700'}">${diff >= 0 ? `거스름돈: ¥${diff}` : `부족: ¥${-diff}`}</span>`;
-        }
+        let pendingQrAmount = 0;
+        let pendingQrMerchant = '홍콩 미센 전문점';
 
-        // 알리페이 당일 500위안 가상 지갑
-        function getAlipayBalance() {
-            const today = new Date().toISOString().slice(0, 10);
-            const savedDate = localStorage.getItem('hk_alipay_date');
-            if (savedDate !== today) {
-                localStorage.setItem('hk_alipay_date', today);
-                localStorage.setItem('hk_alipay_bal', '500');
-                return 500;
+        function selectPayMethod(method) {
+            const cashPanel = document.getElementById('cashPayPanel');
+            const qrPanel = document.getElementById('qrPayPanel');
+            const btnCash = document.getElementById('payBtnCash');
+            const btnQr = document.getElementById('payBtnQr');
+            const isQr = method === 'qr';
+
+            if (cashPanel) cashPanel.classList.toggle('hidden', isQr);
+            if (qrPanel) qrPanel.classList.toggle('hidden', !isQr);
+
+            if (btnCash) {
+                btnCash.classList.toggle('bg-amber-50', !isQr);
+                btnCash.classList.toggle('bg-white', isQr);
+                btnCash.classList.toggle('ring-2', !isQr);
+                btnCash.classList.toggle('ring-amber-400', !isQr);
             }
-            return Number(localStorage.getItem('hk_alipay_bal') || '500');
+            if (btnQr) {
+                btnQr.classList.toggle('bg-sky-50', isQr);
+                btnQr.classList.toggle('bg-white', !isQr);
+                btnQr.classList.toggle('ring-2', isQr);
+                btnQr.classList.toggle('ring-sky-400', isQr);
+            }
+
+            if (isQr) {
+                speakZh('扫码吧。');
+                updateAlipayBalanceUI();
+            } else {
+                speakZh('用现金。');
+                updatePaidCnyStatus();
+            }
         }
-        function updateAlipayBalanceUI() {
-            const el = document.getElementById('alipayBalanceText');
-            if (el) el.textContent = `¥${getAlipayBalance()}`;
+
+        function openQrConfirmModal(amount, merchant) {
+            pendingQrAmount = amount;
+            pendingQrMerchant = merchant || '홍콩 미센 전문점';
+            document.getElementById('qrConfirmMerchant').textContent = pendingQrMerchant;
+            document.getElementById('qrConfirmAmount').textContent = `¥${pendingQrAmount}`;
+            document.getElementById('qrConfirmBalance').textContent = `¥${getAlipayWallet()}`;
+            document.getElementById('qrConfirmModal').classList.remove('hidden');
         }
-        function executeAlipayScanPay() {
-            const { cny: amount } = getTotalPrices();
-            const bal = getAlipayBalance();
-            if (amount > bal) { showToast('당일 가상 잔액(500위안)이 부족합니다.'); return; }
-            const nextBal = bal - amount;
-            localStorage.setItem('hk_alipay_bal', String(nextBal));
+
+        function confirmQrPayment() {
+            const bal = getAlipayWallet();
+            if (pendingQrAmount > bal) {
+                showToast(`잔액이 부족합니다! (남은 잔액: ¥${bal})`);
+                return;
+            }
+            const nextBal = bal - pendingQrAmount;
+            localStorage.setItem('hk_alipay_balance', String(nextBal));
             updateAlipayBalanceUI();
-            const owner = (document.getElementById('alipayOwnerInput')?.value || '').trim() || '손님(미입력)';
+            document.getElementById('qrConfirmModal').classList.add('hidden');
+
             const nowStr = new Date().toLocaleString('ko-KR');
-            const receipt = document.getElementById('alipayReceiptBox');
-            receipt.classList.remove('hidden');
-            receipt.innerHTML = `<div>✅ <b>결제 완료!</b> (${nowStr})</div><div>결제자: <b>${owner}</b> · 금액: <b>¥${amount}</b> · 남은 잔액: <b>¥${nextBal}</b></div>`;
+            const box = document.getElementById('alipayReceiptBox');
+            if (box) {
+                box.classList.remove('hidden');
+                box.innerHTML = `
+                    <div class="font-black text-emerald-800">✅ 支付成功 (QR 결제 완료)</div>
+                    <div><b>받는 사람:</b> ${pendingQrMerchant}</div>
+                    <div><b>결제 금액:</b> ¥${pendingQrAmount} CNY</div>
+                    <div><b>남은 잔액:</b> ¥${nextBal} CNY (당일 기준)</div>
+                    <div><b>결제 시각:</b> ${nowStr}</div>
+                `;
+            }
+
+            // 손님 휴대폰 화면에 결제 완료 풀 모달 표시
+            const sAmt = document.getElementById('qrSuccessAmount');
+            const sDet = document.getElementById('qrSuccessDetails');
+            const txNo = 'ALI' + Date.now().toString().slice(-8);
+            if (sAmt) sAmt.textContent = `¥${pendingQrAmount}`;
+            if (sDet) {
+                sDet.innerHTML = `
+                    <div class="flex justify-between"><span class="text-stone-500">거래 번호</span><span class="font-mono font-bold text-stone-600">${txNo}</span></div>
+                    <div class="flex justify-between"><span class="text-stone-500">받는 사람 (점원)</span><span class="font-bold text-stone-900">${pendingQrMerchant}</span></div>
+                    <div class="flex justify-between"><span class="text-stone-500">결제 수단</span><span class="font-bold text-[#1677FF]">支付宝 Alipay (가상지갑)</span></div>
+                    <div class="flex justify-between"><span class="text-stone-500">결제 시각</span><span class="font-bold text-stone-900">${nowStr}</span></div>
+                    <hr class="border-stone-200 my-1">
+                    <div class="flex justify-between"><span class="text-stone-500">당일 남은 잔액</span><span class="font-black text-emerald-700">¥${nextBal} CNY</span></div>
+                `;
+            }
+            const sModal = document.getElementById('qrSuccessModal');
+            if (sModal) sModal.classList.remove('hidden');
+
             speakZh('支付成功，谢谢！');
+            showToast(`📱 알리페이 ¥${pendingQrAmount} 결제 완료! (잔액 ¥${nextBal})`);
+
             if (sheetWebAppUrl) {
                 fetch(sheetWebAppUrl, {
                     method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
-                        activityType: '알리페이(扫码) 결제', groupOrId: owner, studentName: owner,
-                        titleKo: `결제금액 ¥${amount}`, titleZh: '扫码支付',
-                        ingredients: `잔액 ¥${nextBal}`, method: '扫码', taste: nowStr,
-                        reason: '주문서 실전 결제 연습', health: ''
+                        activityType: '알리페이 QR 결제',
+                        groupOrId: pendingQrMerchant,
+                        studentName: pendingQrMerchant,
+                        titleKo: `¥${pendingQrAmount} 결제 완료`,
+                        titleZh: '扫码支付',
+                        ingredients: `잔액: ¥${nextBal}`,
+                        method: 'QR(Alipay)',
+                        taste: '결제완료',
+                        reason: nowStr,
+                        health: ''
                     })
                 }).catch(() => {});
             }
         }
 
-        // ===== TAB 3 & 4: 나만의 요리 만들기 & 맛 품평회 =====
+        function executeAlipayScanPay() {
+            const { cny } = getTotalPrices();
+            const owner = (document.getElementById('alipayOwnerInput')?.value || '').trim() || '홍콩 미센 점원';
+            openQrConfirmModal(cny, owner);
+        }
+
+        function addPaidCny(val) {
+            paidBills.push(val);
+            updatePaidCnyStatus();
+            renderPaidBillsTray();
+        }
+
+        function resetPaidCny() {
+            paidBills = [];
+            updatePaidCnyStatus();
+            renderPaidBillsTray();
+        }
+
+        function renderPaidBillsTray() {
+            const tray = document.getElementById('paidBillsTray');
+            if (!tray) return;
+            const billColor = { 1: 'bg-emerald-700', 5: 'bg-purple-700', 10: 'bg-sky-700', 20: 'bg-amber-700', 50: 'bg-teal-700', 100: 'bg-rose-700' };
+            const landmark = { 1: '서호 삼담인월', 5: '태산', 10: '장강 삼협', 20: '계림 산수', 50: '포탈라궁', 100: '인민대회당' };
+            tray.innerHTML = paidBills.map((v, idx) => {
+                const isFront = (idx + 1) % 2 === 1;
+                return `
+                <div class="px-3 py-2 rounded-lg text-white ${billColor[v] || 'bg-stone-700'} shadow text-[11px] font-black min-w-[96px] border border-white/40">
+                    <div class="flex justify-between"><span>¥${v}</span><span>${isFront ? '앞면' : '뒷면'}</span></div>
+                    <div class="text-[10px] font-normal mt-0.5">${isFront ? '👨‍🦳 마오쩌둥' : '🏞 ' + (landmark[v] || '중국 명소')}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function updatePaidCnyStatus() {
+            const box = document.getElementById('paidStatusBox');
+            if (!box) return;
+            const { cny } = getTotalPrices();
+            const paid = paidBills.reduce((a, b) => a + b, 0);
+            const diff = paid - cny;
+            const changeEl = diff >= 0
+                ? `<span class="text-emerald-700">거스름돈: ¥${diff}</span>`
+                : `<span class="text-red-700">부족: ¥${Math.abs(diff)}</span>`;
+            box.innerHTML = `<span>낸 금액: ¥${paid}</span>${changeEl}`;
+        }
+
+        function getAlipayWallet() {
+            const today = new Date().toISOString().slice(0, 10);
+            const savedDate = localStorage.getItem('hk_alipay_date');
+            if (savedDate !== today) {
+                localStorage.setItem('hk_alipay_date', today);
+                localStorage.setItem('hk_alipay_balance', '500');
+                return 500;
+            }
+            const bal = Number(localStorage.getItem('hk_alipay_balance'));
+            return Number.isFinite(bal) ? bal : 500;
+        }
+
+        function updateAlipayBalanceUI() {
+            const el = document.getElementById('alipayBalanceText');
+            if (el) el.textContent = `¥${getAlipayWallet()}`;
+            updateAlipayQrCode();
+        }
+
+        function updateAlipayQrCode() {
+            const qrImg = document.getElementById('alipayRealQrImg');
+            if (!qrImg) return;
+            const { cny } = getTotalPrices();
+            const clerk = (document.getElementById('alipayOwnerInput')?.value || '').trim() || '점원';
+            const payUrl = `${window.location.origin}${window.location.pathname}?mode=student&pay=${cny}&from=${encodeURIComponent(clerk)}`;
+            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=1677FF&data=${encodeURIComponent(payUrl)}`;
+        }
+
         function renderCustomVocabGrids() {
             const map = [
                 ['meat', 'catMeatGrid'],
@@ -1140,153 +1404,179 @@ function doPost(e) {
                 ['method', 'catMethodGrid'],
                 ['cut', 'catCutGrid']
             ];
-            map.forEach(([cat, elId]) => {
+            map.forEach(([key, elId]) => {
                 const container = document.getElementById(elId);
                 if (!container) return;
-                container.innerHTML = vocabCategories[cat].map(item => {
-                    const active = selectedCustom[cat].includes(item.zh);
+                container.innerHTML = vocabCategories[key].map(it => {
+                    const active = selectedCustom[key].includes(it.zh);
                     return `
-                    <div class="flex items-center gap-1 rounded-xl border-2 px-2 py-1 text-xs transition ${active ? 'border-red-700 bg-red-50' : 'border-stone-200 bg-white hover:border-red-300'}">
-                        <button type="button" onclick="toggleCustomVocab('${cat}','${item.zh}')" class="text-left">
-                            <span class="font-tc font-black text-stone-900">${item.zh}</span>
-                            <span class="text-[10px] text-red-700 font-bold ml-0.5">${item.py}</span>
-                            <span class="text-[11px] text-stone-600 ml-0.5">(${item.ko})</span>
+                    <div class="inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-1 text-xs font-bold transition ${active ? 'border-red-700 bg-red-50 text-red-900' : 'border-stone-200 bg-white text-stone-700'}">
+                        <button onclick="toggleCustomVocab('${key}','${it.zh}')" class="flex items-center gap-1">
+                            <span class="font-tc">${convertScript(it.zh)}</span>
+                            <span class="text-[10px] text-red-700">${it.py}</span>
+                            <span class="text-[10px] text-stone-500">(${it.ko})</span>
                         </button>
-                        <button type="button" onclick="event.stopPropagation();practiceVocabSpeech('${item.zh}','${item.ko}')" title="발음 따라 말하기 연습" class="ml-1 px-1.5 py-0.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] font-bold">🎤</button>
+                        <button onclick="practiceCustomVocab('${it.zh}')" class="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px]" title="발음 따라 읽기">🎤</button>
                     </div>`;
                 }).join('');
             });
-            updateCustomSelectionSummary();
+            updateCustomDishPreview();
         }
 
-        function toggleCustomVocab(cat, zh) {
+        function toggleCustomVocab(key, zh) {
             speakZh(zh);
-            if (cat === 'method' || cat === 'cut') {
-                selectedCustom[cat] = [zh];
+            if (key === 'method' || key === 'cut') {
+                selectedCustom[key] = [zh];
             } else {
-                selectedCustom[cat] = selectedCustom[cat].includes(zh)
-                    ? selectedCustom[cat].filter(x => x !== zh)
-                    : [...selectedCustom[cat], zh];
+                selectedCustom[key] = selectedCustom[key].includes(zh)
+                    ? selectedCustom[key].filter(x => x !== zh)
+                    : [...selectedCustom[key], zh];
             }
             renderCustomVocabGrids();
         }
 
-        function updateCustomSelectionSummary() {
-            const el = document.getElementById('customSelectionSummary');
-            if (!el) return;
-            const ing = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg, ...selectedCustom.sauce].join(', ') || '미선택';
-            const meth = selectedCustom.method.join(', ') || '미선택';
-            const cut = selectedCustom.cut.join(', ') || '미선택';
-            el.innerHTML = `<b>재료·소스:</b> ${ing} &nbsp;|&nbsp; <b>조리법:</b> ${meth} &nbsp;|&nbsp; <b>칼질법:</b> ${cut}`;
-            updateCustomDishSvgVisual();
-        }
-
-        function updateCustomDishSvgVisual() {
-            const svg = document.getElementById('customDishSvg');
-            if (!svg) return;
-            const emojiMap = {
-                '牛肉':'🥩','猪肉':'🥓','鸡肉':'🍗','鸭肉':'🦆','羊肉':'🍖',
-                '鱼':'🐟','虾':'🦐','鱿鱼':'🦑','蟹':'🦀','贝壳':'🐚',
-                '白菜':'🥬','青菜':'🥦','西红柿':'🍅','土豆':'🥔','洋葱':'🧅','香菜':'🌿','葱':'🌱','豆腐':'🧈','蘑菇':'🍄',
-                '麻辣酱':'🌶️','酱油':'🫗','醋':'🍶','蒜':'🧄'
-            };
-            const allIng = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg, ...selectedCustom.sauce];
-            const icons = allIng.map(x => emojiMap[x] || '✨').slice(0, 6);
-            const zh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
-            const bgColor = selectedCustom.sauce.includes('麻辣酱') ? '#fee2e2' : '#fef3c7';
-            const ringColor = selectedCustom.method.includes('炸') ? '#d97706' : '#991b1b';
-            svg.innerHTML = `
-                <circle cx="100" cy="100" r="88" fill="${bgColor}" stroke="${ringColor}" stroke-width="6"/>
-                <circle cx="100" cy="100" r="70" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="6,4"/>
-                <text x="100" y="92" text-anchor="middle" font-size="${icons.length > 3 ? 22 : 30}">${icons.length ? icons.join('') : '🍲'}</text>
-                <text id="svgDishLabel" x="100" y="130" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c2d12">${zh}</text>
-            `;
-        }
-
-        function practiceVocabSpeech(targetZh, targetKo) {
+        function practiceCustomVocab(zh) {
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) {
-                showToast('음성 인식을 지원하지 않는 브라우저입니다. Chrome을 이용해 주세요.');
-                return;
-            }
-            if (activeRecognition) activeRecognition.stop();
+            if (!SR) { speakZh(zh); showToast('음성 인식을 지원하지 않아 모범 발음을 재생합니다.'); return; }
             const rec = new SR();
             rec.lang = 'zh-CN';
-            rec.interimResults = false;
-            activeRecognition = rec;
-            showToast(`🎤 "${targetZh} (${targetKo})" 따라 말해 보세요!`);
+            showToast(`🎤 "${zh}" 따라 말해 보세요!`);
             rec.onresult = (e) => {
-                const spoken = (e.results[0][0].transcript || '').replace(/[，。！？、\s]/g, '');
-                const ok = spoken.includes(targetZh) || targetZh.includes(spoken);
-                if (ok) {
-                    showToast(`✅ 정확해요! 인식: "${spoken}"`);
-                } else {
-                    showToast(`🔁 다시 도전! 인식: "${spoken}" / 정답: "${targetZh}"`);
-                }
+                const spoken = e.results[0][0].transcript || '';
+                const ok = spoken.includes(zh);
+                showToast(ok ? `✅ 좋아요! "${spoken}"` : `🔄 인식: "${spoken}" (목표: ${zh})`);
             };
-            rec.onerror = () => showToast('마이크 권한을 확인하거나 다시 시도해 주세요.');
             rec.start();
         }
 
         function updateCustomDishPreview() {
             const ko = (document.getElementById('dishTitleKo')?.value || '').trim() || '나만의 특선 요리';
             const zh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
-            document.getElementById('previewDishKo').textContent = ko;
-            document.getElementById('previewDishZh').textContent = zh;
-            document.getElementById('svgDishLabel').textContent = zh;
+            const pZh = document.getElementById('previewDishZh');
+            const pKo = document.getElementById('previewDishKo');
+            if (pZh) pZh.textContent = convertScript(zh);
+            if (pKo) pKo.textContent = ko;
+
+            const sum = document.getElementById('customSelectionSummary');
+            if (sum) {
+                const ing = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg, ...selectedCustom.sauce].map(convertScript).join(', ') || '선택 없음';
+                const meth = selectedCustom.method.map(convertScript).join(', ') || '-';
+                const cut = selectedCustom.cut.map(convertScript).join(', ') || '-';
+                sum.innerHTML = `<b>재료·소스:</b> ${ing} &nbsp;|&nbsp; <b>조리법:</b> ${meth} &nbsp;|&nbsp; <b>칼질법:</b> ${cut}`;
+            }
+            updateCustomDishSvgVisual();
         }
-        function handleCustomDishPhoto(e) {
-            const file = e.target.files?.[0];
+
+        function updateCustomDishSvgVisual() {
+            const svg = document.getElementById('customDishSvg');
+            if (!svg) return;
+            const zh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
+            const emojiMap = {
+                '牛肉':'🥩','猪肉':'🥓','鸡肉':'🍗','鸭肉':'🦆','羊肉':'🍖',
+                '鱼':'🐟','虾':'🍤','鱿鱼':'🦑','蟹':'🦀','贝壳':'🐚',
+                '白菜':'🥬','青菜':'🥦','西红柿':'🍅','土豆':'🥔','洋葱':'🧅','香菜':'🌿','葱':'🌱','豆腐':'🧈','蘑菇':'🍄'
+            };
+            const picked = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg];
+            const icons = picked.map(k => emojiMap[k] || '🥘');
+            const cx = 100, cy = 100, r = 48;
+            const iconNodes = icons.length
+                ? icons.map((ic, i) => {
+                    const angle = (2 * Math.PI * i) / icons.length - Math.PI / 2;
+                    const x = cx + r * Math.cos(angle);
+                    const y = cy + r * Math.sin(angle);
+                    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="22">${ic}</text>`;
+                }).join('')
+                : `<text x="100" y="96" text-anchor="middle" font-size="38">🍲</text>`;
+
+            svg.innerHTML = `
+                <circle cx="100" cy="100" r="88" fill="#fef3c7" stroke="#991b1b" stroke-width="6"/>
+                <circle cx="100" cy="100" r="70" fill="#fde68a" stroke="#d97706" stroke-width="2" stroke-dasharray="6,4"/>
+                ${iconNodes}
+                <text x="100" y="112" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c2d12">${convertScript(zh).slice(0, 8)}</text>
+            `;
+        }
+
+        function handleCustomDishPhoto(event) {
+            const file = event.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = () => {
-                customDishPhotoDataUrl = reader.result;
+            reader.onload = (e) => {
+                customDishPhotoDataUrl = e.target.result;
                 const img = document.getElementById('customDishPhotoPreview');
-                img.src = customDishPhotoDataUrl;
-                img.classList.remove('hidden');
-                document.getElementById('customDishSvg').classList.add('hidden');
+                const svg = document.getElementById('customDishSvg');
+                if (img) { img.src = customDishPhotoDataUrl; img.classList.remove('hidden'); }
+                if (svg) svg.classList.add('hidden');
             };
             reader.readAsDataURL(file);
         }
+
         function clearCustomDishPhoto() {
             customDishPhotoDataUrl = '';
-            document.getElementById('customDishPhotoPreview').classList.add('hidden');
-            document.getElementById('customDishSvg').classList.remove('hidden');
+            const img = document.getElementById('customDishPhotoPreview');
+            const svg = document.getElementById('customDishSvg');
+            if (img) { img.src = ''; img.classList.add('hidden'); }
+            if (svg) svg.classList.remove('hidden');
         }
+
         function submitIndivDishToSheet() {
+            const author = (document.getElementById('tab3AuthorInput')?.value || '').trim() || '익명 셰프';
             const titleKo = (document.getElementById('dishTitleKo')?.value || '').trim() || '나만의 특선 요리';
             const titleZh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
-            const method = selectedCustom.method.join(', ') || '炒';
-            const prep = selectedCustom.cut.join(', ') || '切片';
-            const ingredientsStr = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg, ...selectedCustom.sauce].join(', ');
             const reason = (document.getElementById('dishReason')?.value || '').trim() || '나만의 특별한 레시피!';
-            const health = (document.getElementById('dishHealth')?.value || '').trim() || '영양 균형이 좋습니다.';
-            const ownerLabel = (document.getElementById('tab3AuthorInput')?.value || '').trim() || '개인/모둠';
+            const health = (document.getElementById('dishHealth')?.value || '').trim() || '';
+            const ing = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg, ...selectedCustom.sauce].join(', ');
+            const meth = selectedCustom.method.join(', ');
+            const cut = selectedCustom.cut.join(', ');
 
-            dishes.unshift({ id: 'd_' + Date.now(), group: ownerLabel, titleKo, titleZh, method, prep, ingredients: ingredientsStr, reason, health, photoUrl: customDishPhotoDataUrl });
+            const newDish = {
+                id: 'dish_' + Date.now(),
+                group: author,
+                titleKo,
+                titleZh,
+                reason,
+                health,
+                photoUrl: customDishPhotoDataUrl || '',
+                stars: [],
+                myRating: 0,
+                comments: []
+            };
+            dishes.unshift(newDish);
             localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
             renderReviewGallery();
 
             if (sheetWebAppUrl) {
                 fetch(sheetWebAppUrl, {
                     method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ activityType: '나만의 요리 만들기', groupOrId: ownerLabel, studentName: ownerLabel, titleKo, titleZh, ingredients: ingredientsStr, method, taste: prep, reason, health })
-                }).then(() => showToast(`✅ '${titleKo}' 맛 품평회 등록 및 동일 시트 제출 완료!`));
-            } else {
-                showToast(`✅ '${titleKo}' 요리가 맛 품평회에 등록되었습니다!`);
+                    body: JSON.stringify({
+                        activityType: '나만의 요리 만들기',
+                        groupOrId: author,
+                        studentName: author,
+                        titleKo,
+                        titleZh,
+                        ingredients: ing,
+                        method: `${meth} / 칼질: ${cut}`,
+                        taste: '창작요리',
+                        reason,
+                        health
+                    })
+                }).catch(() => {});
             }
+            showToast(`✅ '${titleKo}' 작품이 맛 품평회에 등록되었습니다!`);
             switchTab(4);
         }
+
         function renderReviewGallery() {
             const el = document.getElementById('reviewGallery');
-            document.getElementById('reviewBadge').textContent = dishes.length;
+            const badge = document.getElementById('reviewBadge');
+            if (badge) badge.textContent = dishes.length;
             if (!el) return;
             if (dishes.length === 0) {
-                el.innerHTML = `<div class="col-span-full text-center py-10 text-stone-400 text-sm">아직 등록된 요리가 없습니다. 3번 탭에서 첫 요리를 만들어 보세요!</div>`;
+                el.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-2xl border border-stone-200 text-stone-400 text-sm">아직 등록된 요리가 없습니다. <b>3. 나만의 요리 만들기</b>에서 첫 작품을 올려보세요!</div>`;
                 return;
             }
             el.innerHTML = dishes.map(d => {
                 const stars = d.stars || [];
+                const lastStar = d.myRating || 0;
                 const avg = stars.length ? (stars.reduce((a, b) => a + b, 0) / stars.length).toFixed(1) : '평가 대기';
                 const comments = d.comments || [];
                 return `
@@ -1295,35 +1585,27 @@ function doPost(e) {
                     <div class="p-4 space-y-2 flex-1 flex flex-col">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold text-red-700">${d.group}</span>
-                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">⭐ ${avg} (${stars.length}명)</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">★ ${avg} (${stars.length}명)</span>
                         </div>
                         <div class="font-tc text-lg font-black text-stone-900">${d.titleZh}</div>
                         <div class="text-sm font-bold text-stone-700">${d.titleKo}</div>
                         <div class="text-xs text-stone-600">${d.reason}</div>
                         <div class="pt-2 border-t border-stone-100 flex items-center gap-1">
                             <span class="text-[11px] font-bold text-stone-500 mr-1">미슐랭 별점:</span>
-                            ${[1,2,3,4,5].map(n => `<button onclick="rateDish('${d.id}', ${n})" class="text-lg hover:scale-125 transition" title="${n}점">⭐</button>`).join('')}
+                            ${[1,2,3,4,5].map(n => `<button onclick="rateDish('${d.id}', ${n})" class="text-2xl hover:scale-125 transition ${n <= lastStar ? 'text-amber-400' : 'text-stone-300'}" title="${n}점">★</button>`).join('')}
                         </div>
-                        <div class="space-y-1 max-h-24 overflow-y-auto text-[11px] bg-stone-50 p-2 rounded-lg">
-                            ${comments.length ? comments.map(c => `<div><b>•</b> ${c}</div>`).join('') : '<div class="text-stone-400">첫 댓글을 남겨보세요!</div>'}
-                        </div>
-                        <div class="flex gap-1.5 pt-1">
-                            <input type="text" id="cmt_${d.id}" placeholder="한줄평 입력..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs outline-none">
-                            <button onclick="addDishComment('${d.id}')" class="px-3 py-1.5 rounded-lg bg-red-800 hover:bg-red-700 text-white text-xs font-bold">등록</button>
+                        <div class="space-y-1 pt-2 border-t border-stone-100 mt-auto">
+                            <div class="max-h-20 overflow-y-auto space-y-1">
+                                ${comments.map(c => `<div class="text-[11px] bg-stone-50 px-2 py-1 rounded text-stone-700">💬 ${c}</div>`).join('')}
+                            </div>
+                            <div class="flex gap-1.5 pt-1">
+                                <input type="text" id="cmt_${d.id}" placeholder="한줄 품평 댓글..." class="flex-1 px-2 py-1 rounded-lg border border-stone-300 text-xs outline-none">
+                                <button onclick="addDishComment('${d.id}')" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-white text-[11px] font-bold">등록</button>
+                            </div>
                         </div>
                     </div>
                 </div>`;
             }).join('');
-        }
-
-        function rateDish(id, n) {
-            const target = dishes.find(x => x.id === id);
-            if (!target) return;
-            if (!target.stars) target.stars = [];
-            target.stars.push(n);
-            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
-            renderReviewGallery();
-            showToast(`⭐ 미슐랭 별점 ${n}점을 남겼습니다!`);
         }
 
         function addDishComment(id) {
@@ -1336,18 +1618,52 @@ function doPost(e) {
             target.comments.push(text);
             localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
             renderReviewGallery();
-            showToast('💬 댓글이 등록되었습니다!');
         }
 
-        // ===== TAB 5: 중국 대표 요리 30선 (대표 사진 즉시 표시) =====
+        function handlePlanPhoto(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                planPhotoDataUrl = e.target.result;
+                const img = document.getElementById('planPhotoPreview');
+                if (img) { img.src = planPhotoDataUrl; img.classList.remove('hidden'); }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function rateDish(id, n) {
+            const target = dishes.find(x => x.id === id);
+            if (!target) return;
+            if (!target.stars) target.stars = [];
+            target.stars.push(n);
+            target.myRating = n;
+            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+            renderReviewGallery();
+            showToast(`⭐ 미슐랭 별점 ${n}점을 부여했습니다!`);
+        }
+
+        // ===== TAB 5: 중국 대표 요리 30선 (실사 사진 즉시 표시 + ???? 깨짐 방지 SVG 폴백) =====
         function renderDishes30() {
             const el = document.getElementById('dishes30Grid');
             if (!el) return;
-            el.innerHTML = dishes30.map(d => {
-                const imgUrl = `https://placehold.co/600x360/fff7ed/9a3412?text=${encodeURIComponent(d.emoji + ' ' + convertScript(d.zh))}`;
+            const dishKw = [
+                'kung,pao,chicken','mapo,tofu','peking,duck','sweet,sour,pork',
+                'dumpling,soup','hotpot,chinese','lanzhou,noodle','tomato,egg',
+                'fish,soup,chinese','braised,pork','pork,stir,fry','shrimp,chinese'
+            ];
+            el.innerHTML = dishes30.map((d, i) => {
+                const imgUrl = `https://loremflickr.com/600/360/${dishKw[i] || 'chinese,food'}?lock=${i + 501}`;
+                const svgFallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+                        <rect width="600" height="360" fill="#fff7ed"/>
+                        <text x="300" y="165" text-anchor="middle" font-size="96">${d.emoji}</text>
+                        <text x="300" y="245" text-anchor="middle" font-size="38" font-weight="bold" fill="#9a3412">${d.zh}</text>
+                    </svg>`
+                );
                 return `
                 <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 card-hover flex flex-col">
-                    <img src="${imgUrl}" alt="${d.ko}" class="w-full h-36 object-cover border-b border-stone-100">
+                    <img src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" alt="${d.ko}" class="w-full h-40 object-cover border-b border-stone-100 bg-amber-50">
                     <div class="p-4 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="text-xl">${d.emoji}</span>
@@ -1362,20 +1678,6 @@ function doPost(e) {
                     </div>
                 </div>`;
             }).join('');
-        }
-
-        // ===== TAB 6: 메뉴 개발 기획서 =====
-        function handlePlanPhoto(e) {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                planPhotoDataUrl = reader.result;
-                const img = document.getElementById('planPhotoPreview');
-                img.src = planPhotoDataUrl;
-                img.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
         }
         function submitProjectPlanToSheet() {
             const author = (document.getElementById('planAuthor')?.value || '').trim();
@@ -1470,6 +1772,21 @@ function doPost(e) {
             renderCustomVocabGrids();
             renderReviewGallery();
             renderDishes30();
+
+            // 학생이 친구(점원)의 알리페이 QR을 휴대폰 카메라로 스캔해서 들어온 경우 자동 결제 창 안내
+            const params = new URLSearchParams(window.location.search);
+            const scanPayAmt = Number(params.get('pay'));
+            const scanFrom = params.get('from');
+            if (scanPayAmt > 0) {
+                switchTab(2);
+                selectPayMethod('qr');
+                const ownerEl = document.getElementById('alipayOwnerInput');
+                if (ownerEl && scanFrom) ownerEl.value = scanFrom;
+                const qrAmtEl = document.getElementById('qrAmountText');
+                if (qrAmtEl) qrAmtEl.textContent = `¥${scanPayAmt}`;
+                openQrConfirmModal(scanPayAmt, scanFrom || '홍콩 미센 점원');
+                showToast(`📱 QR 스캔 완료! ${scanFrom || '점원'}에게 ¥${scanPayAmt} 결제 확인창이 열렸습니다.`);
+            }
         };
     </script>
 </body>
