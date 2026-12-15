@@ -362,11 +362,12 @@
 
         <!-- ==================== TAB 4: 맛 품평회 ==================== -->
         <section id="tab4" class="tab-panel hidden space-y-5">
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-stone-200 flex items-center justify-between">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-xl font-black text-stone-900">🏆 맛 품평회 갤러리</h2>
-                    <p class="text-xs sm:text-sm text-stone-500">3번 탭에서 등록한 나만의 요리가 이곳에 즉시 올라옵니다.</p>
+                    <h2 class="text-xl font-black text-stone-900">🏆 맛 품평회 갤러리 (전체 학급 실시간 공유)</h2>
+                    <p class="text-xs sm:text-sm text-stone-500">3번 탭에서 등록한 나만의 요리가 구글 시트를 통해 교사와 모든 학생 폰에 실시간 공유됩니다.</p>
                 </div>
+                <button type="button" onclick="syncDishesFromSheet(true)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-900 text-xs font-bold shadow transition">🔄 전체 작품 새로고침</button>
             </div>
             <div id="reviewGallery" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
@@ -571,6 +572,49 @@
                         <button onclick="copyGasCode()" class="px-3 py-1 rounded-lg bg-stone-800 text-white font-bold">📋 코드 복사</button>
                     </div>
                     <pre id="gasCodePre" class="p-3 rounded-xl bg-stone-900 text-emerald-300 text-[11px] overflow-x-auto leading-relaxed">function doGet(e) {
+  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : '';
+  if (action === 'get_dishes') {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var rec = ss.getSheetByName('student_records');
+    var list = [];
+    if (rec && rec.getLastRow() > 1) {
+      var rows = rec.getRange(2, 1, rec.getLastRow() - 1, 11).getValues();
+      var dishMap = {};
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var act = String(r[1] || '');
+        if (act === '나만의 요리 만들기') {
+          var key = String(r[2] || '') + '__' + String(r[4] || '');
+          dishMap[key] = {
+            id: 'gs_' + i,
+            key: key,
+            group: String(r[2] || '익명 셰프'),
+            titleKo: String(r[4] || '특선 요리'),
+            titleZh: String(r[5] || '特色料理'),
+            ingredients: String(r[6] || ''),
+            method: String(r[7] || ''),
+            reason: String(r[9] || '나만의 특별한 레시피!'),
+            health: String(r[10] || ''),
+            stars: [],
+            comments: []
+          };
+        } else if (act === '맛품평회_평가') {
+          var targetKey = String(r[4] || '');
+          if (dishMap[targetKey]) {
+            var starVal = Number(r[8]);
+            if (starVal >= 1 && starVal <= 5) dishMap[targetKey].stars.push(starVal);
+            var cmtVal = String(r[9] || '').trim();
+            if (cmtVal) dishMap[targetKey].comments.push(cmtVal);
+          }
+        }
+      }
+      for (var k in dishMap) {
+        list.unshift(dishMap[k]);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, dishes: list }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   return ContentService.createTextOutput("OK: Apps Script 웹 앱이 정상 배포되었습니다.");
 }
 
@@ -923,6 +967,7 @@ function sortClassSheets(ss) {
             const btn = document.getElementById('tabBtn' + n);
             if (panel) panel.classList.remove('hidden');
             if (btn) btn.classList.add('active');
+            if (n === 4) syncDishesFromSheet(false);
         }
 
         function speakZh(text) {
@@ -1643,6 +1688,44 @@ function sortClassSheets(ss) {
         let customDishPhotoDataUrl = '';
         let planPhotoDataUrl = '';
         let dishes = JSON.parse(localStorage.getItem('hk_dishes_v3') || '[]');
+        let myDishRatings = JSON.parse(localStorage.getItem('hk_my_dish_ratings') || '{}');
+
+        function syncDishesFromSheet(notify = false) {
+            const targetUrl = (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/'))
+                ? sheetWebAppUrl
+                : DEFAULT_WEB_APP_URL;
+            const fetchUrl = targetUrl + (targetUrl.includes('?') ? '&' : '?') + 'action=get_dishes&t=' + Date.now();
+            fetch(fetchUrl)
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.ok && Array.isArray(data.dishes)) {
+                        const localPhotos = {};
+                        dishes.forEach(ld => {
+                            const k = (ld.group || '') + '__' + (ld.titleKo || '');
+                            if (ld.photoUrl) localPhotos[k] = ld.photoUrl;
+                        });
+                        const merged = data.dishes.map(gd => {
+                            const k = gd.key || ((gd.group || '') + '__' + (gd.titleKo || ''));
+                            return {
+                                ...gd,
+                                key: k,
+                                photoUrl: localPhotos[k] || '',
+                                myRating: myDishRatings[k] || 0
+                            };
+                        });
+                        // 시트에 아직 올라가지 않은 로컬 전용 항목이 있으면 앞에 유지
+                        const remoteKeys = new Set(merged.map(m => m.key));
+                        const localOnly = dishes.filter(ld => !remoteKeys.has((ld.group || '') + '__' + (ld.titleKo || '')));
+                        dishes = [...localOnly, ...merged];
+                        localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+                        renderReviewGallery();
+                        if (notify) showToast(`🔄 총 ${dishes.length}개의 품평회 작품을 불러왔습니다!`);
+                    }
+                })
+                .catch(() => {
+                    if (notify) showToast('⚠️ 시트에서 작품을 불러오지 못했습니다. Apps Script 새 배포를 확인해 주세요.');
+                });
+        }
 
         function renderCustomVocabGrids() {
             const map = [
@@ -1869,9 +1952,12 @@ function sortClassSheets(ss) {
 
             const newDish = {
                 id: 'dish_' + Date.now(),
+                key: author + '__' + titleKo,
                 group: author,
                 titleKo,
                 titleZh,
+                ingredients: ing,
+                method: `${meth} / 칼질: ${cut}`,
                 reason,
                 health,
                 photoUrl: customDishPhotoDataUrl || '',
@@ -1894,9 +1980,124 @@ function sortClassSheets(ss) {
                 taste: '창작요리',
                 reason,
                 health
+            }).then(() => {
+                setTimeout(() => syncDishesFromSheet(false), 1200);
             }).catch(() => {});
             showToast(`✅ '${titleKo}' 작품이 맛 품평회에 등록되었습니다!`);
             switchTab(4);
+        }
+
+        function renderReviewGallery() {
+            const el = document.getElementById('reviewGallery');
+            const badge = document.getElementById('reviewBadge');
+            if (badge) badge.textContent = dishes.length;
+            if (!el) return;
+            if (dishes.length === 0) {
+                el.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-2xl border border-stone-200 text-stone-400 text-sm">아직 등록된 요리가 없습니다. <b>3. 나만의 요리 만들기</b>에서 첫 작품을 올려보세요!</div>`;
+                return;
+            }
+            el.innerHTML = dishes.map(d => {
+                const stars = d.stars || [];
+                const dishKey = d.key || ((d.group || '') + '__' + (d.titleKo || ''));
+                const lastStar = myDishRatings[dishKey] || d.myRating || 0;
+                const avg = stars.length ? (stars.reduce((a, b) => a + b, 0) / stars.length).toFixed(1) : '평가 대기';
+                const comments = d.comments || [];
+                return `
+                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 flex flex-col">
+                    ${d.photoUrl ? `<img src="${d.photoUrl}" class="w-full h-44 object-cover" alt="${d.titleKo}">` : `<div class="w-full h-36 bg-amber-50 flex items-center justify-center text-5xl">🍲</div>`}
+                    <div class="p-4 space-y-2 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-red-700">${d.group}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">★ ${avg} (${stars.length}명)</span>
+                        </div>
+                        <div class="font-tc text-lg font-black text-stone-900">${d.titleZh}</div>
+                        <div class="text-sm font-bold text-stone-700">${d.titleKo}</div>
+                        ${d.ingredients ? `<div class="text-[11px] text-amber-900 bg-amber-50 px-2 py-1 rounded-lg"><b>재료:</b> ${d.ingredients}</div>` : ''}
+                        <div class="text-xs text-stone-600">${d.reason}</div>
+                        <div class="pt-2 border-t border-stone-100 flex items-center gap-1">
+                            <span class="text-[11px] font-bold text-stone-500 mr-1">미슐랭 별점:</span>
+                            ${[1,2,3,4,5].map(n => `<button onclick="rateDish('${d.id}', ${n})" class="text-2xl hover:scale-125 transition ${n <= lastStar ? 'text-amber-400' : 'text-stone-300'}" title="${n}점">★</button>`).join('')}
+                        </div>
+                        <div class="space-y-1 pt-2 border-t border-stone-100 mt-auto">
+                            <div class="max-h-20 overflow-y-auto space-y-1">
+                                ${comments.map(c => `<div class="text-[11px] bg-stone-50 px-2 py-1 rounded text-stone-700">💬 ${c}</div>`).join('')}
+                            </div>
+                            <div class="flex gap-1.5 pt-1">
+                                <input type="text" id="cmt_${d.id}" placeholder="한줄 품평 댓글..." class="flex-1 px-2 py-1 rounded-lg border border-stone-300 text-xs outline-none">
+                                <button onclick="addDishComment('${d.id}')" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-white text-[11px] font-bold">등록</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function addDishComment(id) {
+            const inp = document.getElementById('cmt_' + id);
+            const text = (inp?.value || '').trim();
+            if (!text) return;
+            const target = dishes.find(x => x.id === id);
+            if (!target) return;
+            if (!target.comments) target.comments = [];
+            const { label } = getLinkedStudentProfile();
+            const taggedText = label ? `${label}: ${text}` : text;
+            target.comments.push(taggedText);
+            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+            renderReviewGallery();
+
+            const dishKey = target.key || ((target.group || '') + '__' + (target.titleKo || ''));
+            postToGoogleSheet({
+                activityType: '맛품평회_평가',
+                groupOrId: label || '익명평가자',
+                studentName: label || '익명평가자',
+                titleKo: dishKey,
+                titleZh: target.titleZh || '',
+                ingredients: '',
+                method: '',
+                taste: '',
+                reason: taggedText,
+                health: ''
+            }).catch(() => {});
+        }
+
+        function handlePlanPhoto(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                planPhotoDataUrl = e.target.result;
+                const img = document.getElementById('planPhotoPreview');
+                if (img) { img.src = planPhotoDataUrl; img.classList.remove('hidden'); }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function rateDish(id, n) {
+            const target = dishes.find(x => x.id === id);
+            if (!target) return;
+            if (!target.stars) target.stars = [];
+            target.stars.push(n);
+            target.myRating = n;
+            const dishKey = target.key || ((target.group || '') + '__' + (target.titleKo || ''));
+            myDishRatings[dishKey] = n;
+            localStorage.setItem('hk_my_dish_ratings', JSON.stringify(myDishRatings));
+            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+            renderReviewGallery();
+            showToast(`⭐ 미슐랭 별점 ${n}점을 부여했습니다!`);
+
+            const { label } = getLinkedStudentProfile();
+            postToGoogleSheet({
+                activityType: '맛품평회_평가',
+                groupOrId: label || '익명평가자',
+                studentName: label || '익명평가자',
+                titleKo: dishKey,
+                titleZh: target.titleZh || '',
+                ingredients: '',
+                method: '',
+                taste: String(n),
+                reason: '',
+                health: ''
+            }).catch(() => {});
         }
 
         function renderReviewGallery() {
@@ -2184,6 +2385,7 @@ function sortClassSheets(ss) {
             renderPaidBillsTray();
             renderCustomVocabGrids();
             renderReviewGallery();
+            syncDishesFromSheet(false);
             renderDishes30();
 
             // 학생이 친구(점원)의 알리페이 QR을 휴대폰 카메라로 스캔해서 들어온 경우 자동 결제 창 안내
