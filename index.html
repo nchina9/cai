@@ -1831,17 +1831,13 @@ function sortClassSheets(ss) {
             updateCustomDishSvgVisual();
         }
 
-        function updateCustomDishSvgVisual() {
-            const svg = document.getElementById('customDishSvg');
-            if (!svg) return;
-            const zh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
+        function buildDishSvgInnerHtml(zhTitle, ingredientsList, methodType, cutType) {
             const emojiMap = {
                 '牛肉':'🥩','猪肉':'🥓','鸡肉':'🍗','鸭肉':'🦆','羊肉':'🍖',
                 '鱼':'🐟','虾':'🍤','鱿鱼':'🦑','蟹':'🦀','贝壳':'🐚',
                 '白菜':'🥬','青菜':'🥦','西红柿':'🍅','土豆':'🥔','洋葱':'🧅','香菜':'🌿','葱':'🌱','豆腐':'🧈','蘑菇':'🍄'
             };
-            const picked = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg];
-            const icons = picked.map(k => emojiMap[k] || '🥘');
+            const icons = (ingredientsList || []).map(k => emojiMap[k]).filter(Boolean);
             const cx = 100, cy = 96, r = 52;
             const iconNodes = icons.length
                 ? icons.map((ic, i) => {
@@ -1852,11 +1848,8 @@ function sortClassSheets(ss) {
                 }).join('')
                 : `<text x="100" y="64" text-anchor="middle" font-size="26">🍲</text>`;
 
-            // 1. 칼질 방법(刀法)에 따른 중앙 재료 모양 그래픽
-            const cutType = selectedCustom.cut[0] || '切片';
             let cutShapeSvg = '';
             if (cutType === '切丁') {
-                // 깍둑 썰기 (정사각형 깍둑이 모양들)
                 cutShapeSvg = `
                     <g fill="#f97316" stroke="#9a3412" stroke-width="1.5">
                         <rect x="78" y="76" width="12" height="12" rx="2"/>
@@ -1866,7 +1859,6 @@ function sortClassSheets(ss) {
                         <rect x="102" y="91" width="12" height="12" rx="2"/>
                     </g>`;
             } else if (cutType === '切丝') {
-                // 채 썰기 (가늘고 긴 채 조각들)
                 cutShapeSvg = `
                     <g stroke-linecap="round" stroke-width="3">
                         <line x1="78" y1="78" x2="120" y2="83" stroke="#ea580c"/>
@@ -1875,7 +1867,6 @@ function sortClassSheets(ss) {
                         <line x1="77" y1="98" x2="121" y2="101" stroke="#ca8a04"/>
                     </g>`;
             } else if (cutType === '切片') {
-                // 납작 썰기 (얇은 겹침 슬라이스)
                 cutShapeSvg = `
                     <g fill="#fb7185" stroke="#9f1239" stroke-width="1.3">
                         <ellipse cx="86" cy="88" rx="11" ry="7" transform="rotate(-15 86 88)"/>
@@ -1883,14 +1874,12 @@ function sortClassSheets(ss) {
                         <ellipse cx="114" cy="88" rx="11" ry="7" transform="rotate(-15 114 88)"/>
                     </g>`;
             } else if (cutType === '切块') {
-                // 덩어리 썰기 (큼직한 다각형 덩어리)
                 cutShapeSvg = `
                     <g fill="#b45309" stroke="#78350f" stroke-width="1.5">
                         <polygon points="78,94 86,77 101,81 97,98"/>
                         <polygon points="103,80 119,77 123,95 106,99" fill="#d97706"/>
                     </g>`;
             } else if (cutType === '切段') {
-                // 토막 썰기 (원통형 토막 모양)
                 cutShapeSvg = `
                     <g fill="#22c55e" stroke="#15803d" stroke-width="1.5">
                         <rect x="76" y="80" width="13" height="19" rx="4"/>
@@ -1898,7 +1887,6 @@ function sortClassSheets(ss) {
                         <rect x="112" y="80" width="13" height="19" rx="4"/>
                     </g>`;
             } else if (cutType === '切末') {
-                // 다지기 (잘게 다진 알갱이들)
                 cutShapeSvg = `
                     <g fill="#dc2626">
                         <circle cx="82" cy="82" r="2.5"/><circle cx="90" cy="79" r="2.5" fill="#16a34a"/>
@@ -1909,11 +1897,8 @@ function sortClassSheets(ss) {
                     </g>`;
             }
 
-            // 2. 조리 방법(烹饪方法)에 따른 시각 효과 (불꽃/수증기/끓는 물/튀김 등)
-            const methodType = selectedCustom.method[0] || '炒';
             let methodEffectSvg = '';
             if (methodType === '蒸') {
-                // 찌기: 모락모락 올라오는 수증기 김 + 하단 끓는 불꽃
                 methodEffectSvg = `
                     <g fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round">
                         <path d="M78,44 Q72,34 78,24"/>
@@ -1922,32 +1907,42 @@ function sortClassSheets(ss) {
                     </g>
                     <text x="100" y="166" text-anchor="middle" font-size="18">♨️🔥♨️</text>`;
             } else if (methodType === '煮' || methodType === '炖') {
-                // 끓이기/조림: 보글보글 기포 + 불꽃
                 methodEffectSvg = `
                     <g fill="#38bdf8" opacity="0.85">
                         <circle cx="72" cy="72" r="4"/><circle cx="128" cy="70" r="3.5"/><circle cx="100" cy="64" r="3"/>
                     </g>
                     <text x="100" y="166" text-anchor="middle" font-size="18">🫧🔥🫧</text>`;
             } else if (methodType === '炒' || methodType === '烤') {
-                // 볶기/굽기: 센 불꽃 효과
                 methodEffectSvg = `<text x="100" y="166" text-anchor="middle" font-size="19">🔥🔥🔥</text>`;
             } else if (methodType === '炸') {
-                // 튀기기: 바삭 황금 기름방울 + 불꽃
                 methodEffectSvg = `<text x="100" y="166" text-anchor="middle" font-size="18">✨🔥✨</text>`;
             } else if (methodType === '拌') {
-                // 무치기/비비기: 젓가락 비빔 표시
                 methodEffectSvg = `<text x="100" y="166" text-anchor="middle" font-size="18">🥢🥗🥢</text>`;
             }
 
-            svg.innerHTML = `
+            const tagLine = (methodType || cutType)
+                ? `<text x="100" y="138" text-anchor="middle" font-size="10" font-weight="bold" fill="#9a3412">[${convertScript(methodType || '炒')} · ${convertScript(cutType || '切片')}]</text>`
+                : '';
+
+            return `
                 <circle cx="100" cy="100" r="90" fill="#fef3c7" stroke="#991b1b" stroke-width="6"/>
                 <circle cx="100" cy="100" r="72" fill="#fde68a" stroke="#d97706" stroke-width="2" stroke-dasharray="6,4"/>
                 ${iconNodes}
                 ${cutShapeSvg}
-                <text x="100" y="122" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c2d12">${convertScript(zh).slice(0, 8)}</text>
-                <text x="100" y="138" text-anchor="middle" font-size="10" font-weight="bold" fill="#9a3412">[${convertScript(methodType)} · ${convertScript(cutType)}]</text>
+                <text x="100" y="122" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c2d12">${convertScript(zhTitle || '特色料理').slice(0, 8)}</text>
+                ${tagLine}
                 ${methodEffectSvg}
             `;
+        }
+
+        function updateCustomDishSvgVisual() {
+            const svg = document.getElementById('customDishSvg');
+            if (!svg) return;
+            const zh = (document.getElementById('dishTitleZh')?.value || '').trim() || '特色料理';
+            const picked = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg];
+            const cutType = selectedCustom.cut[0] || '切片';
+            const methodType = selectedCustom.method[0] || '炒';
+            svg.innerHTML = buildDishSvgInnerHtml(zh, picked, methodType, cutType);
         }
 
         function handleCustomDishPhoto(event) {
@@ -2061,9 +2056,22 @@ function sortClassSheets(ss) {
                 const activeStarCount = stars.length ? Math.round(avgNum) : myStar;
                 const comments = d.comments || [];
                 const ingWithKo = formatIngredientsWithKo(d.ingredients);
+
+                // 구글 시트에 저장된 재료·조리법·칼질법을 파싱하여 3번 탭에서 그린 접시 그래픽 그대로 복원
+                const parsedIngs = (d.ingredients || '').split(',').map(s => s.replace(/\(.*?\)/g, '').trim()).filter(Boolean);
+                const rawMethodStr = String(d.method || '');
+                const methodParts = rawMethodStr.split('/');
+                const parsedMethod = (methodParts[0] || '').trim() || '炒';
+                const parsedCut = methodParts[1] ? methodParts[1].replace('칼질:', '').trim() : '切丁';
+                const dishSvgInner = buildDishSvgInnerHtml(d.titleZh, parsedIngs, parsedMethod, parsedCut);
+
                 return `
                 <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 flex flex-col">
-                    ${d.photoUrl ? `<img src="${d.photoUrl}" class="w-full h-44 object-cover" alt="${d.titleKo}">` : `<div class="w-full h-36 bg-amber-50 flex items-center justify-center text-5xl">🍲</div>`}
+                    ${d.photoUrl
+                        ? `<img src="${d.photoUrl}" class="w-full h-44 object-cover" alt="${d.titleKo}">`
+                        : `<div class="w-full h-44 bg-amber-50/80 flex items-center justify-center py-2 border-b border-amber-100">
+                            <svg viewBox="0 0 200 200" class="w-36 h-36 drop-shadow-sm">${dishSvgInner}</svg>
+                           </div>`}
                     <div class="p-4 space-y-2 flex-1 flex flex-col">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold text-red-700">${d.group}</span>
@@ -2108,18 +2116,269 @@ function sortClassSheets(ss) {
             }
         }
 
+        function addDishComment(id) {
+            const inp = document.getElementById('cmt_' + id);
+            const rawText = (inp?.value || '').trim();
+            if (!rawText) {
+                showToast('💬 댓글 내용을 먼저 입력해 주세요.');
+                return;
+            }
+            const target = dishes.find(x => x.id === id);
+            if (!target) return;
+
+            const { label } = getLinkedStudentProfile();
+            const authorPrefix = label ? `${label}: ` : '';
+            const fullComment = authorPrefix + rawText;
+            const dishKey = target.key || ((target.group || '') + '__' + (target.titleKo || ''));
+
+            if (!target.comments) target.comments = [];
+            target.comments.push(fullComment);
+            if (inp) inp.value = '';
+            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+            renderReviewGallery();
+
+            postToGoogleSheet({
+                activityType: '맛품평회_평가',
+                groupOrId: label || raterDeviceId,
+                studentName: label || '학생',
+                titleKo: dishKey,
+                titleZh: target.titleZh || '',
+                ingredients: '',
+                method: '',
+                taste: '',
+                reason: fullComment,
+                health: ''
+            }).then(() => {
+                setTimeout(() => syncDishesFromSheet(false), 1200);
+            }).catch(() => {});
+
+            showToast('💬 한줄 품평 댓글이 등록되었습니다!');
+        }
+
+        function rateDish(id, n) {
+            const target = dishes.find(x => x.id === id);
+            if (!target) return;
+            const { label } = getLinkedStudentProfile();
+            const raterKey = label || raterDeviceId;
+            const dishKey = target.key || ((target.group || '') + '__' + (target.titleKo || ''));
+
+            const prevStar = myDishRatings[dishKey] || 0;
+            myDishRatings[dishKey] = n;
+            localStorage.setItem('hk_my_dish_ratings', JSON.stringify(myDishRatings));
+
+            if (!target.stars) target.stars = [];
+            if (prevStar > 0 && target.stars.length > 0) {
+                const idx = target.stars.indexOf(prevStar);
+                if (idx >= 0) target.stars[idx] = n;
+                else target.stars.push(n);
+            } else {
+                target.stars.push(n);
+            }
+            target.myRating = n;
+            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
+            renderReviewGallery();
+
+            postToGoogleSheet({
+                activityType: '맛품평회_평가',
+                groupOrId: raterKey,
+                studentName: label || '학생',
+                titleKo: dishKey,
+                titleZh: target.titleZh || '',
+                ingredients: '',
+                method: '',
+                taste: String(n),
+                reason: '',
+                health: ''
+            }).then(() => {
+                setTimeout(() => syncDishesFromSheet(false), 1200);
+            }).catch(() => {});
+
+            showToast(`⭐ 미슐랭 별점 ${n}점을 반영했습니다!`);
+        }
+
+        function handlePlanPhoto(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                planPhotoDataUrl = e.target.result;
+                const img = document.getElementById('planPhotoPreview');
+                if (img) { img.src = planPhotoDataUrl; img.classList.remove('hidden'); }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ===== TAB 5: 중국 대표 요리 30선 =====
+        function renderDishes30() {
+            const el = document.getElementById('dishes30Grid');
+            if (!el) return;
+            el.innerHTML = dishes30.map((d, i) => {
+                const imgUrl = `https://loremflickr.com/600/360/${d.kw || 'chinese,food'}?lock=${i + 501}`;
+                const svgFallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+                        <rect width="600" height="360" fill="#fff7ed"/>
+                        <text x="300" y="165" text-anchor="middle" font-size="96">${d.emoji}</text>
+                        <text x="300" y="245" text-anchor="middle" font-size="38" font-weight="bold" fill="#9a3412">${d.zh}</text>
+                    </svg>`
+                );
+                return `
+                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 card-hover flex flex-col">
+                    <img src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" alt="${d.ko}" class="w-full h-40 object-cover border-b border-stone-100 bg-amber-50">
+                    <div class="p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-red-800">#${i + 1} ${d.emoji}</span>
+                            <div class="flex gap-1.5">
+                                <button onclick="speakZh('${d.zh}')" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-[11px] font-bold">🔊 발음</button>
+                                <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d.zh + ' ' + d.ko)}" class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-[11px] font-bold">🔍 구글 사진</a>
+                            </div>
+                        </div>
+                        <div class="font-tc text-lg font-black">${convertScript(d.zh)} <span class="text-sm font-sans text-stone-700">(${d.ko})</span></div>
+                        <div class="text-xs font-bold text-red-700">${d.py}</div>
+                        <div class="text-xs text-stone-600">${d.desc}</div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function submitProjectPlanToSheet() {
+            const author = (document.getElementById('planAuthor')?.value || '').trim();
+            const nameKo = (document.getElementById('planNameKo')?.value || '').trim();
+            const nameZh = (document.getElementById('planNameZh')?.value || '').trim();
+            if (!author || !nameKo) { showToast('학번/이름과 음식명(한글)을 입력해 주세요.'); return; }
+            postToGoogleSheet({
+                activityType: '메뉴개발기획서(중국인타겟)',
+                groupOrId: author, studentName: author,
+                titleKo: nameKo, titleZh: nameZh,
+                ingredients: document.getElementById('planIngredients')?.value || '',
+                method: document.getElementById('planRecipe')?.value || '',
+                taste: document.getElementById('planFeatures')?.value || '',
+                reason: document.getElementById('planIntent')?.value || '',
+                health: document.getElementById('planTargetReason')?.value || ''
+            }).then(() => showToast(`✅ '${nameKo}' 메뉴 개발 기획서가 구글 시트에 제출되었습니다!`));
+        }
+
+        // ===== 교사 설정 모달 & 시트 연동 =====
+        function openTeacherModal() {
+            document.getElementById('sheetViewUrlInput').value = sheetViewUrl;
+            document.getElementById('sheetWebAppUrlInput').value = sheetWebAppUrl;
+            document.getElementById('teacherModal').classList.remove('hidden');
+        }
+        function closeTeacherModal() { document.getElementById('teacherModal').classList.add('hidden'); }
+        function openLinkedSheet() {
+            if (!sheetViewUrl) { openTeacherModal(); return; }
+            window.open(sheetViewUrl, '_blank', 'noopener');
+        }
+        function saveSheetUrl() {
+            const rawView = (document.getElementById('sheetViewUrlInput')?.value || '').trim();
+            let rawExec = (document.getElementById('sheetWebAppUrlInput')?.value || '').trim();
+            const m = rawExec.match(/https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/);
+            if (m) rawExec = m[0];
+            sheetViewUrl = rawView || sheetViewUrl;
+            sheetWebAppUrl = rawExec || sheetWebAppUrl;
+            localStorage.setItem('hk_sheet_view_url', sheetViewUrl);
+            localStorage.setItem('hk_sheet_webapp_url', sheetWebAppUrl);
+            document.getElementById('sheetWebAppUrlInput').value = sheetWebAppUrl;
+            showToast('✅ 구글 시트 주소가 저장되었습니다!');
+        }
+        function sendTestDataToSheet() {
+            saveSheetUrl();
+            if (!sheetWebAppUrl) { showToast('.../exec 주소를 먼저 입력해 주세요.'); return; }
+            postToGoogleSheet({
+                activityType: '연동 테스트', groupOrId: 'TEST-000', studentName: '교사 테스트',
+                titleKo: '시트 연결 성공!', titleZh: '连接成功', ingredients: '-', method: '-', taste: '-', reason: '연동 테스트 전송', health: ''
+            }).then(() => showToast('🧪 테스트 데이터 전송 완료! 구글 시트를 새로고침해 확인하세요.'));
+        }
+        function checkWebAppDeploy() {
+            saveSheetUrl();
+            if (!sheetWebAppUrl) { showToast('.../exec 주소를 먼저 입력해 주세요.'); return; }
+            window.open(sheetWebAppUrl, '_blank', 'noopener');
+        }
+        function copyGasCode() {
+            const text = document.getElementById('gasCodePre')?.innerText || '';
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('📋 Apps Script 코드가 복사되었습니다!');
+        }
+        function copyStudentLink() {
+            const savedPublicUrl = localStorage.getItem('hk_public_app_url') || '';
+            let url = savedPublicUrl;
+
+            if (!url) {
+                const rawHref = window.location.href;
+                if (rawHref.startsWith('blob:') || rawHref.includes('scf.usercontent.goog')) {
+                    showToast('⚠️ 미리보기 주소는 복사할 수 없습니다. [학생용 QR 보기]에서 실제 배포 주소를 먼저 저장해 주세요!');
+                    openStudentQrModal();
+                    return;
+                }
+                const u = new URL(rawHref);
+                u.search = '?mode=student';
+                url = u.toString();
+            }
+
+            const ta = document.createElement('textarea');
+            ta.value = url;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+
+            showToast('🔗 학생용 링크가 복사되었습니다! 새 탭으로 엽니다.');
+            window.open(url, '_blank', 'noopener');
+        }
+
+        function refreshStudentQrFromInput() {
+            const inp = document.getElementById('studentQrUrlInput');
+            let url = (inp?.value || '').trim();
+            const img = document.getElementById('studentQrModalImg');
+            const txt = document.getElementById('studentQrUrlText');
+            if (!url) {
+                if (img) { img.src = ''; img.classList.add('hidden'); }
+                return;
+            }
+            if (!url.includes('mode=student')) {
+                url += (url.includes('?') ? '&' : '?') + 'mode=student';
+            }
+            const targetApi = (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/')) ? sheetWebAppUrl : DEFAULT_WEB_APP_URL;
+            if (!url.includes('api=')) {
+                url += `&api=${encodeURIComponent(targetApi)}`;
+            }
+            if (inp) inp.value = url;
+            const isTemp = url.includes('scf.usercontent.goog') || url.startsWith('http://localhost') || url.startsWith('blob:') || url.startsWith('null');
+            if (!isTemp) {
+                localStorage.setItem('hk_public_app_url', url);
+            }
+            if (img) {
+                if (isTemp) {
+                    img.src = '';
+                    img.classList.add('hidden');
+                } else {
+                    img.classList.remove('hidden');
+                    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=16&color=000000&bgcolor=ffffff&data=${encodeURIComponent(url)}`;
+                }
+            }
+            if (txt) {
+                if (isTemp) {
+                    txt.innerHTML = `<span class="text-red-700 font-bold">⚠️ 현재 미리보기(blob/임시) 주소는 스마트폰에서 열리지 않습니다.<br>실제 GitHub Pages에 올리시면 본인 저장소 주소가 <b>자동으로</b> 채워집니다!</span>`;
+                } else {
+                    txt.textContent = url;
+                }
+            }
+        }
+
         function openStudentQrModal() {
             const rawHref = window.location.href;
             const isTempHost = rawHref.startsWith('blob:') || rawHref.includes('scf.usercontent.goog') || rawHref.startsWith('http://localhost');
             let url = '';
 
             if (!isTempHost) {
-                // 타교사 등 실제 배포된 사이트(GitHub Pages 등)에서는 현재 저장소 주소를 100% 자동 사용
                 const u = new URL(rawHref);
                 u.search = '?mode=student';
                 url = u.toString();
             } else {
-                // 미리보기 화면에서는 저장된 배포 주소 또는 기본 GitHub Pages 주소(nchina9.github.io/cai/)를 자동 사용
                 url = localStorage.getItem('hk_public_app_url') || DEFAULT_PUBLIC_APP_URL;
             }
 
