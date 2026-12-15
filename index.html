@@ -661,8 +661,14 @@ function sortClassSheets(ss) {
         const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzqL0vRw3cp6gwQO6iK__5uON2f0a-GPpKf3pVm7oj2sZoIYmzsfici1a4nwh4SSZNawg/exec';
         const DEFAULT_PUBLIC_APP_URL = 'https://nchina9.github.io/cai/?mode=student';
 
+        const urlParamsInit = new URLSearchParams(window.location.search);
+        const apiFromUrl = urlParamsInit.get('api');
+        if (apiFromUrl && apiFromUrl.startsWith('https://script.google.com/')) {
+            localStorage.setItem('hk_sheet_webapp_url', apiFromUrl);
+        }
+
         let sheetViewUrl = localStorage.getItem('hk_sheet_view_url') || DEFAULT_SHEET_VIEW_URL;
-        let sheetWebAppUrl = localStorage.getItem('hk_sheet_webapp_url') || DEFAULT_WEB_APP_URL;
+        let sheetWebAppUrl = apiFromUrl || localStorage.getItem('hk_sheet_webapp_url') || DEFAULT_WEB_APP_URL;
 
         // 옛날 배포 주소가 브라우저에 남아 있으면 자동으로 새 주소로 교체
         if (sheetWebAppUrl.includes('AKfycbyQAJZaBGwg4RAC-CV7yGo3fOVKLSIhrHc2csfAPFcNLbK5sJGTaoU_8bZqrLpGZPFoPw')) {
@@ -670,7 +676,30 @@ function sortClassSheets(ss) {
             localStorage.setItem('hk_sheet_webapp_url', sheetWebAppUrl);
         }
 
-        const isStudentMode = new URLSearchParams(window.location.search).get('mode') === 'student';
+        function postToGoogleSheet(payloadObj) {
+            const targetUrl = (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/'))
+                ? sheetWebAppUrl
+                : DEFAULT_WEB_APP_URL;
+            const payload = JSON.stringify(payloadObj);
+            let sentByBeacon = false;
+            try {
+                if (navigator.sendBeacon) {
+                    sentByBeacon = navigator.sendBeacon(targetUrl, new Blob([payload], { type: 'text/plain;charset=utf-8' }));
+                }
+            } catch (e) {
+                sentByBeacon = false;
+            }
+            if (sentByBeacon) return Promise.resolve();
+            return fetch(targetUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: payload
+            });
+        }
+
+        const isStudentMode = urlParamsInit.get('mode') === 'student';
         if (isStudentMode) {
             document.body.classList.add('student-mode');
         }
@@ -1528,23 +1557,18 @@ function sortClassSheets(ss) {
             speakZh('支付成功，谢谢！');
             showToast(`📱 알리페이 ¥${pendingQrAmount} 결제 완료! (잔액 ¥${nextBal})`);
 
-            if (sheetWebAppUrl) {
-                fetch(sheetWebAppUrl, {
-                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        activityType: '알리페이 QR 결제',
-                        groupOrId: pendingQrMerchant,
-                        studentName: pendingQrMerchant,
-                        titleKo: `¥${pendingQrAmount} 결제 완료`,
-                        titleZh: '扫码支付',
-                        ingredients: `잔액: ¥${nextBal}`,
-                        method: 'QR(Alipay)',
-                        taste: '결제완료',
-                        reason: nowStr,
-                        health: ''
-                    })
-                }).catch(() => {});
-            }
+            postToGoogleSheet({
+                activityType: '알리페이 QR 결제',
+                groupOrId: pendingQrMerchant,
+                studentName: pendingQrMerchant,
+                titleKo: `¥${pendingQrAmount} 결제 완료`,
+                titleZh: '扫码支付',
+                ingredients: `잔액: ¥${nextBal}`,
+                method: 'QR(Alipay)',
+                taste: '결제완료',
+                reason: nowStr,
+                health: ''
+            }).catch(() => {});
         }
 
         function executeAlipayScanPay() {
@@ -1616,7 +1640,8 @@ function sortClassSheets(ss) {
             const { cny } = getTotalPrices();
             const clerk = (document.getElementById('alipayOwnerInput')?.value || '').trim() || '점원';
             const u = new URL(window.location.href);
-            u.search = `?mode=student&pay=${cny}&from=${encodeURIComponent(clerk)}`;
+            const targetApi = (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/')) ? sheetWebAppUrl : DEFAULT_WEB_APP_URL;
+            u.search = `?mode=student&pay=${cny}&from=${encodeURIComponent(clerk)}&api=${encodeURIComponent(targetApi)}`;
             qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&color=000000&bgcolor=ffffff&data=${encodeURIComponent(u.toString())}`;
         }
 
@@ -1859,23 +1884,18 @@ function sortClassSheets(ss) {
             localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
             renderReviewGallery();
 
-            if (sheetWebAppUrl) {
-                fetch(sheetWebAppUrl, {
-                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        activityType: '나만의 요리 만들기',
-                        groupOrId: author,
-                        studentName: author,
-                        titleKo,
-                        titleZh,
-                        ingredients: ing,
-                        method: `${meth} / 칼질: ${cut}`,
-                        taste: '창작요리',
-                        reason,
-                        health
-                    })
-                }).catch(() => {});
-            }
+            postToGoogleSheet({
+                activityType: '나만의 요리 만들기',
+                groupOrId: author,
+                studentName: author,
+                titleKo,
+                titleZh,
+                ingredients: ing,
+                method: `${meth} / 칼질: ${cut}`,
+                taste: '창작요리',
+                reason,
+                health
+            }).catch(() => {});
             showToast(`✅ '${titleKo}' 작품이 맛 품평회에 등록되었습니다!`);
             switchTab(4);
         }
@@ -1994,18 +2014,15 @@ function sortClassSheets(ss) {
             const nameKo = (document.getElementById('planNameKo')?.value || '').trim();
             const nameZh = (document.getElementById('planNameZh')?.value || '').trim();
             if (!author || !nameKo) { showToast('학번/이름과 음식명(한글)을 입력해 주세요.'); return; }
-            fetch(sheetWebAppUrl, {
-                method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({
-                    activityType: '메뉴개발기획서(중국인타겟)',
-                    groupOrId: author, studentName: author,
-                    titleKo: nameKo, titleZh: nameZh,
-                    ingredients: document.getElementById('planIngredients')?.value || '',
-                    method: document.getElementById('planRecipe')?.value || '',
-                    taste: document.getElementById('planFeatures')?.value || '',
-                    reason: document.getElementById('planIntent')?.value || '',
-                    health: document.getElementById('planTargetReason')?.value || ''
-                })
+            postToGoogleSheet({
+                activityType: '메뉴개발기획서(중국인타겟)',
+                groupOrId: author, studentName: author,
+                titleKo: nameKo, titleZh: nameZh,
+                ingredients: document.getElementById('planIngredients')?.value || '',
+                method: document.getElementById('planRecipe')?.value || '',
+                taste: document.getElementById('planFeatures')?.value || '',
+                reason: document.getElementById('planIntent')?.value || '',
+                health: document.getElementById('planTargetReason')?.value || ''
             }).then(() => showToast(`✅ '${nameKo}' 메뉴 개발 기획서가 구글 시트에 제출되었습니다!`));
         }
 
@@ -2095,11 +2112,15 @@ function sortClassSheets(ss) {
                 if (img) { img.src = ''; img.classList.add('hidden'); }
                 return;
             }
-            // ?mode=student 중복 방지
+            // ?mode=student 중복 방지 및 교사 시트 웹앱 주소(&api=...) 자동 포함
             if (!url.includes('mode=student')) {
                 url += (url.includes('?') ? '&' : '?') + 'mode=student';
-                if (inp) inp.value = url;
             }
+            const targetApi = (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/')) ? sheetWebAppUrl : DEFAULT_WEB_APP_URL;
+            if (!url.includes('api=')) {
+                url += `&api=${encodeURIComponent(targetApi)}`;
+            }
+            if (inp) inp.value = url;
             const isTemp = url.includes('scf.usercontent.goog') || url.startsWith('http://localhost') || url.startsWith('blob:') || url.startsWith('null');
             if (!isTemp) {
                 localStorage.setItem('hk_public_app_url', url);
