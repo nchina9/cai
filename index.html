@@ -530,6 +530,99 @@
                 <h3 class="text-lg font-black text-stone-900">⚙️ 교사 설정 / 구글 시트 연동</h3>
                 <button onclick="closeTeacherModal()" class="text-stone-400 hover:text-stone-800 text-xl font-bold">✕</button>
             </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="font-bold text-stone-700">1. 내 구글 시트 보기 주소 (바로가기용)</label>
+                    <input type="text" id="sheetViewUrlInput" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300" placeholder="https://docs.google.com/spreadsheets/d/...">
+                </div>
+                <div>
+                    <label class="font-bold text-stone-700">2. Apps Script 웹 앱 주소 (.../exec)</label>
+                    <input type="text" id="sheetWebAppUrlInput" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300" placeholder="https://script.google.com/macros/s/.../exec">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="saveSheetUrl()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold">💾 설정 저장</button>
+                    <button onclick="sendTestDataToSheet()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold">🧪 연동 테스트 데이터 전송</button>
+                    <button onclick="checkWebAppDeploy()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-900 font-bold">🔍 배포 상태 확인</button>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 leading-relaxed">
+                    <b>📌 타교사 안내:</b> 다른 선생님께서 활용하실 때는 반드시 기존 구글 시트의 <b>[파일 → 사본 만들기]</b>로 현재까지의 시트만 복사해 가신 뒤, 본인의 Apps Script를 새 버전으로 배포해 주세요. (이후 학생 기록은 원본 시트에 섞이지 않습니다.)
+                </div>
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-stone-700">3. 구글 시트 Apps Script 코드 (학급별 시트·반별/학번순 자동 정렬)</span>
+                        <button onclick="copyGasCode()" class="px-3 py-1 rounded-lg bg-stone-800 text-white font-bold">📋 코드 복사</button>
+                    </div>
+                    <pre id="gasCodePre" class="p-3 rounded-xl bg-stone-900 text-emerald-300 text-[11px] overflow-x-auto leading-relaxed">function doGet(e) {
+  return ContentService.createTextOutput("OK: Apps Script 웹 앱이 정상 배포되었습니다.");
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var d = JSON.parse(e.postData.contents);
+
+  if (d.type === 'dialogue_test') {
+    var cleanClass = String(d.classLabel || '미분류').replace(/\s+/g, '');
+    var sheetName = '회화테스트_' + cleanClass;
+    var sheet = ss.getSheetByName(sheetName);
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+      sheet.appendRow(['제출시각', '학급', '정렬학번(5자리)', '입력학번', '이름', '도전문항수', '총점(100)', '통과여부', '미흡문항(3점이하)']);
+      sheet.getRange(1, 1, 1, 9).setFontWeight('bold').setBackground('#fef3c7');
+    }
+    sheet.appendRow([
+      new Date().toLocaleString('ko-KR'),
+      cleanClass,
+      d.normId || '',
+      d.rawId || '',
+      d.studentName || '',
+      d.triedCount || 0,
+      d.totalScore || 0,
+      d.passed ? '통과' : '미통과',
+      d.weakItems || '없음'
+    ]);
+    if (sheet.getLastRow() > 2) {
+      sheet.getRange(2, 1, sheet.getLastRow() - 1, 9).sort([{column: 3, ascending: true}]);
+    }
+    sortClassSheets(ss);
+    return ContentService.createTextOutput("OK");
+  }
+
+  var rec = ss.getSheetByName('student_records');
+  if (!rec) {
+    rec = ss.insertSheet('student_records');
+    rec.appendRow(['제출시각', '활동유형', '학번/모둠', '이름', '요리명(한글)', '요리명(중국어)', '재료', '조리법', '특징', '제작이유', '건강효능/비고']);
+  }
+  rec.appendRow([
+    new Date().toLocaleString('ko-KR'),
+    d.activityType || '',
+    d.groupOrId || '',
+    d.studentName || '',
+    d.titleKo || '',
+    d.titleZh || '',
+    d.ingredients || '',
+    d.method || '',
+    d.taste || '',
+    d.reason || '',
+    d.health || ''
+  ]);
+  return ContentService.createTextOutput("OK");
+}
+
+function sortClassSheets(ss) {
+  var sheets = ss.getSheets();
+  var dlgSheets = sheets.filter(function(s) { return s.getName().indexOf('회화테스트_') === 0; });
+  dlgSheets.sort(function(a, b) {
+    return a.getName().localeCompare(b.getName(), 'ko', {numeric: true});
+  });
+  for (var i = 0; i < dlgSheets.length; i++) {
+    ss.setActiveSheet(dlgSheets[i]);
+    ss.moveActiveSheet(i + 1);
+  }
+}</pre>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 20문항 완료 점수 인증서 모달 -->
     <div id="certificateModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
@@ -581,38 +674,85 @@
         if (isStudentMode) {
             document.body.classList.add('student-mode');
         }
-        // ===== 간체/번체 변환 상태 및 기본 매핑 =====
+
+        // ===== 간체 / 번체 변환 =====
         let useSimplified = false;
         const tradToSimpMap = {
-            '米線':'米线','涼拌':'凉拌','小鍋':'小锅','清湯':'清汤','紅腸':'红肠','腸仔':'肠仔',
-            '魚腐':'鱼腐','貢丸':'贡丸','魚蛋':'鱼蛋','芝士腸':'芝士肠','雞中翼':'鸡中翼','雞翼尖':'鸡翼尖',
-            '魚皮餃':'鱼皮饺','豬紅':'猪红','墨魚丸':'墨鱼丸','龍蝦丸':'龙虾丸',
-            '炸醬':'炸酱','油麥菜':'油麦菜','豬皮':'猪皮','雲耳':'云耳','豬潤':'猪润','蘿蔔':'萝卜','鮑片':'鲍片','豬大腸':'猪大肠',
-            '勁辣':'劲辣','蔥':'葱','紙巾':'纸巾','歡迎光臨':'欢迎光临','點什麼':'点什么','幾位':'几位','兩位':'两位',
-            '買單':'买单','現金':'现金','掃碼':'扫码','謝謝':'谢谢','請':'请','選辣':'选辣','選酸':'选酸','特別要求':'特别要求',
-            '雞':'鸡','鴨':'鸭','魚':'鱼','蝦':'虾','魷':'鱿','殼':'壳','蘿':'萝','菜':'菜','湯':'汤','鍋':'锅','麵':'面'
+            '歡':'欢','迎':'迎','光':'光','臨':'临','幾':'几','請':'请','這':'这','裡':'里','問':'问','點':'点',
+            '麼':'么','給':'给','菜':'菜','單':'单','有':'有','吃':'吃','碗':'碗','米':'米','線':'线','辣':'辣',
+            '嗎':'吗','謝':'谢','香':'香','放':'放','蔥':'葱','來':'来','瓶':'瓶','樂':'乐','服':'服','務':'务',
+            '員':'员','水':'水','共':'共','多':'多','少':'少','錢':'钱','現':'现','還':'还','掃':'扫','碼':'码',
+            '真':'真','慢':'慢','走':'走','小':'小','鍋':'锅','涼':'凉','拌':'拌','牛':'牛','筋':'筋','丸':'丸',
+            '紫':'紫','紅':'红','腸':'肠','仔':'仔','腐':'腐','竹':'竹','火':'火','腿':'腿','豆':'豆','卜':'卜',
+            '油':'油','麥':'麦','蟹':'蟹','柳':'柳','魚':'鱼','貢':'贡','蛋':'蛋','唐':'唐','生':'生','芝':'芝',
+            '士':'士','根':'根','雞':'鸡','中':'中','翼':'翼','超':'超','勁':'劲','酸':'酸','普':'普','通':'通',
+            '芽':'芽','肉':'肉','素':'素','食':'食','紙':'纸','巾':'巾','特':'特','色':'色','料':'料','理':'理',
+            '宮':'宫','保':'保','丁':'丁','麻':'麻','婆':'婆','北':'北','京':'京','烤':'烤','鴨':'鸭','糖':'糖',
+            '醋':'醋','脊':'脊','籠':'笼','包':'包','蘭':'兰','州':'州','拉':'拉','麵':'面','西':'西','紅':'红',
+            '柿':'柿','炒':'炒','燒':'烧','絲':'丝','白':'白','灼':'灼','蝦':'虾','東':'东','坡':'坡','擔':'担',
+            '揚':'扬','飯':'饭','餃':'饺','地':'地','三':'三','鮮':'鲜','蒜':'蒜','蓉':'蓉','青':'青','香':'香',
+            '燙':'烫','雲':'云','吞':'吞','回':'回','煮':'煮','片':'片','春':'春','卷':'卷','餅':'饼','炸':'炸',
+            '醬':'酱','羊':'羊','串':'串','葫':'芦','蘆':'芦','豬':'猪','魷':'鱿','貝':'贝','殼':'壳','馬':'马',
+            '鈴':'铃','薯':'薯','洋':'洋','菇':'菇','鹽':'盐','蠔':'蚝','蒸':'蒸','燉':'炖','切':'切','塊':'块',
+            '段':'段','末':'末'
         };
+        const simpToTradMap = Object.fromEntries(Object.entries(tradToSimpMap).map(([t, s]) => [s, t]));
+
         function convertScript(str) {
-            if (!useSimplified || !str) return str;
-            let out = str;
-            Object.entries(tradToSimpMap).forEach(([t, s]) => { out = out.split(t).join(s); });
-            return out;
+            if (!str) return '';
+            const map = useSimplified ? tradToSimpMap : simpToTradMap;
+            return [...String(str)].map(ch => map[ch] || ch).join('');
         }
+
         function toggleScriptVariant() {
             useSimplified = !useSimplified;
             const btn = document.getElementById('scriptToggleBtn');
-            if (btn) btn.textContent = useSimplified ? '简→繁 번체로 보기' : '繁→简 간체로 보기';
+            if (btn) btn.textContent = useSimplified ? '简→繁 번체로 변환' : '繁→简 간체/번체 변환';
             renderDialogues();
             renderOrderForm();
             renderCustomVocabGrids();
             renderDishes30();
-            showToast(useSimplified ? '간체(简体) 표기로 전환했습니다.' : '번체(繁體) 표기로 전환했습니다.');
+            showToast(useSimplified ? '간체자(简体字) 모드로 전환되었습니다.' : '번체자(繁體字) 모드로 전환되었습니다.');
         }
 
-        // 주문서 데이터 (첨부 이미지 기반 확장)
+        // ===== TAB 5 데이터: 중국 대표 요리 30선 =====
+        const dishes30 = [
+            { emoji: '🍗', zh: '宫保鸡丁', py: 'gōng bǎo jī dīng', ko: '궁바오지딩', desc: '닭고기와 땅콩을 매콤달콤하게 볶은 사천 요리', kw: 'kung,pao,chicken' },
+            { emoji: '🌶️', zh: '麻婆豆腐', py: 'má pó dòu fu', ko: '마파두부', desc: '얼얼한 마라 소스와 부드러운 두부의 조화', kw: 'mapo,tofu' },
+            { emoji: '🦆', zh: '北京烤鸭', py: 'běi jīng kǎo yā', ko: '베이징덕', desc: '바삭한 껍질이 일품인 베이징 대표 오리구이', kw: 'peking,duck' },
+            { emoji: '🥩', zh: '糖醋里脊', py: 'táng cù lǐ jǐ', ko: '탕추리지', desc: '새콤달콤한 소스를 입힌 돼지고기 안심 튀김', kw: 'sweet,sour,pork' },
+            { emoji: '🥟', zh: '小笼包', py: 'xiǎo lóng bāo', ko: '샤오롱바오', desc: '따뜻한 육즙이 가득한 상하이식 만두', kw: 'dumpling,soup' },
+            { emoji: '🍲', zh: '火锅', py: 'huǒ guō', ko: '훠궈', desc: '다양한 육수에 재료와 소스를 곁들여 먹는 전골', kw: 'hotpot,chinese' },
+            { emoji: '🍜', zh: '兰州拉面', py: 'lán zhōu lā miàn', ko: '란저우 라면', desc: '맑은 소고기 육수와 쫄깃한 수타면', kw: 'lanzhou,noodle' },
+            { emoji: '🍳', zh: '西红柿炒鸡蛋', py: 'xī hóng shì chǎo jī dàn', ko: '토마토 달걀볶음', desc: '중국인이 가장 사랑하는 대표 가정식', kw: 'tomato,egg' },
+            { emoji: '🐟', zh: '酸菜鱼', py: 'suān cài yú', ko: '쏸차이위', desc: '새콤한 절임 채소와 부드러운 생선탕', kw: 'fish,soup,chinese' },
+            { emoji: '🍖', zh: '红烧肉', py: 'hóng shāo ròu', ko: '홍샤오로우', desc: '달콤짭짤한 간장 양념에 푹 조린 삼겹살', kw: 'braised,pork' },
+            { emoji: '🥦', zh: '鱼香肉丝', py: 'yú xiāng ròu sī', ko: '위샹로우스', desc: '새콤달콤 매콤한 소스로 볶은 돼지고기 채', kw: 'pork,stir,fry' },
+            { emoji: '🍤', zh: '白灼虾', py: 'bái zhuó xiā', ko: '바이줘샤', desc: '신선한 새우를 데쳐 간장 소스에 찍어 먹는 광둥 요리', kw: 'shrimp,chinese' },
+            { emoji: '🥓', zh: '东坡肉', py: 'dōng pō ròu', ko: '동파육', desc: '소동파가 즐겨 먹던 부드럽고 윤기 흐르는 항저우 삼겹살 조림', kw: 'dongpo,pork,belly' },
+            { emoji: '🥩', zh: '锅包肉', py: 'guō bāo ròu', ko: '꿔바로우', desc: '바삭하게 튀긴 돼지고기에 새콤달콤한 소스를 입힌 동북 요리', kw: 'crispy,pork,chinese' },
+            { emoji: '🍜', zh: '担担面', py: 'dàn dàn miàn', ko: '탄탄면', desc: '고소한 참깨 땅콩 소스와 매콤한 고추기름을 비빈 사천 면 요리', kw: 'dan,dan,noodles' },
+            { emoji: '🍚', zh: '扬州炒饭', py: 'yáng zhōu chǎo fàn', ko: '양저우 볶음밥', desc: '새우, 햄, 달걀, 완두콩을 넣어 고슬고슬하게 볶아낸 대표 볶음밥', kw: 'yangzhou,fried,rice' },
+            { emoji: '🥟', zh: '虾饺', py: 'xiā jiǎo', ko: '하가우 (새우딤섬)', desc: '투명하고 쫄깃한 피 속에 통새우가 꽉 찬 광둥식 딤섬', kw: 'dimsum,shrimp,dumpling' },
+            { emoji: '🍆', zh: '地三鲜', py: 'dì sān xiān', ko: '지삼선', desc: '감자, 가지, 피망을 튀겨 짭짤한 간장 소스에 볶은 동북 요리', kw: 'eggplant,potato,chinese' },
+            { emoji: '🥬', zh: '蒜蓉青菜', py: 'suàn róng qīng cài', ko: '마늘 청경채 볶음', desc: '다진 마늘 향을 입혀 아삭하게 볶아낸 건강한 채소 요리', kw: 'bok,choy,garlic' },
+            { emoji: '🔥', zh: '麻辣香锅', py: 'má là xiāng guō', ko: '마라샹궈', desc: '원하는 채소와 고기를 얼얼한 마라 양념에 센 불로 볶아낸 요리', kw: 'mala,xiangguo,spicy' },
+            { emoji: '🥣', zh: '麻辣烫', py: 'má là tàng', ko: '마라탕', desc: '사골 육수에 마라 소스와 다양한 재료를 넣어 끓여 먹는 탕 요리', kw: 'malatang,soup' },
+            { emoji: '🥟', zh: '云吞面', py: 'yún tūn miàn', ko: '완탕면', desc: '새우 완탕과 쫄깃한 에그 누들을 맑은 육수에 말아낸 홍콩식 면', kw: 'wonton,noodle,soup' },
+            { emoji: '🌶️', zh: '回锅肉', py: 'huí guō ròu', ko: '회과육', desc: '삶은 삼겹살을 얇게 썰어 두반장과 함께 다시 볶아낸 사천 요리', kw: 'twice,cooked,pork' },
+            { emoji: '🥩', zh: '水煮肉片', py: 'shuǐ zhǔ ròu piàn', ko: '수주육편', desc: '매운 고추기름 육수에 부드러운 돼지고기 편을 익혀낸 사천 대표 요리', kw: 'spicy,boiled,pork' },
+            { emoji: '🥟', zh: '水饺', py: 'shuǐ jiǎo', ko: '물만두', desc: '명절이나 기쁜 날 가족이 함께 빚어 끓는 물에 삶아 먹는 만두', kw: 'chinese,boiled,dumplings' },
+            { emoji: '🥢', zh: '春卷', py: 'chūn juǎn', ko: '춘권', desc: '얇은 밀전병에 채소와 고기를 말아 바삭하게 튀겨낸 요리', kw: 'spring,rolls,chinese' },
+            { emoji: '🥞', zh: '葱油饼', py: 'cōng yóu bǐng', ko: '총유병 (파기름전병)', desc: '파와 기름을 넣고 겹겹이 구워 겉바속촉한 중국식 길거리 전병', kw: 'scallion,pancake' },
+            { emoji: '🍜', zh: '炸酱面', py: 'zhá jiàng miàn', ko: '베이징 자장면', desc: '춘장 고기 소스와 오이채·콩나물을 면에 비벼 먹는 베이징 가정식', kw: 'zhajiangmian,noodles' },
+            { emoji: '🍢', zh: '羊肉串', py: 'yáng ròu chuàn', ko: '양꼬치', desc: '큐민(쯔란)과 고춧가루를 뿌려 숯불에 구워 먹는 꼬치구이', kw: 'lamb,skewers,bbq' },
+            { emoji: '🍓', zh: '糖葫芦', py: 'táng hú lu', ko: '탕후루', desc: '산사나무 열매나 딸기에 설탕 시럽을 입혀 바삭하게 굳힌 전통 간식', kw: 'tanghulu,candied,fruit' }
+        ];
+
+        // ===== TAB 2: 주문서 메뉴 데이터 =====
         const baseItems = [
-            { code: 'H1', zh: '小鍋米線', py: 'xiǎo guō mǐ xiàn', ko: '작은 냄비 쌀국수', price: 26, desc: '홍콩식 대표 얼큰/담백 작은 냄비 쌀국수' },
-            { code: 'H2', zh: '涼拌米線', py: 'liáng bàn mǐ xiàn', ko: '비빔 냉쌀국수', price: 26, desc: '새콤매콤한 소스에 비벼 먹는 시원한 쌀국수' }
+            { code: 'H1', zh: '小鍋米線', py: 'xiǎo guō mǐ xiàn', ko: '작은 냄비 쌀국수', price: 26 },
+            { code: 'H2', zh: '涼拌米線', py: 'liáng bàn mǐ xiàn', ko: '비빔 쌀국수', price: 26 }
         ];
         const toppingItems = [
             { code: 'A1', zh: '牛筋丸', py: 'niú jīn wán', ko: '소 힘줄 완자', price: 6, desc: '탱글탱글한 식감의 소고기 완자' },
@@ -926,22 +1066,6 @@
             };
             rec.start();
         }
-
-        // ===== TAB 5 데이터: 중국 대표 요리 30선 (기본) =====
-        const dishes30 = [
-            { emoji: '🍗', zh: '宫保鸡丁', py: 'gōng bǎo jī dīng', ko: '궁바오지딩', desc: '닭고기와 땅콩을 매콤달콤하게 볶은 사천 요리' },
-            { emoji: '🌶️', zh: '麻婆豆腐', py: 'má pó dòu fu', ko: '마파두부', desc: '얼얼한 마라 소스와 부드러운 두부의 조화' },
-            { emoji: '🦆', zh: '北京烤鸭', py: 'běi jīng kǎo yā', ko: '베이징덕', desc: '바삭한 껍질이 일품인 베이징 대표 오리구이' },
-            { emoji: '🥩', zh: '糖醋里脊', py: 'táng cù lǐ jǐ', ko: '탕추리지', desc: '새콤달콤한 소스를 입힌 돼지고기 안심 튀김' },
-            { emoji: '🥟', zh: '小笼包', py: 'xiǎo lóng bāo', ko: '샤오롱바오', desc: '따뜻한 육즙이 가득한 상하이식 만두' },
-            { emoji: '🍲', zh: '火锅', py: 'huǒ guō', ko: '훠궈', desc: '다양한 육수에 재료와 소스를 곁들여 먹는 전골' },
-            { emoji: '🍜', zh: '兰州拉面', py: 'lán zhōu lā miàn', ko: '란저우 라면', desc: '맑은 소고기 육수와 쫄깃한 수타면' },
-            { emoji: '🍳', zh: '西红柿炒鸡蛋', py: 'xī hóng shì chǎo jī dàn', ko: '토마토 달걀볶음', desc: '중국인이 가장 사랑하는 대표 가정식' },
-            { emoji: '🐟', zh: '酸菜鱼', py: 'suān cài yú', ko: '쏸차이위', desc: '새콤한 절임 채소와 부드러운 생선탕' },
-            { emoji: '🍖', zh: '红烧肉', py: 'hóng shāo ròu', ko: '홍샤오로우', desc: '달콤짭짤한 간장 양념에 푹 조린 삼겹살' },
-            { emoji: '🥦', zh: '鱼香肉丝', py: 'yú xiāng ròu sī', ko: '위샹로우스', desc: '새콤달콤 매콤한 소스로 볶은 돼지고기 채' },
-            { emoji: '🍤', zh: '白灼虾', py: 'bái zhuó xiā', ko: '바이줘샤', desc: '신선한 새우를 데쳐 간장 소스에 찍어 먹는 광둥 요리' }
-        ];
 
         function updateDlgTestSummary() {
             const total = Object.values(dlgScores).reduce((a, b) => a + b, 0);
@@ -1579,21 +1703,111 @@
             };
             const picked = [...selectedCustom.meat, ...selectedCustom.seafood, ...selectedCustom.veg];
             const icons = picked.map(k => emojiMap[k] || '🥘');
-            const cx = 100, cy = 100, r = 48;
+            const cx = 100, cy = 96, r = 52;
             const iconNodes = icons.length
                 ? icons.map((ic, i) => {
                     const angle = (2 * Math.PI * i) / icons.length - Math.PI / 2;
                     const x = cx + r * Math.cos(angle);
                     const y = cy + r * Math.sin(angle);
-                    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="22">${ic}</text>`;
+                    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="20">${ic}</text>`;
                 }).join('')
-                : `<text x="100" y="96" text-anchor="middle" font-size="38">🍲</text>`;
+                : `<text x="100" y="64" text-anchor="middle" font-size="26">🍲</text>`;
+
+            // 1. 칼질 방법(刀法)에 따른 중앙 재료 모양 그래픽
+            const cutType = selectedCustom.cut[0] || '切片';
+            let cutShapeSvg = '';
+            if (cutType === '切丁') {
+                // 깍둑 썰기 (정사각형 깍둑이 모양들)
+                cutShapeSvg = `
+                    <g fill="#f97316" stroke="#9a3412" stroke-width="1.5">
+                        <rect x="78" y="76" width="12" height="12" rx="2"/>
+                        <rect x="94" y="74" width="12" height="12" rx="2" fill="#ef4444"/>
+                        <rect x="110" y="77" width="12" height="12" rx="2" fill="#eab308"/>
+                        <rect x="85" y="91" width="12" height="12" rx="2" fill="#22c55e"/>
+                        <rect x="102" y="91" width="12" height="12" rx="2"/>
+                    </g>`;
+            } else if (cutType === '切丝') {
+                // 채 썰기 (가늘고 긴 채 조각들)
+                cutShapeSvg = `
+                    <g stroke-linecap="round" stroke-width="3">
+                        <line x1="78" y1="78" x2="120" y2="83" stroke="#ea580c"/>
+                        <line x1="76" y1="85" x2="122" y2="88" stroke="#16a34a"/>
+                        <line x1="80" y1="92" x2="118" y2="95" stroke="#dc2626"/>
+                        <line x1="77" y1="98" x2="121" y2="101" stroke="#ca8a04"/>
+                    </g>`;
+            } else if (cutType === '切片') {
+                // 납작 썰기 (얇은 겹침 슬라이스)
+                cutShapeSvg = `
+                    <g fill="#fb7185" stroke="#9f1239" stroke-width="1.3">
+                        <ellipse cx="86" cy="88" rx="11" ry="7" transform="rotate(-15 86 88)"/>
+                        <ellipse cx="100" cy="87" rx="11" ry="7" transform="rotate(-15 100 87)" fill="#fda4af"/>
+                        <ellipse cx="114" cy="88" rx="11" ry="7" transform="rotate(-15 114 88)"/>
+                    </g>`;
+            } else if (cutType === '切块') {
+                // 덩어리 썰기 (큼직한 다각형 덩어리)
+                cutShapeSvg = `
+                    <g fill="#b45309" stroke="#78350f" stroke-width="1.5">
+                        <polygon points="78,94 86,77 101,81 97,98"/>
+                        <polygon points="103,80 119,77 123,95 106,99" fill="#d97706"/>
+                    </g>`;
+            } else if (cutType === '切段') {
+                // 토막 썰기 (원통형 토막 모양)
+                cutShapeSvg = `
+                    <g fill="#22c55e" stroke="#15803d" stroke-width="1.5">
+                        <rect x="76" y="80" width="13" height="19" rx="4"/>
+                        <rect x="94" y="78" width="13" height="19" rx="4" fill="#4ade80"/>
+                        <rect x="112" y="80" width="13" height="19" rx="4"/>
+                    </g>`;
+            } else if (cutType === '切末') {
+                // 다지기 (잘게 다진 알갱이들)
+                cutShapeSvg = `
+                    <g fill="#dc2626">
+                        <circle cx="82" cy="82" r="2.5"/><circle cx="90" cy="79" r="2.5" fill="#16a34a"/>
+                        <circle cx="99" cy="83" r="2.5"/><circle cx="108" cy="80" r="2.5" fill="#eab308"/>
+                        <circle cx="116" cy="84" r="2.5"/><circle cx="85" cy="91" r="2.5" fill="#eab308"/>
+                        <circle cx="95" cy="93" r="2.5" fill="#16a34a"/><circle cx="104" cy="91" r="2.5"/>
+                        <circle cx="113" cy="93" r="2.5" fill="#16a34a"/>
+                    </g>`;
+            }
+
+            // 2. 조리 방법(烹饪方法)에 따른 시각 효과 (불꽃/수증기/끓는 물/튀김 등)
+            const methodType = selectedCustom.method[0] || '炒';
+            let methodEffectSvg = '';
+            if (methodType === '蒸') {
+                // 찌기: 모락모락 올라오는 수증기 김 + 하단 끓는 불꽃
+                methodEffectSvg = `
+                    <g fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round">
+                        <path d="M78,44 Q72,34 78,24"/>
+                        <path d="M100,40 Q94,30 100,20"/>
+                        <path d="M122,44 Q116,34 122,24"/>
+                    </g>
+                    <text x="100" y="166" text-anchor="middle" font-size="18">♨️🔥♨️</text>`;
+            } else if (methodType === '煮' || methodType === '炖') {
+                // 끓이기/조림: 보글보글 기포 + 불꽃
+                methodEffectSvg = `
+                    <g fill="#38bdf8" opacity="0.85">
+                        <circle cx="72" cy="72" r="4"/><circle cx="128" cy="70" r="3.5"/><circle cx="100" cy="64" r="3"/>
+                    </g>
+                    <text x="100" y="166" text-anchor="middle" font-size="18">🫧🔥🫧</text>`;
+            } else if (methodType === '炒' || methodType === '烤') {
+                // 볶기/굽기: 센 불꽃 효과
+                methodEffectSvg = `<text x="100" y="166" text-anchor="middle" font-size="19">🔥🔥🔥</text>`;
+            } else if (methodType === '炸') {
+                // 튀기기: 바삭 황금 기름방울 + 불꽃
+                methodEffectSvg = `<text x="100" y="166" text-anchor="middle" font-size="18">✨🔥✨</text>`;
+            } else if (methodType === '拌') {
+                // 무치기/비비기: 젓가락 비빔 표시
+                methodEffectSvg = `<text x="100" y="166" text-anchor="middle" font-size="18">🥢🥗🥢</text>`;
+            }
 
             svg.innerHTML = `
-                <circle cx="100" cy="100" r="88" fill="#fef3c7" stroke="#991b1b" stroke-width="6"/>
-                <circle cx="100" cy="100" r="70" fill="#fde68a" stroke="#d97706" stroke-width="2" stroke-dasharray="6,4"/>
+                <circle cx="100" cy="100" r="90" fill="#fef3c7" stroke="#991b1b" stroke-width="6"/>
+                <circle cx="100" cy="100" r="72" fill="#fde68a" stroke="#d97706" stroke-width="2" stroke-dasharray="6,4"/>
                 ${iconNodes}
-                <text x="100" y="112" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c2d12">${convertScript(zh).slice(0, 8)}</text>
+                ${cutShapeSvg}
+                <text x="100" y="122" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c2d12">${convertScript(zh).slice(0, 8)}</text>
+                <text x="100" y="138" text-anchor="middle" font-size="10" font-weight="bold" fill="#9a3412">[${convertScript(methodType)} · ${convertScript(cutType)}]</text>
+                ${methodEffectSvg}
             `;
         }
 
@@ -1748,13 +1962,8 @@
         function renderDishes30() {
             const el = document.getElementById('dishes30Grid');
             if (!el) return;
-            const dishKw = [
-                'kung,pao,chicken','mapo,tofu','peking,duck','sweet,sour,pork',
-                'dumpling,soup','hotpot,chinese','lanzhou,noodle','tomato,egg',
-                'fish,soup,chinese','braised,pork','pork,stir,fry','shrimp,chinese'
-            ];
             el.innerHTML = dishes30.map((d, i) => {
-                const imgUrl = `https://loremflickr.com/600/360/${dishKw[i] || 'chinese,food'}?lock=${i + 501}`;
+                const imgUrl = `https://loremflickr.com/600/360/${d.kw || 'chinese,food'}?lock=${i + 501}`;
                 const svgFallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
                     `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
                         <rect width="600" height="360" fill="#fff7ed"/>
@@ -1767,7 +1976,7 @@
                     <img src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" alt="${d.ko}" class="w-full h-40 object-cover border-b border-stone-100 bg-amber-50">
                     <div class="p-4 space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="text-xl">${d.emoji}</span>
+                            <span class="text-xs font-black text-red-800">#${i + 1} ${d.emoji}</span>
                             <div class="flex gap-1.5">
                                 <button onclick="speakZh('${d.zh}')" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-[11px] font-bold">🔊 발음</button>
                                 <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d.zh + ' ' + d.ko)}" class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-[11px] font-bold">🔍 구글 사진</a>
