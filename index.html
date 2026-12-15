@@ -601,14 +601,26 @@
         } else if (act === '맛품평회_평가') {
           var targetKey = String(r[4] || '');
           if (dishMap[targetKey]) {
+            var raterId = String(r[2] || r[3] || ('anon_' + i));
             var starVal = Number(r[8]);
-            if (starVal >= 1 && starVal <= 5) dishMap[targetKey].stars.push(starVal);
+            if (starVal >= 1 && starVal <= 5) {
+              if (!dishMap[targetKey].raterMap) dishMap[targetKey].raterMap = {};
+              dishMap[targetKey].raterMap[raterId] = starVal;
+            }
             var cmtVal = String(r[9] || '').trim();
             if (cmtVal) dishMap[targetKey].comments.push(cmtVal);
           }
         }
       }
       for (var k in dishMap) {
+        if (dishMap[k].raterMap) {
+          var finalStars = [];
+          for (var rk in dishMap[k].raterMap) {
+            finalStars.push(dishMap[k].raterMap[rk]);
+          }
+          dishMap[k].stars = finalStars;
+          delete dishMap[k].raterMap;
+        }
         list.unshift(dishMap[k]);
       }
     }
@@ -1689,6 +1701,11 @@ function sortClassSheets(ss) {
         let planPhotoDataUrl = '';
         let dishes = JSON.parse(localStorage.getItem('hk_dishes_v3') || '[]');
         let myDishRatings = JSON.parse(localStorage.getItem('hk_my_dish_ratings') || '{}');
+        let raterDeviceId = localStorage.getItem('hk_rater_device_id');
+        if (!raterDeviceId) {
+            raterDeviceId = 'dev_' + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem('hk_rater_device_id', raterDeviceId);
+        }
 
         function syncDishesFromSheet(notify = false) {
             const targetUrl = (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/'))
@@ -2014,8 +2031,10 @@ function sortClassSheets(ss) {
             el.innerHTML = dishes.map(d => {
                 const stars = d.stars || [];
                 const dishKey = d.key || ((d.group || '') + '__' + (d.titleKo || ''));
-                const lastStar = myDishRatings[dishKey] || d.myRating || 0;
-                const avg = stars.length ? (stars.reduce((a, b) => a + b, 0) / stars.length).toFixed(1) : '평가 대기';
+                const myStar = myDishRatings[dishKey] || 0;
+                const avgNum = stars.length ? (stars.reduce((a, b) => a + b, 0) / stars.length) : 0;
+                const avgText = stars.length ? avgNum.toFixed(1) : '평가 대기';
+                const activeStarCount = stars.length ? Math.round(avgNum) : myStar;
                 const comments = d.comments || [];
                 return `
                 <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 flex flex-col">
@@ -2023,15 +2042,18 @@ function sortClassSheets(ss) {
                     <div class="p-4 space-y-2 flex-1 flex flex-col">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold text-red-700">${d.group}</span>
-                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">★ ${avg} (${stars.length}명)</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">★ ${avgText} (${stars.length}명)</span>
                         </div>
                         <div class="font-tc text-lg font-black text-stone-900">${d.titleZh}</div>
                         <div class="text-sm font-bold text-stone-700">${d.titleKo}</div>
                         ${d.ingredients ? `<div class="text-[11px] text-amber-900 bg-amber-50 px-2 py-1 rounded-lg"><b>재료:</b> ${d.ingredients}</div>` : ''}
                         <div class="text-xs text-stone-600">${d.reason}</div>
-                        <div class="pt-2 border-t border-stone-100 flex items-center gap-1">
-                            <span class="text-[11px] font-bold text-stone-500 mr-1">미슐랭 별점:</span>
-                            ${[1,2,3,4,5].map(n => `<button onclick="rateDish('${d.id}', ${n})" class="text-2xl hover:scale-125 transition ${n <= lastStar ? 'text-amber-400' : 'text-stone-300'}" title="${n}점">★</button>`).join('')}
+                        <div class="pt-2 border-t border-stone-100 flex items-center justify-between gap-1">
+                            <div class="flex items-center gap-1">
+                                <span class="text-[11px] font-bold text-stone-500 mr-1">미슐랭 별점:</span>
+                                ${[1,2,3,4,5].map(n => `<button onclick="rateDish('${d.id}', ${n})" class="text-2xl hover:scale-125 transition ${n <= activeStarCount ? 'text-amber-400' : 'text-stone-300'}" title="${n}점 주기">★</button>`).join('')}
+                            </div>
+                            ${myStar ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">내 평가: ★${myStar}</span>` : ''}
                         </div>
                         <div class="space-y-1 pt-2 border-t border-stone-100 mt-auto">
                             <div class="max-h-20 overflow-y-auto space-y-1">
@@ -2093,19 +2115,25 @@ function sortClassSheets(ss) {
             const target = dishes.find(x => x.id === id);
             if (!target) return;
             if (!target.stars) target.stars = [];
+            const dishKey = target.key || ((target.group || '') + '__' + (target.titleKo || ''));
+            const prevStar = myDishRatings[dishKey] || 0;
+            if (prevStar > 0) {
+                const idx = target.stars.indexOf(prevStar);
+                if (idx > -1) target.stars.splice(idx, 1);
+            }
             target.stars.push(n);
             target.myRating = n;
-            const dishKey = target.key || ((target.group || '') + '__' + (target.titleKo || ''));
             myDishRatings[dishKey] = n;
             localStorage.setItem('hk_my_dish_ratings', JSON.stringify(myDishRatings));
             localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
             renderReviewGallery();
-            showToast(`⭐ 미슐랭 별점 ${n}점을 부여했습니다!`);
+            showToast(`⭐ 미슐랭 별점 ${n}점을 반영했습니다!`);
 
             const { label } = getLinkedStudentProfile();
+            const raterKey = label || raterDeviceId;
             postToGoogleSheet({
                 activityType: '맛품평회_평가',
-                groupOrId: label || '익명평가자',
+                groupOrId: raterKey,
                 studentName: label || '익명평가자',
                 titleKo: dishKey,
                 titleZh: target.titleZh || '',
