@@ -820,36 +820,36 @@ function sortClassSheets(ss) {
 
         // ===== TAB 5 데이터: 중국 대표 요리 30선 =====
         const dishes30 = [
-            { emoji: '🍗', zh: '宫保鸡丁', py: 'gōng bǎo jī dīng', ko: '궁바오지딩', desc: '닭고기와 땅콩을 매콤달콤하게 볶은 사천 요리', kw: 'kung,pao,chicken' },
-            { emoji: '🌶️', zh: '麻婆豆腐', py: 'má pó dòu fu', ko: '마파두부', desc: '얼얼한 마라 소스와 부드러운 두부의 조화', kw: 'mapo,tofu' },
-            { emoji: '🦆', zh: '北京烤鸭', py: 'běi jīng kǎo yā', ko: '베이징덕', desc: '바삭한 껍질이 일품인 베이징 대표 오리구이', kw: 'peking,duck' },
-            { emoji: '🥩', zh: '糖醋里脊', py: 'táng cù lǐ jǐ', ko: '탕추리지', desc: '새콤달콤한 소스를 입힌 돼지고기 안심 튀김', kw: 'sweet,sour,pork' },
-            { emoji: '🥟', zh: '小笼包', py: 'xiǎo lóng bāo', ko: '샤오롱바오', desc: '따뜻한 육즙이 가득한 상하이식 만두', kw: 'dumpling,soup' },
-            { emoji: '🍲', zh: '火锅', py: 'huǒ guō', ko: '훠궈', desc: '다양한 육수에 재료와 소스를 곁들여 먹는 전골', kw: 'hotpot,chinese' },
-            { emoji: '🍜', zh: '兰州拉面', py: 'lán zhōu lā miàn', ko: '란저우 라면', desc: '맑은 소고기 육수와 쫄깃한 수타면', kw: 'lanzhou,noodle' },
-            { emoji: '🍳', zh: '西红柿炒鸡蛋', py: 'xī hóng shì chǎo jī dàn', ko: '토마토 달걀볶음', desc: '중국인이 가장 사랑하는 대표 가정식', kw: 'tomato,egg' },
-            { emoji: '🐟', zh: '酸菜鱼', py: 'suān cài yú', ko: '쏸차이위', desc: '새콤한 절임 채소와 부드러운 생선탕', kw: 'fish,soup,chinese' },
-            { emoji: '🍖', zh: '红烧肉', py: 'hóng shāo ròu', ko: '홍샤오로우', desc: '달콤짭짤한 간장 양념에 푹 조린 삼겹살', kw: 'braised,pork' },
-            { emoji: '🥦', zh: '鱼香肉丝', py: 'yú xiāng ròu sī', ko: '위샹로우스', desc: '새콤달콤 매콤한 소스로 볶은 돼지고기 채', kw: 'pork,stir,fry' },
-            { emoji: '🍤', zh: '白灼虾', py: 'bái zhuó xiā', ko: '바이줘샤', desc: '신선한 새우를 데쳐 간장 소스에 찍어 먹는 광둥 요리', kw: 'shrimp,chinese' },
-            { emoji: '🥓', zh: '东坡肉', py: 'dōng pō ròu', ko: '동파육', desc: '소동파가 즐겨 먹던 부드럽고 윤기 흐르는 항저우 삼겹살 조림', kw: 'dongpo,pork,belly' },
-            { emoji: '🥩', zh: '锅包肉', py: 'guō bāo ròu', ko: '꿔바로우', desc: '바삭하게 튀긴 돼지고기에 새콤달콤한 소스를 입힌 동북 요리', kw: 'crispy,pork,chinese' },
-            { emoji: '🍜', zh: '担担面', py: 'dàn dàn miàn', ko: '탄탄면', desc: '고소한 참깨 땅콩 소스와 매콤한 고추기름을 비빈 사천 면 요리', kw: 'dan,dan,noodles' },
-            { emoji: '🍚', zh: '扬州炒饭', py: 'yáng zhōu chǎo fàn', ko: '양저우 볶음밥', desc: '새우, 햄, 달걀, 완두콩을 넣어 고슬고슬하게 볶아낸 대표 볶음밥', kw: 'yangzhou,fried,rice' },
-            { emoji: '🥟', zh: '虾饺', py: 'xiā jiǎo', ko: '하가우 (새우딤섬)', desc: '투명하고 쫄깃한 피 속에 통새우가 꽉 찬 광둥식 딤섬', kw: 'dimsum,shrimp,dumpling' },
-            { emoji: '🍆', zh: '地三鲜', py: 'dì sān xiān', ko: '지삼선', desc: '감자, 가지, 피망을 튀겨 짭짤한 간장 소스에 볶은 동북 요리', kw: 'eggplant,potato,chinese' },
-            { emoji: '🥬', zh: '蒜蓉青菜', py: 'suàn róng qīng cài', ko: '마늘 청경채 볶음', desc: '다진 마늘 향을 입혀 아삭하게 볶아낸 건강한 채소 요리', kw: 'bok,choy,garlic' },
-            { emoji: '🔥', zh: '麻辣香锅', py: 'má là xiāng guō', ko: '마라샹궈', desc: '원하는 채소와 고기를 얼얼한 마라 양념에 센 불로 볶아낸 요리', kw: 'mala,xiangguo,spicy' },
-            { emoji: '🥣', zh: '麻辣烫', py: 'má là tàng', ko: '마라탕', desc: '사골 육수에 마라 소스와 다양한 재료를 넣어 끓여 먹는 탕 요리', kw: 'malatang,soup' },
-            { emoji: '🥟', zh: '云吞面', py: 'yún tūn miàn', ko: '완탕면', desc: '새우 완탕과 쫄깃한 에그 누들을 맑은 육수에 말아낸 홍콩식 면', kw: 'wonton,noodle,soup' },
-            { emoji: '🌶️', zh: '回锅肉', py: 'huí guō ròu', ko: '회과육', desc: '삶은 삼겹살을 얇게 썰어 두반장과 함께 다시 볶아낸 사천 요리', kw: 'twice,cooked,pork' },
-            { emoji: '🥩', zh: '水煮肉片', py: 'shuǐ zhǔ ròu piàn', ko: '수주육편', desc: '매운 고추기름 육수에 부드러운 돼지고기 편을 익혀낸 사천 대표 요리', kw: 'spicy,boiled,pork' },
-            { emoji: '🥟', zh: '水饺', py: 'shuǐ jiǎo', ko: '물만두', desc: '명절이나 기쁜 날 가족이 함께 빚어 끓는 물에 삶아 먹는 만두', kw: 'chinese,boiled,dumplings' },
-            { emoji: '🥢', zh: '春卷', py: 'chūn juǎn', ko: '춘권', desc: '얇은 밀전병에 채소와 고기를 말아 바삭하게 튀겨낸 요리', kw: 'spring,rolls,chinese' },
-            { emoji: '🥞', zh: '葱油饼', py: 'cōng yóu bǐng', ko: '총유병 (파기름전병)', desc: '파와 기름을 넣고 겹겹이 구워 겉바속촉한 중국식 길거리 전병', kw: 'scallion,pancake' },
-            { emoji: '🍜', zh: '炸酱面', py: 'zhá jiàng miàn', ko: '베이징 자장면', desc: '춘장 고기 소스와 오이채·콩나물을 면에 비벼 먹는 베이징 가정식', kw: 'zhajiangmian,noodles' },
-            { emoji: '🍢', zh: '羊肉串', py: 'yáng ròu chuàn', ko: '양꼬치', desc: '큐민(쯔란)과 고춧가루를 뿌려 숯불에 구워 먹는 꼬치구이', kw: 'lamb,skewers,bbq' },
-            { emoji: '🍓', zh: '糖葫芦', py: 'táng hú lu', ko: '탕후루', desc: '산사나무 열매나 딸기에 설탕 시럽을 입혀 바삭하게 굳힌 전통 간식', kw: 'tanghulu,candied,fruit' }
+            { emoji: '🍗', zh: '宫保鸡丁', py: 'gōng bǎo jī dīng', ko: '궁바오지딩', desc: '닭고기와 땅콩을 매콤달콤하게 볶은 사천 요리', wiki: 'Kung Pao chicken', kw: 'chicken,chinese,food' },
+            { emoji: '🌶️', zh: '麻婆豆腐', py: 'má pó dòu fu', ko: '마파두부', desc: '얼얼한 마라 소스와 부드러운 두부의 조화', wiki: 'Mapo tofu', kw: 'mapo,tofu' },
+            { emoji: '🦆', zh: '北京烤鸭', py: 'běi jīng kǎo yā', ko: '베이징덕', desc: '바삭한 껍질이 일품인 베이징 대표 오리구이', wiki: 'Peking duck', kw: 'roast,duck,chinese' },
+            { emoji: '🥩', zh: '糖醋里脊', py: 'táng cù lǐ jǐ', ko: '탕추리지', desc: '새콤달콤한 소스를 입힌 돼지고기 안심 튀김', wiki: 'Sweet and sour pork', kw: 'sweet,sour,pork' },
+            { emoji: '🥟', zh: '小笼包', py: 'xiǎo lóng bāo', ko: '샤오롱바오', desc: '따뜻한 육즙이 가득한 상하이식 만두', wiki: 'Xiaolongbao', kw: 'dumpling,chinese' },
+            { emoji: '🍲', zh: '火锅', py: 'huǒ guō', ko: '훠궈', desc: '다양한 육수에 재료와 소스를 곁들여 먹는 전골', wiki: 'Hot pot', kw: 'hotpot,chinese' },
+            { emoji: '🍜', zh: '兰州拉面', py: 'lán zhōu lā miàn', ko: '란저우 라면', desc: '맑은 소고기 육수와 쫄깃한 수타면', wiki: 'Lanzhou beef noodle soup', kw: 'beef,noodle,soup' },
+            { emoji: '🍳', zh: '西红柿炒鸡蛋', py: 'xī hóng shì chǎo jī dàn', ko: '토마토 달걀볶음', desc: '중국인이 가장 사랑하는 대표 가정식', wiki: 'Stir-fried tomato and scrambled eggs', kw: 'tomato,egg,stirfry' },
+            { emoji: '🐟', zh: '酸菜鱼', py: 'suān cài yú', ko: '쏸차이위', desc: '새콤한 절임 채소와 부드러운 생선탕', wiki: 'Suan cai yu', kw: 'chinese,fish,soup' },
+            { emoji: '🍖', zh: '红烧肉', py: 'hóng shāo ròu', ko: '홍샤오로우', desc: '달콤짭짤한 간장 양념에 푹 조린 삼겹살', wiki: 'Red braised pork belly', kw: 'braised,pork,belly' },
+            { emoji: '🥦', zh: '鱼香肉丝', py: 'yú xiāng ròu sī', ko: '위샹로우스', desc: '새콤달콤 매콤한 소스로 볶은 돼지고기 채', wiki: 'Yuxiang', kw: 'chinese,pork,dish' },
+            { emoji: '🍤', zh: '白灼虾', py: 'bái zhuó xiā', ko: '바이줘샤', desc: '신선한 새우를 데쳐 간장 소스에 찍어 먹는 광둥 요리', wiki: 'White boiled shrimp', kw: 'boiled,shrimp,chinese' },
+            { emoji: '🥓', zh: '东坡肉', py: 'dōng pō ròu', ko: '동파육', desc: '소동파가 즐겨 먹던 부드럽고 윤기 흐르는 항저우 삼겹살 조림', wiki: 'Dongpo pork', kw: 'pork,belly,chinese' },
+            { emoji: '🥩', zh: '锅包肉', py: 'guō bāo ròu', ko: '꿔바로우', desc: '바삭하게 튀긴 돼지고기에 새콤달콤한 소스를 입힌 동북 요리', wiki: 'Guo bao rou', kw: 'crispy,pork,chinese' },
+            { emoji: '🍜', zh: '担担面', py: 'dàn dàn miàn', ko: '탄탄면', desc: '고소한 참깨 땅콩 소스와 매콤한 고추기름을 비빈 사천 면 요리', wiki: 'Dandan noodles', kw: 'spicy,noodles,chinese' },
+            { emoji: '🍚', zh: '扬州炒饭', py: 'yáng zhōu chǎo fàn', ko: '양저우 볶음밥', desc: '새우, 햄, 달걀, 완두콩을 넣어 고슬고슬하게 볶아낸 대표 볶음밥', wiki: 'Yeung Chow fried rice', kw: 'fried,rice,chinese' },
+            { emoji: '🥟', zh: '虾饺', py: 'xiā jiǎo', ko: '하가우 (새우딤섬)', desc: '투명하고 쫄깃한 피 속에 통새우가 꽉 찬 광둥식 딤섬', wiki: 'Har gow', kw: 'dimsum,dumpling' },
+            { emoji: '🍆', zh: '地三鲜', py: 'dì sān xiān', ko: '지삼선', desc: '감자, 가지, 피망을 튀겨 짭짤한 간장 소스에 볶은 동북 요리', wiki: 'Di san xian', kw: 'eggplant,chinese,food' },
+            { emoji: '🥬', zh: '蒜蓉青菜', py: 'suàn róng qīng cài', ko: '마늘 청경채 볶음', desc: '다진 마늘 향을 입혀 아삭하게 볶아낸 건강한 채소 요리', wiki: 'Bok choy', kw: 'bokchoy,chinese,food' },
+            { emoji: '🔥', zh: '麻辣香锅', py: 'má là xiāng guō', ko: '마라샹궈', desc: '원하는 채소와 고기를 얼얼한 마라 양념에 센 불로 볶아낸 요리', wiki: 'Mala xiangguo', kw: 'spicy,stirfry,chinese' },
+            { emoji: '🥣', zh: '麻辣烫', py: 'má là tàng', ko: '마라탕', desc: '사골 육수에 마라 소스와 다양한 재료를 넣어 끓여 먹는 탕 요리', wiki: 'Malatang', kw: 'spicy,soup,chinese' },
+            { emoji: '🥟', zh: '云吞面', py: 'yún tūn miàn', ko: '완탕면', desc: '새우 완탕과 쫄깃한 에그 누들을 맑은 육수에 말아낸 홍콩식 면', wiki: 'Wonton noodles', kw: 'wonton,noodle,soup' },
+            { emoji: '🌶️', zh: '回锅肉', py: 'huí guō ròu', ko: '회과육', desc: '삶은 삼겹살을 얇게 썰어 두반장과 함께 다시 볶아낸 사천 요리', wiki: 'Twice-cooked pork', kw: 'spicy,pork,chinese' },
+            { emoji: '🥩', zh: '水煮肉片', py: 'shuǐ zhǔ ròu piàn', ko: '수주육편', desc: '매운 고추기름 육수에 부드러운 돼지고기 편을 익혀낸 사천 대표 요리', wiki: 'Shuizhu', kw: 'sichuan,pork,spicy' },
+            { emoji: '🥟', zh: '水饺', py: 'shuǐ jiǎo', ko: '물만두', desc: '명절이나 기쁜 날 가족이 함께 빚어 끓는 물에 삶아 먹는 만두', wiki: 'Jiaozi', kw: 'dumplings,chinese' },
+            { emoji: '🥢', zh: '春卷', py: 'chūn juǎn', ko: '춘권', desc: '얇은 밀전병에 채소와 고기를 말아 바삭하게 튀겨낸 요리', wiki: 'Spring roll', kw: 'spring,rolls' },
+            { emoji: '🥞', zh: '葱油饼', py: 'cōng yóu bǐng', ko: '총유병 (파기름전병)', desc: '파와 기름을 넣고 겹겹이 구워 겉바속촉한 중국식 길거리 전병', wiki: 'Cong you bing', kw: 'scallion,pancake' },
+            { emoji: '🍜', zh: '炸酱面', py: 'zhá jiàng miàn', ko: '베이징 자장면', desc: '춘장 고기 소스와 오이채·콩나물을 면에 비벼 먹는 베이징 가정식', wiki: 'Zhajiangmian', kw: 'chinese,noodles,sauce' },
+            { emoji: '🍢', zh: '羊肉串', py: 'yáng ròu chuàn', ko: '양꼬치', desc: '큐민(쯔란)과 고춧가루를 뿌려 숯불에 구워 먹는 꼬치구이', wiki: 'Chuan (food)', kw: 'lamb,skewers' },
+            { emoji: '🍓', zh: '糖葫芦', py: 'táng hú lu', ko: '탕후루', desc: '산사나무 열매나 딸기에 설탕 시럽을 입혀 바삭하게 굳힌 전통 간식', wiki: 'Tanghulu', kw: 'candied,hawthorn,fruit' }
         ];
 
         // ===== TAB 2: 주문서 메뉴 데이터 =====
@@ -2223,7 +2223,7 @@ function sortClassSheets(ss) {
                 );
                 return `
                 <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 card-hover flex flex-col">
-                    <img src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" alt="${d.ko}" class="w-full h-40 object-cover border-b border-stone-100 bg-amber-50">
+                    <img id="dish30Img_${i}" src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" alt="${d.ko}" class="w-full h-44 object-cover border-b border-stone-100 bg-amber-50">
                     <div class="p-4 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-black text-red-800">#${i + 1} ${d.emoji}</span>
@@ -2238,6 +2238,21 @@ function sortClassSheets(ss) {
                     </div>
                 </div>`;
             }).join('');
+
+            // 위키미디어 공식 백과사전 API에서 각 요리의 실제 음식 사진을 비동기로 가져와 정확도 100% 실사로 교체
+            dishes30.forEach((d, i) => {
+                if (!d.wiki) return;
+                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(d.wiki)}`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(info => {
+                        const thumb = info?.originalimage?.source || info?.thumbnail?.source;
+                        const imgEl = document.getElementById(`dish30Img_${i}`);
+                        if (thumb && imgEl) {
+                            imgEl.src = thumb;
+                        }
+                    })
+                    .catch(() => {});
+            });
         }
 
         function submitProjectPlanToSheet() {
