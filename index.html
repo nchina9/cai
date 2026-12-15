@@ -882,6 +882,39 @@ function sortClassSheets(ss) {
             updateAlipayQrCode();
         }
 
+        function updateLinkedDlgScoreBadge() {
+            const badge = document.getElementById('linkedDlgScoreBadge');
+            if (!badge) return;
+            const total = Object.values(dlgScores || {}).reduce((a, b) => a + b, 0);
+            const tried = Object.keys(dlgScores || {}).length;
+            badge.textContent = tried > 0 ? `회화연동: ${total}점(${tried}/20)` : '';
+        }
+
+        function setPaymentRole(role) {
+            paymentRole = role === 'customer' ? 'customer' : 'clerk';
+            const clerkBtn = document.getElementById('roleBtnClerk');
+            const custBtn = document.getElementById('roleBtnCustomer');
+            const guide = document.getElementById('roleGuideText');
+            const ownerLabel = document.getElementById('roleOwnerLabel');
+            const actionBtn = document.getElementById('qrActionBtn');
+
+            if (paymentRole === 'clerk') {
+                if (clerkBtn) clerkBtn.className = 'py-2 px-2 rounded-lg bg-white text-[#1677FF] font-black text-xs shadow transition';
+                if (custBtn) custBtn.className = 'py-2 px-2 rounded-lg text-white/90 hover:bg-white/10 font-bold text-xs transition';
+                if (guide) guide.textContent = '🧑‍🍳 점원 모드: 내 QR을 띄워 친구(손님)에게 보여주고, 현금/QR 계산 완료를 시트에 기록합니다.';
+                if (ownerLabel) ownerLabel.textContent = '🧑‍🍳 점원 학번·이름 (회화테스트 자동 연동)';
+                if (actionBtn) actionBtn.textContent = '🧾 점원 계산 완료 & 구글 시트 기록';
+            } else {
+                if (custBtn) custBtn.className = 'py-2 px-2 rounded-lg bg-white text-[#1677FF] font-black text-xs shadow transition';
+                if (clerkBtn) clerkBtn.className = 'py-2 px-2 rounded-lg text-white/90 hover:bg-white/10 font-bold text-xs transition';
+                if (guide) guide.textContent = '🙋‍♂️ 손님 모드: 친구(점원) 화면의 QR을 카메라로 찍거나 아래 버튼으로 가상 결제를 진행합니다.';
+                if (ownerLabel) ownerLabel.textContent = '🙋‍♂️ 손님 학번·이름 (회화테스트 자동 연동)';
+                if (actionBtn) actionBtn.textContent = '📱 손님 QR 스캔 결제하기';
+            }
+            updateLinkedDlgScoreBadge();
+            updateAlipayQrCode();
+        }
+
         // ===== 공통 유틸리티 (탭 전환 · TTS 발음 · 토스트 알림) =====
         function switchTab(n) {
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
