@@ -35,7 +35,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <button onclick="toggleSpeechRate()" id="speechRateBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow transition">
-                    🐢 듣기속도: 기본 (0.7배속 전환)
+                    🔊 듣기속도: 1배속
                 </button>
                 <button onclick="toggleScriptVariant()" id="scriptToggleBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">
                     简→繁 번체로 변환
@@ -103,6 +103,7 @@
                     <input type="text" id="dlgStudentId" oninput="syncStudentProfile()" placeholder="학번 (예: 30333 또는 3333)" class="px-3 py-1.5 rounded-lg border border-stone-300 text-sm focus:ring-2 focus:ring-red-700 outline-none w-48">
                     <input type="text" id="dlgStudentName" oninput="syncStudentProfile()" placeholder="이름 (예: 홍길동)" class="px-3 py-1.5 rounded-lg border border-stone-300 text-sm focus:ring-2 focus:ring-red-700 outline-none w-36">
                     <button type="button" id="dlgSubmitBtn" onclick="submitDialogueTestToSheet()" class="touch-manipulation cursor-pointer px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white text-xs sm:text-sm font-bold shadow transition">📤 결과 구글 시트 제출</button>
+                    <button type="button" onclick="resetDialogueTest()" class="touch-manipulation cursor-pointer px-3.5 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs sm:text-sm font-bold transition">🔄 발음 테스트 초기화</button>
                     <button onclick="openLinkedSheet()" class="teacher-only px-3 py-1.5 rounded-lg bg-white hover:bg-stone-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition">📊 내 구글 시트 가기</button>
                     <div id="dlgSubmitStatus" class="hidden w-full text-xs font-bold p-2.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300"></div>
                 </div>
@@ -932,26 +933,26 @@ function sortClassSheets(ss) {
 
         // ===== TAB 2: 주문서 메뉴 데이터 =====
         const baseItems = [
-            { code: 'H1', zh: '小鍋米線', py: 'xiǎo guō mǐ xiàn', ko: '작은 냄비 쌀국수', price: 26 },
-            { code: 'H2', zh: '涼拌米線', py: 'liáng bàn mǐ xiàn', ko: '비빔 쌀국수', price: 26 }
+            { code: 'H1', zh: '小鍋米線', py: 'xiǎo guō mǐ xiàn', ko: '작은 냄비 쌀국수', price: 26, wiki: 'Mixian (noodle)', kw: 'chinese,noodle,soup' },
+            { code: 'H2', zh: '涼拌米線', py: 'liáng bàn mǐ xiàn', ko: '비빔 쌀국수', price: 26, wiki: 'Liangpi', kw: 'cold,noodles,chinese' }
         ];
         const toppingItems = [
-            { code: 'A1', zh: '牛筋丸', py: 'niú jīn wán', ko: '소 힘줄 완자', price: 6, desc: '탱글탱글한 식감의 소고기 완자' },
-            { code: 'A2', zh: '紫菜', py: 'zǐ cài', ko: '김', price: 6, desc: '국물의 감칠맛을 살려주는 바다 김' },
-            { code: 'A3', zh: '紅腸', py: 'hóng cháng', ko: '홍콩 소시지', price: 6, desc: '홍콩식 붉은 소시지' },
-            { code: 'A4', zh: '腸仔', py: 'cháng zǎi', ko: '미니 소시지', price: 6, desc: '한입 크기의 쫄깃한 비엔나 소시지' },
-            { code: 'A5', zh: '腐竹', py: 'fǔ zhú', ko: '두부피', price: 6, desc: '국물을 머금은 고소한 말린 두부피' },
-            { code: 'A6', zh: '火腿', py: 'huǒ tuǐ', ko: '햄', price: 6, desc: '부드럽고 짭짤한 슬라이스 햄' },
-            { code: 'A7', zh: '豆卜', py: 'dòu bo', ko: '유부볼', price: 6, desc: '육수를 듬뿍 머금는 튀긴 두부' },
-            { code: 'A8', zh: '油麥菜', py: 'yóu mài cài', ko: '유맥채', price: 6, desc: '아삭한 식감의 중국식 잎채소' },
-            { code: 'A9', zh: '蟹柳', py: 'xiè liǔ', ko: '게맛살', price: 6, desc: '부드럽게 풀리는 게맛살' },
-            { code: 'A10', zh: '魚腐', py: 'yú fǔ', ko: '어묵 두부', price: 6, desc: '생선살과 두부로 만든 부드러운 완자' },
-            { code: 'A11', zh: '貢丸', py: 'gòng wán', ko: '돼지고기 완자', price: 6, desc: '탄력 있고 고소한 돼지고기 미트볼' },
-            { code: 'A12', zh: '魚蛋', py: 'yú dàn', ko: '어묵볼', price: 6, desc: '홍콩 길거리 음식 대표 탄력 있는 어묵볼' },
-            { code: 'A13', zh: '唐生菜', py: 'táng shēng cài', ko: '양상추/상추', price: 6, desc: '아삭한 중국식 상추' },
-            { code: 'A14', zh: '芝士腸', py: 'zhī shì cháng', ko: '치즈 소시지', price: 6, desc: '고소한 치즈가 들어있는 소시지' },
-            { code: 'A15', zh: '生根', py: 'shēng gēn', ko: '밀글루텐 볼', price: 7, desc: '국물을 스펀지처럼 흡수하는 밀글루텐' },
-            { code: 'A16', zh: '雞中翼', py: 'jī zhōng yì', ko: '닭날개', price: 7, desc: '진한 양념이 밴 부드러운 닭날개' }
+            { code: 'A1', zh: '牛筋丸', py: 'niú jīn wán', ko: '소 힘줄 완자', price: 6, desc: '탱글탱글한 식감의 소고기 완자', wiki: 'Beef ball', kw: 'beef,meatball' },
+            { code: 'A2', zh: '紫菜', py: 'zǐ cài', ko: '김', price: 6, desc: '국물의 감칠맛을 살려주는 바다 김', wiki: 'Nori', kw: 'seaweed,nori' },
+            { code: 'A3', zh: '紅腸', py: 'hóng cháng', ko: '홍콩 소시지', price: 6, desc: '홍콩식 붉은 소시지', wiki: 'Chinese sausage', kw: 'chinese,sausage' },
+            { code: 'A4', zh: '腸仔', py: 'cháng zǎi', ko: '미니 소시지', price: 6, desc: '한입 크기의 쫄깃한 비엔나 소시지', wiki: 'Vienna sausage', kw: 'mini,sausage' },
+            { code: 'A5', zh: '腐竹', py: 'fǔ zhú', ko: '두부피', price: 6, desc: '국물을 머금은 고소한 말린 두부피', wiki: 'Tofu skin', kw: 'tofu,skin' },
+            { code: 'A6', zh: '火腿', py: 'huǒ tuǐ', ko: '햄', price: 6, desc: '부드럽고 짭짤한 슬라이스 햄', wiki: 'Ham', kw: 'sliced,ham' },
+            { code: 'A7', zh: '豆卜', py: 'dòu bo', ko: '유부볼', price: 6, desc: '육수를 듬뿍 머금는 튀긴 두부', wiki: 'Tofu puff', kw: 'fried,tofu' },
+            { code: 'A8', zh: '油麥菜', py: 'yóu mài cài', ko: '유맥채', price: 6, desc: '아삭한 식감의 중국식 잎채소', wiki: 'Romaine lettuce', kw: 'chinese,lettuce' },
+            { code: 'A9', zh: '蟹柳', py: 'xiè liǔ', ko: '게맛살', price: 6, desc: '부드럽게 풀리는 게맛살', wiki: 'Crab stick', kw: 'crab,stick' },
+            { code: 'A10', zh: '魚腐', py: 'yú fǔ', ko: '어묵 두부', price: 6, desc: '생선살과 두부로 만든 부드러운 완자', wiki: 'Fish ball', kw: 'fish,tofu' },
+            { code: 'A11', zh: '貢丸', py: 'gòng wán', ko: '돼지고기 완자', price: 6, desc: '탄력 있고 고소한 돼지고기 미트볼', wiki: 'Pork ball', kw: 'pork,meatball' },
+            { code: 'A12', zh: '魚蛋', py: 'yú dàn', ko: '어묵볼', price: 6, desc: '홍콩 길거리 음식 대표 탄력 있는 어묵볼', wiki: 'Fish ball', kw: 'fish,ball' },
+            { code: 'A13', zh: '唐生菜', py: 'táng shēng cài', ko: '양상추/상추', price: 6, desc: '아삭한 중국식 상추', wiki: 'Lettuce', kw: 'green,lettuce' },
+            { code: 'A14', zh: '芝士腸', py: 'zhī shì cháng', ko: '치즈 소시지', price: 6, desc: '고소한 치즈가 들어있는 소시지', wiki: 'Cheese sausage', kw: 'cheese,sausage' },
+            { code: 'A15', zh: '生根', py: 'shēng gēn', ko: '밀글루텐 볼', price: 7, desc: '국물을 스펀지처럼 흡수하는 밀글루텐', wiki: 'Seitan', kw: 'wheat,gluten' },
+            { code: 'A16', zh: '雞中翼', py: 'jī zhōng yì', ko: '닭날개', price: 7, desc: '진한 양념이 밴 부드러운 닭날개', wiki: 'Buffalo wing', kw: 'chicken,wing' }
         ];
         const spicyItems = [
             { zh: '走辣', py: 'zǒu là', ko: '안 맵게' },
@@ -1068,7 +1069,7 @@ function sortClassSheets(ss) {
             const playFallbackAudio = () => {
                 try {
                     const audio = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanText)}&le=zh`);
-                    audio.playbackRate = speechRateMode === 0.7 ? 0.78 : 1.0;
+                    audio.playbackRate = speechRateMode === 0.7 ? 0.7 : 1.0;
                     audio.play().catch(() => {});
                 } catch (e) {}
             };
@@ -1082,7 +1083,7 @@ function sortClassSheets(ss) {
                 window.speechSynthesis.cancel();
                 const u = new SpeechSynthesisUtterance(cleanText);
                 u.lang = 'zh-CN';
-                u.rate = speechRateMode === 0.7 ? 0.65 : 0.85;
+                u.rate = speechRateMode === 0.7 ? 0.7 : 1.0;
                 u.volume = 1.0;
 
                 const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
@@ -1107,22 +1108,22 @@ function sortClassSheets(ss) {
             }
         }
 
-        let speechRateMode = 0.85;
+        let speechRateMode = 1.0;
         function toggleSpeechRate() {
-            speechRateMode = speechRateMode === 0.7 ? 0.85 : 0.7;
+            speechRateMode = speechRateMode === 0.7 ? 1.0 : 0.7;
             const btn = document.getElementById('speechRateBtn');
             if (btn) {
                 btn.textContent = speechRateMode === 0.7
-                    ? '🐢 듣기속도: 0.7배속 (기본 전환)'
-                    : '🐢 듣기속도: 기본 (0.7배속 전환)';
+                    ? '🐢 듣기속도: 0.7배속'
+                    : '🔊 듣기속도: 1배속';
                 btn.className = speechRateMode === 0.7
                     ? 'px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-900 text-xs font-black shadow transition'
                     : 'px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow transition';
             }
-            showToast(speechRateMode === 0.7 ? '🐢 천천히 듣기(0.7배속)로 전환되었습니다.' : '🔊 기본 듣기 속도로 전환되었습니다.');
+            showToast(speechRateMode === 0.7 ? '🐢 천천히 듣기(0.7배속)로 설정되었습니다.' : '🔊 보통 듣기(1배속)로 설정되었습니다.');
         }
 
-        // ===== PDF 인쇄 전용 팝업 도우미 =====
+        // ===== PDF 인쇄 전용 팝업 도우미 (A4 1~2페이지 맞춤 컴팩트 레이아웃) =====
         function openPrintSheetWindow(title, subtitle, bodyHtml) {
             const w = window.open('', '_blank', 'width=900,height=750');
             if (!w) {
@@ -1136,22 +1137,24 @@ function sortClassSheets(ss) {
 <title>${title}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
 <style>
-  body { font-family: 'Noto Sans KR', sans-serif; color: #1c1917; padding: 28px; line-height: 1.5; }
-  .zh { font-family: 'Noto Serif SC', serif; font-weight: 700; font-size: 16px; }
-  .py { color: #b91c1c; font-size: 12px; font-weight: 700; }
-  h1 { font-size: 22px; font-weight: 900; color: #7f1d1d; margin: 0 0 4px; border-bottom: 3px solid #991b1b; padding-bottom: 8px; }
-  .sub { font-size: 12px; color: #57534e; margin-bottom: 16px; display: flex; justify-content: space-between; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
-  th, td { border: 1px solid #d6d3d1; padding: 7px 10px; text-align: left; }
+  @page { size: A4; margin: 10mm 11mm; }
+  body { font-family: 'Noto Sans KR', sans-serif; color: #1c1917; padding: 12px; line-height: 1.28; font-size: 11px; }
+  .zh { font-family: 'Noto Serif SC', serif; font-weight: 700; font-size: 12.5px; }
+  .py { color: #b91c1c; font-size: 10.5px; font-weight: 700; }
+  h1 { font-size: 17px; font-weight: 900; color: #7f1d1d; margin: 0 0 3px; border-bottom: 2px solid #991b1b; padding-bottom: 4px; }
+  .sub { font-size: 10.5px; color: #57534e; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 10.5px; page-break-inside: avoid; }
+  th, td { border: 1px solid #d6d3d1; padding: 3.5px 6px; text-align: left; }
   th { background: #fef3c7; font-weight: 900; color: #78350f; }
-  h2 { font-size: 15px; font-weight: 900; background: #991b1b; color: #fff; padding: 5px 10px; border-radius: 6px; margin: 16px 0 8px; }
-  .no-print { margin-bottom: 16px; text-align: right; }
-  .btn { background: #991b1b; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-  @media print { .no-print { display: none; } body { padding: 10px; } }
+  h2 { font-size: 12px; font-weight: 900; background: #991b1b; color: #fff; padding: 3px 8px; border-radius: 4px; margin: 8px 0 4px; page-break-after: avoid; }
+  .no-print { margin-bottom: 10px; text-align: right; }
+  .btn { background: #991b1b; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+  @media print { .no-print { display: none; } body { padding: 0; } }
 </style>
 </head>
 <body>
-  <div class="no-print"><button class="btn" onclick="window.print()">🖨️ PDF 저장 / 인쇄하기</button></div>
+  <div class="no-print"><button class="btn" onclick="window.print()">🖨️ PDF 저장 / 인쇄하기 (1~2페이지 맞춤)</button></div>
   <h1>${title}</h1>
   <div class="sub"><span>${subtitle}</span><span>학번: ____________ &nbsp; 이름: ____________</span></div>
   ${bodyHtml}
@@ -1162,13 +1165,11 @@ function sortClassSheets(ss) {
         }
 
         function printRestaurantDialoguePdf() {
-            const rows20 = dialogues.map((d, i) => `
-                <tr>
-                    <td style="width:42px;text-align:center;font-weight:900;">${i + 1}</td>
-                    <td class="zh">${convertScript(d.zh)}</td>
-                    <td class="py">${d.py}</td>
-                    <td>${d.ko}</td>
-                </tr>`).join('');
+            const half = Math.ceil(dialogues.length / 2);
+            const buildHalfTable = (slice, offset) => `
+                <table><thead><tr><th style="width:28px;text-align:center;">No</th><th>중국어 표현</th><th>한어병음</th><th>뜻</th></tr></thead><tbody>
+                ${slice.map((d, i) => `<tr><td style="text-align:center;font-weight:900;">${offset + i + 1}</td><td class="zh">${convertScript(d.zh)}</td><td class="py">${d.py}</td><td>${d.ko}</td></tr>`).join('')}
+                </tbody></table>`;
             const payRows = `
                 <tr><td style="font-weight:900;color:#0369a1;">질문 (점원)</td><td class="zh">${convertScript('用现金还是扫码？')}</td><td class="py">yòng xiàn jīn hái shì sǎo mǎ?</td><td>현금으로 하시겠어요, QR(스캔)로 하시겠어요?</td></tr>
                 <tr><td style="font-weight:900;color:#15803d;">대답 ①</td><td class="zh">${convertScript('用现金。')}</td><td class="py">yòng xiàn jīn.</td><td>현금으로 할게요.</td></tr>
@@ -1176,7 +1177,7 @@ function sortClassSheets(ss) {
             `;
             const html = `
                 <h2>1. 식당 기초 회화문 (20문장)</h2>
-                <table><thead><tr><th>번호</th><th>중국어 표현</th><th>한어병음</th><th>한국어 뜻</th></tr></thead><tbody>${rows20}</tbody></table>
+                <div class="grid-2">${buildHalfTable(dialogues.slice(0, half), 0)}${buildHalfTable(dialogues.slice(half), half)}</div>
                 <h2>2. 계산할 때 쓰는 실전 표현 (질문 1개 · 대답 2개)</h2>
                 <table><thead><tr><th>구분</th><th>중국어 표현</th><th>한어병음</th><th>한국어 뜻</th></tr></thead><tbody>${payRows}</tbody></table>
             `;
@@ -1186,21 +1187,31 @@ function sortClassSheets(ss) {
         function printHongKongMenuPdf() {
             const makeRows = (arr, showPrice = false) => arr.map(it => `
                 <tr>
-                    ${showPrice ? `<td style="font-weight:900;">${it.code || '-'}</td>` : ''}
+                    ${showPrice ? `<td style="font-weight:900;width:36px;">${it.code || '-'}</td>` : ''}
                     <td class="zh">${convertScript(it.zh)}</td>
                     <td class="py">${it.py}</td>
-                    <td>${it.ko}${it.desc ? ` (${it.desc})` : ''}</td>
-                    ${showPrice ? `<td style="font-weight:900;">$${it.price}</td>` : ''}
+                    <td>${it.ko}</td>
+                    ${showPrice ? `<td style="font-weight:900;width:44px;">$${it.price}</td>` : ''}
                 </tr>`).join('');
+            const topHalf = Math.ceil(toppingItems.length / 2);
             const html = `
                 <h2>1. 基本湯底 (기본 면/육수)</h2>
-                <table><thead><tr><th>코드</th><th>중국어</th><th>병음</th><th>뜻</th><th>가격(HKD)</th></tr></thead><tbody>${makeRows(baseItems, true)}</tbody></table>
-                <h2>2. 配料 (사리/고명)</h2>
-                <table><thead><tr><th>코드</th><th>중국어</th><th>병음</th><th>뜻 및 설명</th><th>가격(HKD)</th></tr></thead><tbody>${makeRows(toppingItems, true)}</tbody></table>
-                <h2>3. 選辣 (맵기) & 4. 選酸 (신맛)</h2>
-                <table><thead><tr><th>중국어</th><th>병음</th><th>뜻</th></tr></thead><tbody>${makeRows([...spicyItems, ...sourItems], false)}</tbody></table>
-                <h2>5. 特別要求 (특별 요청)</h2>
-                <table><thead><tr><th>중국어</th><th>병음</th><th>뜻</th></tr></thead><tbody>${makeRows(specialItems, false)}</tbody></table>
+                <table><thead><tr><th>코드</th><th>중국어</th><th>병음</th><th>뜻</th><th>HKD</th></tr></thead><tbody>${makeRows(baseItems, true)}</tbody></table>
+                <h2>2. 配料 (사리/고명 16종)</h2>
+                <div class="grid-2">
+                    <table><thead><tr><th>코드</th><th>중국어</th><th>병음</th><th>뜻</th><th>HKD</th></tr></thead><tbody>${makeRows(toppingItems.slice(0, topHalf), true)}</tbody></table>
+                    <table><thead><tr><th>코드</th><th>중국어</th><th>병음</th><th>뜻</th><th>HKD</th></tr></thead><tbody>${makeRows(toppingItems.slice(topHalf), true)}</tbody></table>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <h2>3. 選辣 (맵기) & 4. 選酸 (신맛)</h2>
+                        <table><thead><tr><th>중국어</th><th>병음</th><th>뜻</th></tr></thead><tbody>${makeRows([...spicyItems, ...sourItems], false)}</tbody></table>
+                    </div>
+                    <div>
+                        <h2>5. 特別要求 (특별 요청)</h2>
+                        <table><thead><tr><th>중국어</th><th>병음</th><th>뜻</th></tr></thead><tbody>${makeRows(specialItems, false)}</tbody></table>
+                    </div>
+                </div>
             `;
             openPrintSheetWindow('홍콩 미센(米线) 주문서 메뉴판', '중화요리 미슐랭 전문점 체험하기 · 전체 메뉴 단어장', html);
         }
@@ -1214,12 +1225,14 @@ function sortClassSheets(ss) {
                 ['method', '5. 조리 방법 (烹饪方法)'],
                 ['cut', '6. 칼질 방법 (刀法)']
             ];
-            const html = catNames.map(([key, label]) => `
-                <h2>${label}</h2>
-                <table><thead><tr><th>중국어</th><th>한어병음</th><th>한국어 뜻</th></tr></thead><tbody>
-                ${vocabCategories[key].map(v => `<tr><td class="zh">${convertScript(v.zh)}</td><td class="py">${v.py}</td><td>${v.ko}</td></tr>`).join('')}
-                </tbody></table>
-            `).join('');
+            const html = `<div class="grid-2">` + catNames.map(([key, label]) => `
+                <div>
+                    <h2>${label}</h2>
+                    <table><thead><tr><th>중국어</th><th>한어병음</th><th>한국어 뜻</th></tr></thead><tbody>
+                    ${vocabCategories[key].map(v => `<tr><td class="zh">${convertScript(v.zh)}</td><td class="py">${v.py}</td><td>${v.ko}</td></tr>`).join('')}
+                    </tbody></table>
+                </div>
+            `).join('') + `</div>`;
             openPrintSheetWindow('나만의 요리 만들기 필수 단어장', '중화요리 미슐랭 전문점 체험하기 · 식재료·조리법·칼질법 어휘', html);
         }
 
@@ -1501,11 +1514,20 @@ function sortClassSheets(ss) {
         function renderOrderForm() {
             const baseGrid = document.getElementById('baseGrid');
             if (baseGrid) {
-                baseGrid.innerHTML = baseItems.map(b => {
+                baseGrid.innerHTML = baseItems.map((b, bIdx) => {
                     const active = selectedBase === b.code;
+                    const bZh = convertScript(b.zh);
+                    const bImgUrl = `https://loremflickr.com/320/180/${b.kw || 'chinese,noodles'}?lock=${bIdx + 301}`;
+                    const bSvgFallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+                        `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#fef3c7"/><text x="160" y="88" text-anchor="middle" font-size="36" font-weight="bold" fill="#991b1b">${bZh}</text><text x="160" y="132" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e293b">${b.ko}</text></svg>`
+                    );
                     return `<button type="button" onclick="selectedBase='${b.code}';speakZh('${b.zh}');renderOrderForm();" class="p-3 rounded-xl border-2 text-left transition ${active ? 'border-red-800 bg-red-50' : 'border-stone-200 bg-white'}">
-                        <div class="flex justify-between text-xs font-black text-red-800"><span>${b.code}</span><span>$${b.price}</span></div>
-                        <div class="font-tc text-lg font-black mt-0.5">${convertScript(b.zh)}</div>
+                        <div class="flex justify-between text-xs font-black text-red-800 mb-1.5"><span>${b.code}</span><span>$${b.price}</span></div>
+                        <div class="relative mb-2">
+                            <img id="baseImg_${bIdx}" src="${bImgUrl}" onerror="this.onerror=null;this.src='${bSvgFallback}';" class="w-full h-24 object-cover rounded-lg bg-amber-50" alt="${bZh}">
+                            <span class="pointer-events-none absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold">${b.ko}</span>
+                        </div>
+                        <div class="font-tc text-lg font-black mt-0.5">${bZh}</div>
                         <div class="text-[11px] text-red-700">${b.py}</div>
                         ${showOrderMeanings ? `<div class="text-xs font-bold text-stone-700 mt-1">${b.ko}</div>` : ''}
                     </button>`;
@@ -1517,7 +1539,7 @@ function sortClassSheets(ss) {
                 topGrid.innerHTML = toppingItems.map((t, idx) => {
                     const active = selectedToppings.includes(t.code);
                     const zhLabel = convertScript(t.zh);
-                    const imgUrl = `https://loremflickr.com/240/150/chinese,noodle,topping?lock=${idx + 101}`;
+                    const imgUrl = `https://loremflickr.com/240/150/${t.kw || 'chinese,food'}?lock=${idx + 101}`;
                     const svgFallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
                         `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150"><rect width="240" height="150" fill="#fef3c7"/><text x="120" y="72" text-anchor="middle" font-size="32" font-weight="bold" fill="#991b1b">${zhLabel}</text><text x="120" y="114" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e293b">${t.ko}</text></svg>`
                     );
@@ -1528,7 +1550,7 @@ function sortClassSheets(ss) {
                                 <span class="text-xs font-black text-red-800">$${t.price}</span>
                             </div>
                             <div class="relative mb-1.5">
-                                <img src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" onclick="toggleTopping('${t.code}')" class="cursor-pointer w-full h-20 object-cover rounded-lg bg-amber-50" alt="${zhLabel} (${t.ko})">
+                                <img id="topImg_${idx}" src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" onclick="toggleTopping('${t.code}')" class="cursor-pointer w-full h-24 object-cover rounded-lg bg-amber-50" alt="${zhLabel} (${t.ko})">
                                 <span class="pointer-events-none absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold">${t.ko}</span>
                             </div>
                             <div onclick="speakZh('${t.zh}')" class="cursor-pointer">
@@ -1544,6 +1566,28 @@ function sortClassSheets(ss) {
                     </div>`;
                 }).join('');
             }
+
+            // 기본 면 & 사리/고명 실제 음식 사진을 위키미디어 공식 백과사전 API에서 비동기로 가져와 실사 이미지 적용
+            baseItems.forEach((b, i) => {
+                if (!b.wiki) return;
+                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(b.wiki)}`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(info => {
+                        const thumb = info?.originalimage?.source || info?.thumbnail?.source;
+                        const el = document.getElementById(`baseImg_${i}`);
+                        if (thumb && el) el.src = thumb;
+                    }).catch(() => {});
+            });
+            toppingItems.forEach((t, i) => {
+                if (!t.wiki) return;
+                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.wiki)}`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(info => {
+                        const thumb = info?.originalimage?.source || info?.thumbnail?.source;
+                        const el = document.getElementById(`topImg_${i}`);
+                        if (thumb && el) el.src = thumb;
+                    }).catch(() => {});
+            });
 
             const spicyGrid = document.getElementById('spicyGrid');
             if (spicyGrid) {
@@ -1835,7 +1879,6 @@ function sortClassSheets(ss) {
             const { label } = getLinkedStudentProfile();
             const owner = (document.getElementById('alipayOwnerInput')?.value || '').trim() || label || (paymentRole === 'clerk' ? '홍콩 미센 점원' : '홍콩 미센 손님');
             if (paymentRole === 'clerk') {
-                // 점원 모드: 계산 내역과 회화 점수를 구글 시트에 바로 기록
                 const nowStr = new Date().toLocaleString('ko-KR');
                 const totalDlg = Object.values(dlgScores || {}).reduce((a, b) => a + b, 0);
                 const triedDlg = Object.keys(dlgScores || {}).length;
