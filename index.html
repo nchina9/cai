@@ -279,6 +279,92 @@
                         <input type="text" id="tab3AuthorInput" placeholder="개인(학번·이름) 또는 모둠명 입력" class="px-3 py-2 rounded-xl border border-stone-300 text-sm w-64 focus:ring-2 focus:ring-red-700 outline-none">
                     </div>
                 </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- 왼쪽: 프리뷰 & 사진 업로드 -->
+                    <div class="bg-amber-50 rounded-2xl p-5 border border-amber-200 flex flex-col items-center justify-center text-center space-y-4">
+                        <div>
+                            <div id="previewDishZh" class="font-tc text-2xl font-black text-red-900">特色料理</div>
+                            <div id="previewDishKo" class="text-sm font-bold text-stone-700 mt-0.5">나만의 특선 요리</div>
+                        </div>
+                        <div class="w-56 h-56 rounded-full bg-white shadow-inner border-4 border-red-800/30 flex items-center justify-center overflow-hidden relative">
+                            <img id="customDishPhotoPreview" class="hidden w-full h-full object-cover" alt="업로드된 요리 사진">
+                            <svg id="customDishSvg" viewBox="0 0 200 200" class="w-full h-full">
+                                <circle cx="100" cy="100" r="88" fill="#fef3c7" stroke="#991b1b" stroke-width="6"/>
+                                <circle cx="100" cy="100" r="70" fill="#fde68a" stroke="#d97706" stroke-width="2" stroke-dasharray="6,4"/>
+                                <text x="100" y="96" text-anchor="middle" font-size="38">🍲</text>
+                                <text id="svgDishLabel" x="100" y="130" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c2d12">特色料理</text>
+                            </svg>
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-2">
+                            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">
+                                📷 음식 사진 직접 올리기 (AI·실사)
+                                <input type="file" accept="image/*" class="hidden" onchange="handleCustomDishPhoto(event)">
+                            </label>
+                            <button onclick="clearCustomDishPhoto()" class="px-3 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold transition">🖼️ 기본 그림으로</button>
+                        </div>
+                    </div>
+
+                    <!-- 오른쪽: 입력 폼 -->
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs font-bold text-stone-700">요리 이름 (한글)</label>
+                                <input type="text" id="dishTitleKo" oninput="updateCustomDishPreview()" placeholder="예: 마라 치즈 우육면" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-red-700">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-stone-700">요리 이름 (중국어 · 特色料理 자리)</label>
+                                <input type="text" id="dishTitleZh" oninput="updateCustomDishPreview()" placeholder="예: 麻辣芝士牛肉面" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm font-tc outline-none focus:ring-2 focus:ring-red-700">
+                            </div>
+                        </div>
+
+                        <!-- 선택한 재료/조리법/칼질법 요약 박스 -->
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-stone-700 space-y-1">
+                            <div class="font-bold text-amber-900">📋 현재 선택한 재료·조리법·칼질법</div>
+                            <div id="customSelectionSummary">아래 카드에서 육류, 어류, 채소, 소스, 조리법, 칼질법을 선택해 보세요!</div>
+                        </div>
+
+                        <!-- 육류 / 어류 / 채소 / 소스류 / 조리법 / 칼질법 선택 패널 -->
+                        <div class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-red-800 mb-2">🥩 육류 (肉类) · 클릭=선택+발음듣기 / 🎤=말하기 연습</div>
+                                <div id="catMeatGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-sky-800 mb-2">🐟 어류·해산물 (海鲜/鱼类)</div>
+                                <div id="catSeafoodGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-emerald-800 mb-2">🥬 채소 (蔬菜)</div>
+                                <div id="catVegGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-amber-800 mb-2">🧂 소스·양념류 (调料/酱料)</div>
+                                <div id="catSauceGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-rose-800 mb-2">🔥 조리 방법 (烹饪方法)</div>
+                                <div id="catMethodGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                                <div class="text-xs font-black text-indigo-800 mb-2">🔪 칼질 방법 (刀法 · 깍둑 썰기 등)</div>
+                                <div id="catCutGrid" class="flex flex-wrap gap-2"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-xs font-bold text-stone-700">제작 이유 & 맛의 특징</label>
+                            <textarea id="dishReason" rows="2" placeholder="이 요리를 만든 이유와 특징을 적어주세요." class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-red-700"></textarea>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-stone-700">건강 효능</label>
+                            <input type="text" id="dishHealth" placeholder="예: 단백질과 비타민이 풍부해요." class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-red-700">
+                        </div>
+                        <button onclick="submitIndivDishToSheet()" class="w-full py-3 rounded-xl bg-red-800 hover:bg-red-700 text-white font-black text-sm shadow-md transition">
+                            💾 저장하고 4. 맛 품평회에 등록하기 (구글 시트 자동 제출)
+                        </button>
+                    </div>
+                </div>
             </div>
         </section>
 
