@@ -1069,7 +1069,7 @@ function sortClassSheets(ss) {
             const playFallbackAudio = () => {
                 try {
                     const audio = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanText)}&le=zh`);
-                    audio.playbackRate = speechRateMode === 0.7 ? 0.7 : 1.0;
+                    audio.playbackRate = speechRateMode === 0.7 ? 0.65 : 1.05;
                     audio.play().catch(() => {});
                 } catch (e) {}
             };
@@ -1083,7 +1083,7 @@ function sortClassSheets(ss) {
                 window.speechSynthesis.cancel();
                 const u = new SpeechSynthesisUtterance(cleanText);
                 u.lang = 'zh-CN';
-                u.rate = speechRateMode === 0.7 ? 0.7 : 1.0;
+                u.rate = speechRateMode === 0.7 ? 0.55 : 1.05;
                 u.volume = 1.0;
 
                 const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
