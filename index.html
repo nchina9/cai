@@ -34,8 +34,11 @@
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                <button onclick="toggleSpeechRate()" id="speechRateBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow transition">
+                    🐢 듣기속도: 기본 (0.7배속 전환)
+                </button>
                 <button onclick="toggleScriptVariant()" id="scriptToggleBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">
-                    繁→简 간체/번체 변환
+                    简→繁 번체로 변환
                 </button>
                 <button onclick="openLinkedSheet()" class="teacher-only px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition flex items-center gap-1">
                     📊 내 구글 시트 가기
@@ -76,6 +79,7 @@
                         <p class="text-xs sm:text-sm text-stone-500 mt-0.5">모범발음 듣기/멈춤 → 녹음 시작 후 따라 읽기 (옳은 글자: <span class="font-bold text-emerald-700">초록</span> / 이상한·누락 글자: <span class="font-bold text-[#7c2d12]">밤색</span>)</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <button onclick="printRestaurantDialoguePdf()" class="px-3 py-1.5 rounded-xl bg-red-800 hover:bg-red-700 text-white text-xs font-bold shadow transition">🖨️ 식당관련 회화 PDF 인쇄</button>
                         <button onclick="toggleWeakDialogueFilter()" id="weakFilterBtn" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">🔁 미흡한 문항만 보기</button>
                         <button onclick="toggleDialogueMeanings()" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition">👀 뜻 보기/숨기기</button>
                         <button onclick="resetDialogueTest()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">🔄 테스트 초기화</button>
@@ -117,6 +121,7 @@
                     <p class="text-xs sm:text-sm text-stone-500">한자를 누르면 표준어(0.7x) 발음이 재생됩니다. 교사용 화면에서는 토핑별 <b>📷 사진 / 📖 뜻·설명</b> 버튼이 보입니다.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    <button onclick="printHongKongMenuPdf()" class="px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-700 text-white text-xs font-bold shadow transition">🖨️ 홍콩 메뉴판 PDF 인쇄</button>
                     <button onclick="toggleOrderMeanings()" id="toggleOrderMeaningBtn" class="teacher-only px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-900 text-xs font-bold shadow transition">👀 정답 뜻 확인하기</button>
                     <button onclick="resetOrder()" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition">🔄 주문 초기화</button>
                 </div>
@@ -269,92 +274,9 @@
                         <h2 class="text-xl font-black text-stone-900">👨‍🍳 나만의 중국 요리 만들기</h2>
                         <p class="text-xs sm:text-sm text-stone-500">직접 만든 요리 이름은 <b>特色料理</b> 자리에 실시간으로 반영되며, 사진 업로드 시 그림 대신 표시됩니다.</p>
                     </div>
-                    <input type="text" id="tab3AuthorInput" placeholder="개인(학번·이름) 또는 모둠명 입력" class="px-3 py-2 rounded-xl border border-stone-300 text-sm w-64 focus:ring-2 focus:ring-red-700 outline-none">
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- 왼쪽: 프리뷰 & 사진 업로드 -->
-                    <div class="bg-amber-50 rounded-2xl p-5 border border-amber-200 flex flex-col items-center text-center space-y-4">
-                        <div>
-                            <div id="previewDishZh" class="font-tc text-2xl font-black text-red-900">特色料理</div>
-                            <div id="previewDishKo" class="text-sm font-bold text-stone-700 mt-0.5">나만의 특선 요리</div>
-                        </div>
-                        <div class="w-56 h-56 rounded-full bg-white shadow-inner border-4 border-red-800/30 flex items-center justify-center overflow-hidden relative">
-                            <img id="customDishPhotoPreview" class="hidden w-full h-full object-cover" alt="업로드된 요리 사진">
-                            <svg id="customDishSvg" viewBox="0 0 200 200" class="w-full h-full">
-                                <circle cx="100" cy="100" r="88" fill="#fef3c7" stroke="#991b1b" stroke-width="6"/>
-                                <circle cx="100" cy="100" r="70" fill="#fde68a" stroke="#d97706" stroke-width="2" stroke-dasharray="6,4"/>
-                                <text x="100" y="96" text-anchor="middle" font-size="38">🍲</text>
-                                <text id="svgDishLabel" x="100" y="130" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c2d12">特色料理</text>
-                            </svg>
-                        </div>
-                        <div class="flex flex-wrap justify-center gap-2">
-                            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">
-                                📷 음식 사진 직접 올리기 (AI·실사)
-                                <input type="file" accept="image/*" class="hidden" onchange="handleCustomDishPhoto(event)">
-                            </label>
-                            <button onclick="clearCustomDishPhoto()" class="px-3 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold transition">🖼️ 기본 그림으로</button>
-                        </div>
-                    </div>
-
-                    <!-- 오른쪽: 입력 폼 -->
-                    <div class="space-y-3">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="text-xs font-bold text-stone-700">요리 이름 (한글)</label>
-                                <input type="text" id="dishTitleKo" oninput="updateCustomDishPreview()" placeholder="예: 마라 치즈 우육면" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-red-700">
-                            </div>
-                            <div>
-                                <label class="text-xs font-bold text-stone-700">요리 이름 (중국어 · 特色料理 자리)</label>
-                                <input type="text" id="dishTitleZh" oninput="updateCustomDishPreview()" placeholder="예: 麻辣芝士牛肉面" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm font-tc outline-none focus:ring-2 focus:ring-red-700">
-                            </div>
-                        </div>
-
-                        <!-- 선택한 재료/조리법/칼질법 요약 박스 -->
-                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-stone-700 space-y-1">
-                            <div class="font-bold text-amber-900">📋 현재 선택한 재료·조리법·칼질법</div>
-                            <div id="customSelectionSummary">아래 카드에서 육류, 어류, 채소, 소스, 조리법, 칼질법을 선택해 보세요!</div>
-                        </div>
-
-                        <!-- 육류 / 어류 / 채소 / 소스류 / 조리법 / 칼질법 선택 패널 -->
-                        <div class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
-                                <div class="text-xs font-black text-red-800 mb-2">🥩 육류 (肉类) · 클릭=선택+발음듣기 / 🎤=말하기 연습</div>
-                                <div id="catMeatGrid" class="flex flex-wrap gap-2"></div>
-                            </div>
-                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
-                                <div class="text-xs font-black text-sky-800 mb-2">🐟 어류·해산물 (海鲜/鱼类)</div>
-                                <div id="catSeafoodGrid" class="flex flex-wrap gap-2"></div>
-                            </div>
-                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
-                                <div class="text-xs font-black text-emerald-800 mb-2">🥬 채소 (蔬菜)</div>
-                                <div id="catVegGrid" class="flex flex-wrap gap-2"></div>
-                            </div>
-                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
-                                <div class="text-xs font-black text-amber-800 mb-2">🧂 소스·양념류 (调料/酱料)</div>
-                                <div id="catSauceGrid" class="flex flex-wrap gap-2"></div>
-                            </div>
-                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
-                                <div class="text-xs font-black text-rose-800 mb-2">🔥 조리 방법 (烹饪方法)</div>
-                                <div id="catMethodGrid" class="flex flex-wrap gap-2"></div>
-                            </div>
-                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
-                                <div class="text-xs font-black text-indigo-800 mb-2">🔪 칼질 방법 (刀法 · 깍둑 썰기 등)</div>
-                                <div id="catCutGrid" class="flex flex-wrap gap-2"></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="text-xs font-bold text-stone-700">제작 이유 & 맛의 특징</label>
-                            <textarea id="dishReason" rows="2" placeholder="이 요리를 만든 이유와 특징을 적어주세요." class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-red-700"></textarea>
-                        </div>
-                        <div>
-                            <label class="text-xs font-bold text-stone-700">건강 효능</label>
-                            <input type="text" id="dishHealth" placeholder="예: 단백질과 비타민이 풍부해요." class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-red-700">
-                        </div>
-                        <button onclick="submitIndivDishToSheet()" class="w-full py-3 rounded-xl bg-red-800 hover:bg-red-700 text-white font-black text-sm shadow-md transition">
-                            💾 저장하고 4. 맛 품평회에 등록하기 (구글 시트 자동 제출)
-                        </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="printCookingVocabPdf()" class="px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-700 text-white text-xs font-bold shadow transition">🖨️ 요리 단어 PDF 인쇄</button>
+                        <input type="text" id="tab3AuthorInput" placeholder="개인(학번·이름) 또는 모둠명 입력" class="px-3 py-2 rounded-xl border border-stone-300 text-sm w-64 focus:ring-2 focus:ring-red-700 outline-none">
                     </div>
                 </div>
             </div>
@@ -429,12 +351,82 @@
                         <textarea id="planTargetReason" rows="2" placeholder="중국인 관광객이 선호하는 마라 풍미와 한국 길거리 음식의 조합" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm"></textarea>
                     </div>
                 </div>
-                <button onclick="submitProjectPlanToSheet()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-black text-sm shadow transition">
-                    📤 최종 메뉴 개발 기획서 구글 시트 제출
-                </button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button type="button" onclick="openMenuPosterModal()" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-800 via-red-700 to-amber-600 hover:opacity-95 text-white font-black text-sm shadow-md transition">
+                        🎨 홍보 포스터 만들기 (기획의도·이미지 자동 분석)
+                    </button>
+                    <button type="button" onclick="submitProjectPlanToSheet()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-black text-sm shadow transition">
+                        📤 최종 메뉴 개발 기획서 구글 시트 제출
+                    </button>
+                </div>
             </div>
         </section>
     </main>
+
+    <!-- 메뉴 홍보 포스터 생성 모달 -->
+    <div id="menuPosterModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border-2 border-amber-400">
+            <div class="bg-stone-900 text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🎨</span>
+                    <span class="font-black text-sm sm:text-base">AI 분석 · 미슐랭 신메뉴 홍보 포스터</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="cyclePosterTheme()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-900 text-xs font-black transition">🎭 테마 변경</button>
+                    <button type="button" onclick="printGeneratedPoster()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition">🖨️ 포스터 인쇄 / PDF 저장</button>
+                    <button type="button" onclick="document.getElementById('menuPosterModal').classList.add('hidden')" class="text-white/80 hover:text-white text-xl font-bold px-1">✕</button>
+                </div>
+            </div>
+            <div class="p-4 sm:p-6 bg-stone-100">
+                <div id="posterCanvasArea" class="rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-500/80 bg-gradient-to-br from-red-950 via-red-900 to-amber-900 text-white p-6 sm:p-8 space-y-5 relative">
+                    <!-- 상단 뱃지 & 분석 키워드 -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/30 pb-3">
+                        <span id="posterMoodBadge" class="px-3 py-1 rounded-full bg-amber-400 text-stone-950 text-xs font-black tracking-wide">🔥 麻辣人气爆款 · 프리미엄 신메뉴</span>
+                        <span id="posterAuthorTag" class="text-xs font-bold text-amber-200">Chef. 학생 셰프</span>
+                    </div>
+
+                    <!-- 메인 타이틀 & 자동 생성 중국어 홍보 카피 -->
+                    <div class="text-center space-y-1.5">
+                        <div id="posterCatchphraseZh" class="font-tc text-sm sm:text-base font-bold text-amber-300 tracking-widest">“韩中风味完美融合，一口惊艳味蕾！”</div>
+                        <h3 id="posterTitleZh" class="font-tc text-3xl sm:text-4xl font-black text-white drop-shadow">特色新菜</h3>
+                        <div id="posterTitleKo" class="text-base sm:text-lg font-extrabold text-amber-100">우리 팀 신메뉴</div>
+                    </div>
+
+                    <!-- 음식 이미지 또는 자동 일러스트 -->
+                    <div id="posterVisualBox" class="mx-auto max-w-md rounded-2xl overflow-hidden border-2 border-amber-300/60 bg-black/25 shadow-inner flex items-center justify-center min-h-[210px]"></div>
+
+                    <!-- 키워드 해시태그 -->
+                    <div id="posterTagsRow" class="flex flex-wrap justify-center gap-2"></div>
+
+                    <!-- 기획의도 · 타겟 포인트 · 재료/레시피 요약 카드 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                        <div class="p-3.5 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 space-y-1">
+                            <div class="text-[11px] font-black text-amber-300">💡 기획 의도 & 스토리</div>
+                            <p id="posterIntentText" class="text-xs text-white/95 leading-relaxed"></p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 space-y-1">
+                            <div class="text-[11px] font-black text-amber-300">🎯 중국인 고객 추천 포인트</div>
+                            <p id="posterTargetText" class="text-xs text-white/95 leading-relaxed"></p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-black/25 border border-white/10 space-y-1">
+                            <div class="text-[11px] font-black text-amber-200">🥬 핵심 주재료 & 맛의 특징</div>
+                            <p id="posterIngFeatText" class="text-xs text-stone-100 leading-relaxed"></p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-black/25 border border-white/10 space-y-1">
+                            <div class="text-[11px] font-black text-amber-200">👨‍🍳 셰프의 핵심 레시피</div>
+                            <p id="posterRecipeText" class="text-xs text-stone-100 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- 하단 스탬프 -->
+                    <div class="pt-2 border-t border-amber-300/30 flex items-center justify-between text-[11px] text-amber-200/90">
+                        <span>🍜 중화요리 미슐랭 전문점 · 신메뉴 개발 프로젝트</span>
+                        <span class="font-tc font-bold">欢迎品尝 · 限量供应</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 주문서 사진/설명 모달 -->
     <div id="orderInfoModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
@@ -778,8 +770,8 @@ function sortClassSheets(ss) {
             document.body.classList.add('student-mode');
         }
 
-        // ===== 간체 / 번체 변환 =====
-        let useSimplified = false;
+        // ===== 간체 / 번체 변환 (기본값: 간체자) =====
+        let useSimplified = true;
         const tradToSimpMap = {
             '歡':'欢','迎':'迎','光':'光','臨':'临','幾':'几','請':'请','這':'这','裡':'里','問':'问','點':'点',
             '麼':'么','給':'给','菜':'菜','單':'单','有':'有','吃':'吃','碗':'碗','米':'米','線':'线','辣':'辣',
@@ -990,6 +982,7 @@ function sortClassSheets(ss) {
             const playFallbackAudio = () => {
                 try {
                     const audio = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanText)}&le=zh`);
+                    audio.playbackRate = speechRateMode === 0.7 ? 0.78 : 1.0;
                     audio.play().catch(() => {});
                 } catch (e) {}
             };
@@ -1003,7 +996,7 @@ function sortClassSheets(ss) {
                 window.speechSynthesis.cancel();
                 const u = new SpeechSynthesisUtterance(cleanText);
                 u.lang = 'zh-CN';
-                u.rate = 0.8;
+                u.rate = speechRateMode === 0.7 ? 0.65 : 0.85;
                 u.volume = 1.0;
 
                 const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
@@ -1017,7 +1010,6 @@ function sortClassSheets(ss) {
 
                 setTimeout(() => {
                     window.speechSynthesis.speak(u);
-                    // 모바일 인앱 브라우저 등에서 speechSynthesis가 무음 무시될 경우 오디오 폴백 실행
                     setTimeout(() => {
                         if (!started && !window.speechSynthesis.speaking) {
                             playFallbackAudio();
@@ -1027,6 +1019,122 @@ function sortClassSheets(ss) {
             } catch (e) {
                 playFallbackAudio();
             }
+        }
+
+        let speechRateMode = 0.85;
+        function toggleSpeechRate() {
+            speechRateMode = speechRateMode === 0.7 ? 0.85 : 0.7;
+            const btn = document.getElementById('speechRateBtn');
+            if (btn) {
+                btn.textContent = speechRateMode === 0.7
+                    ? '🐢 듣기속도: 0.7배속 (기본 전환)'
+                    : '🐢 듣기속도: 기본 (0.7배속 전환)';
+                btn.className = speechRateMode === 0.7
+                    ? 'px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-900 text-xs font-black shadow transition'
+                    : 'px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow transition';
+            }
+            showToast(speechRateMode === 0.7 ? '🐢 천천히 듣기(0.7배속)로 전환되었습니다.' : '🔊 기본 듣기 속도로 전환되었습니다.');
+        }
+
+        // ===== PDF 인쇄 전용 팝업 도우미 =====
+        function openPrintSheetWindow(title, subtitle, bodyHtml) {
+            const w = window.open('', '_blank', 'width=900,height=750');
+            if (!w) {
+                showToast('⚠️ 팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 눌러주세요.');
+                return;
+            }
+            w.document.write(`<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>${title}</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Noto Sans KR', sans-serif; color: #1c1917; padding: 28px; line-height: 1.5; }
+  .zh { font-family: 'Noto Serif SC', serif; font-weight: 700; font-size: 16px; }
+  .py { color: #b91c1c; font-size: 12px; font-weight: 700; }
+  h1 { font-size: 22px; font-weight: 900; color: #7f1d1d; margin: 0 0 4px; border-bottom: 3px solid #991b1b; padding-bottom: 8px; }
+  .sub { font-size: 12px; color: #57534e; margin-bottom: 16px; display: flex; justify-content: space-between; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
+  th, td { border: 1px solid #d6d3d1; padding: 7px 10px; text-align: left; }
+  th { background: #fef3c7; font-weight: 900; color: #78350f; }
+  h2 { font-size: 15px; font-weight: 900; background: #991b1b; color: #fff; padding: 5px 10px; border-radius: 6px; margin: 16px 0 8px; }
+  .no-print { margin-bottom: 16px; text-align: right; }
+  .btn { background: #991b1b; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+  @media print { .no-print { display: none; } body { padding: 10px; } }
+</style>
+</head>
+<body>
+  <div class="no-print"><button class="btn" onclick="window.print()">🖨️ PDF 저장 / 인쇄하기</button></div>
+  <h1>${title}</h1>
+  <div class="sub"><span>${subtitle}</span><span>학번: ____________ &nbsp; 이름: ____________</span></div>
+  ${bodyHtml}
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 350); };<\/script>
+</body>
+</html>`);
+            w.document.close();
+        }
+
+        function printRestaurantDialoguePdf() {
+            const rows20 = dialogues.map((d, i) => `
+                <tr>
+                    <td style="width:42px;text-align:center;font-weight:900;">${i + 1}</td>
+                    <td class="zh">${convertScript(d.zh)}</td>
+                    <td class="py">${d.py}</td>
+                    <td>${d.ko}</td>
+                </tr>`).join('');
+            const payRows = `
+                <tr><td style="font-weight:900;color:#0369a1;">질문 (점원)</td><td class="zh">${convertScript('用现金还是扫码？')}</td><td class="py">yòng xiàn jīn hái shì sǎo mǎ?</td><td>현금으로 하시겠어요, QR(스캔)로 하시겠어요?</td></tr>
+                <tr><td style="font-weight:900;color:#15803d;">대답 ①</td><td class="zh">${convertScript('用现金。')}</td><td class="py">yòng xiàn jīn.</td><td>현금으로 할게요.</td></tr>
+                <tr><td style="font-weight:900;color:#15803d;">대답 ②</td><td class="zh">${convertScript('扫码吧。')}</td><td class="py">sǎo mǎ ba.</td><td>QR로 결제할게요.</td></tr>
+            `;
+            const html = `
+                <h2>1. 식당 기초 회화문 (20문장)</h2>
+                <table><thead><tr><th>번호</th><th>중국어 표현</th><th>한어병음</th><th>한국어 뜻</th></tr></thead><tbody>${rows20}</tbody></table>
+                <h2>2. 계산할 때 쓰는 실전 표현 (질문 1개 · 대답 2개)</h2>
+                <table><thead><tr><th>구분</th><th>중국어 표현</th><th>한어병음</th><th>한국어 뜻</th></tr></thead><tbody>${payRows}</tbody></table>
+            `;
+            openPrintSheetWindow('식당관련 회화', '중화요리 미슐랭 전문점 체험하기 · 기초 회화 & 실전 결제 표현', html);
+        }
+
+        function printHongKongMenuPdf() {
+            const makeRows = (arr, showPrice = false) => arr.map(it => `
+                <tr>
+                    ${showPrice ? `<td style="font-weight:900;">${it.code || '-'}</td>` : ''}
+                    <td class="zh">${convertScript(it.zh)}</td>
+                    <td class="py">${it.py}</td>
+                    <td>${it.ko}${it.desc ? ` (${it.desc})` : ''}</td>
+                    ${showPrice ? `<td style="font-weight:900;">$${it.price}</td>` : ''}
+                </tr>`).join('');
+            const html = `
+                <h2>1. 基本湯底 (기본 면/육수)</h2>
+                <table><thead><tr><th>코드</th><th>중국어</th><th>병음</th><th>뜻</th><th>가격(HKD)</th></tr></thead><tbody>${makeRows(baseItems, true)}</tbody></table>
+                <h2>2. 配料 (사리/고명)</h2>
+                <table><thead><tr><th>코드</th><th>중국어</th><th>병음</th><th>뜻 및 설명</th><th>가격(HKD)</th></tr></thead><tbody>${makeRows(toppingItems, true)}</tbody></table>
+                <h2>3. 選辣 (맵기) & 4. 選酸 (신맛)</h2>
+                <table><thead><tr><th>중국어</th><th>병음</th><th>뜻</th></tr></thead><tbody>${makeRows([...spicyItems, ...sourItems], false)}</tbody></table>
+                <h2>5. 特別要求 (특별 요청)</h2>
+                <table><thead><tr><th>중국어</th><th>병음</th><th>뜻</th></tr></thead><tbody>${makeRows(specialItems, false)}</tbody></table>
+            `;
+            openPrintSheetWindow('홍콩 미센(米线) 주문서 메뉴판', '중화요리 미슐랭 전문점 체험하기 · 전체 메뉴 단어장', html);
+        }
+
+        function printCookingVocabPdf() {
+            const catNames = [
+                ['meat', '1. 육류 (肉类)'],
+                ['seafood', '2. 어류·해산물 (海鲜/鱼类)'],
+                ['veg', '3. 채소 (蔬菜)'],
+                ['sauce', '4. 소스·양념류 (调料/酱料)'],
+                ['method', '5. 조리 방법 (烹饪方法)'],
+                ['cut', '6. 칼질 방법 (刀法)']
+            ];
+            const html = catNames.map(([key, label]) => `
+                <h2>${label}</h2>
+                <table><thead><tr><th>중국어</th><th>한어병음</th><th>한국어 뜻</th></tr></thead><tbody>
+                ${vocabCategories[key].map(v => `<tr><td class="zh">${convertScript(v.zh)}</td><td class="py">${v.py}</td><td>${v.ko}</td></tr>`).join('')}
+                </tbody></table>
+            `).join('');
+            openPrintSheetWindow('나만의 요리 만들기 필수 단어장', '중화요리 미슐랭 전문점 체험하기 · 식재료·조리법·칼질법 어휘', html);
         }
 
         if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
@@ -1322,9 +1430,10 @@ function sortClassSheets(ss) {
             if (topGrid) {
                 topGrid.innerHTML = toppingItems.map((t, idx) => {
                     const active = selectedToppings.includes(t.code);
+                    const zhLabel = convertScript(t.zh);
                     const imgUrl = `https://loremflickr.com/240/150/chinese,noodle,topping?lock=${idx + 101}`;
                     const svgFallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
-                        `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150"><rect width="240" height="150" fill="#fef3c7"/><text x="120" y="88" text-anchor="middle" font-size="36" font-weight="bold" fill="#991b1b">${t.zh}</text></svg>`
+                        `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150"><rect width="240" height="150" fill="#fef3c7"/><text x="120" y="72" text-anchor="middle" font-size="32" font-weight="bold" fill="#991b1b">${zhLabel}</text><text x="120" y="114" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e293b">${t.ko}</text></svg>`
                     );
                     return `<div class="rounded-xl border-2 p-2.5 flex flex-col justify-between transition ${active ? 'border-red-800 bg-red-50/70' : 'border-stone-200 bg-white'}">
                         <div>
@@ -1332,10 +1441,13 @@ function sortClassSheets(ss) {
                                 <button type="button" onclick="toggleTopping('${t.code}')" class="px-2 py-0.5 rounded-md text-[11px] font-black ${active ? 'bg-red-800 text-white' : 'bg-stone-100 text-stone-700'}">${active ? '☑ 선택됨' : '☐ 선택'}</button>
                                 <span class="text-xs font-black text-red-800">$${t.price}</span>
                             </div>
-                            <img src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" onclick="toggleTopping('${t.code}')" class="cursor-pointer w-full h-20 object-cover rounded-lg mb-1.5 bg-amber-50" alt="${t.zh}">
+                            <div class="relative mb-1.5">
+                                <img src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" onclick="toggleTopping('${t.code}')" class="cursor-pointer w-full h-20 object-cover rounded-lg bg-amber-50" alt="${zhLabel} (${t.ko})">
+                                <span class="pointer-events-none absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold">${t.ko}</span>
+                            </div>
                             <div onclick="speakZh('${t.zh}')" class="cursor-pointer">
                                 <div class="text-[11px] text-red-700 font-bold">${t.py}</div>
-                                <div class="font-tc text-base font-black text-stone-900">${convertScript(t.zh)}</div>
+                                <div class="font-tc text-base font-black text-stone-900">${zhLabel}</div>
                                 ${showOrderMeanings ? `<div class="text-[11px] font-bold text-emerald-800">${t.ko}</div>` : ''}
                             </div>
                         </div>
@@ -2312,6 +2424,136 @@ function sortClassSheets(ss) {
                 reason: document.getElementById('planIntent')?.value || '',
                 health: document.getElementById('planTargetReason')?.value || ''
             }).then(() => showToast(`✅ '${nameKo}' 메뉴 개발 기획서가 구글 시트에 제출되었습니다!`));
+        }
+
+        // ===== 메뉴 개발 기획서 분석 & 홍보 포스터 생성 =====
+        let posterThemeIdx = 0;
+        const posterThemes = [
+            {
+                name: '미슐랭 레드 & 골드',
+                cls: 'rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-400 bg-gradient-to-br from-red-950 via-red-900 to-amber-900 text-white p-6 sm:p-8 space-y-5 relative'
+            },
+            {
+                name: '블랙 트러플 럭셔리',
+                cls: 'rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-300 bg-gradient-to-br from-stone-950 via-neutral-900 to-stone-800 text-white p-6 sm:p-8 space-y-5 relative'
+            },
+            {
+                name: '에메랄드 웰빙 중식',
+                cls: 'rounded-3xl overflow-hidden shadow-2xl border-4 border-emerald-300 bg-gradient-to-br from-emerald-950 via-teal-900 to-stone-900 text-white p-6 sm:p-8 space-y-5 relative'
+            }
+        ];
+
+        function cyclePosterTheme() {
+            posterThemeIdx = (posterThemeIdx + 1) % posterThemes.length;
+            const canvas = document.getElementById('posterCanvasArea');
+            if (canvas) canvas.className = posterThemes[posterThemeIdx].cls;
+            showToast(`🎭 포스터 테마: ${posterThemes[posterThemeIdx].name}`);
+        }
+
+        function openMenuPosterModal() {
+            const author = (document.getElementById('planAuthor')?.value || '').trim() || getLinkedStudentProfile().label || '미래 셰프팀';
+            const nameKo = (document.getElementById('planNameKo')?.value || '').trim();
+            const nameZh = (document.getElementById('planNameZh')?.value || '').trim();
+            const ingredients = (document.getElementById('planIngredients')?.value || '').trim();
+            const recipe = (document.getElementById('planRecipe')?.value || '').trim();
+            const features = (document.getElementById('planFeatures')?.value || '').trim();
+            const intent = (document.getElementById('planIntent')?.value || '').trim();
+            const targetReason = (document.getElementById('planTargetReason')?.value || '').trim();
+
+            if (!nameKo && !nameZh && !intent && !ingredients) {
+                showToast('⚠️ 음식명이나 기획 의도, 주재료를 먼저 입력하면 멋진 포스터를 분석해 만들어 드려요!');
+                return;
+            }
+
+            // 입력된 기획 내용을 키워드로 자동 분석하여 컨셉·중국어 홍보 문구·해시태그 생성
+            const combined = `${nameKo} ${nameZh} ${ingredients} ${features} ${intent} ${targetReason}`;
+            let moodBadge = '⭐ 精选推荐 · 한중 퓨전 미슐랭 신메뉴';
+            let catchphraseZh = '“韩中风味完美融合，一口惊艳味蕾！”';
+            const autoTags = ['#韩中融合美味', '#必打卡美食'];
+
+            if (/마라|매운|불닭|고추|얼얼|辣|麻辣/.test(combined)) {
+                moodBadge = '🔥 麻辣人气爆款 · 중독성 있는 얼얼한 매운맛';
+                catchphraseZh = '“香辣过瘾，越吃越上头的人气新菜单！”';
+                autoTags.push('#麻辣鲜香', '#中国游客最爱');
+            } else if (/건강|채소|두부|웰빙|담백|清淡|健康/.test(combined)) {
+                moodBadge = '🌿 养生健康料理 · 신선하고 건강한 미식';
+                catchphraseZh = '“新鲜食材匠心烹制，健康与美味兼得！”';
+                autoTags.push('#健康养生', '#清爽不腻');
+            } else if (/치즈|달콤|바삭|튀김|간식|甜|芝士/.test(combined)) {
+                moodBadge = '✨ 网红创意美食 · SNS 인증샷 필수 메뉴';
+                catchphraseZh = '“颜值与实力并存，年轻人超爱的创意美味！”';
+                autoTags.push('#网红爆款', '#外酥里嫩');
+            } else {
+                autoTags.push('#主厨推荐', '#匠心手作');
+            }
+
+            // 주재료에서 핵심 단어 2~3개 해시태그 추출
+            ingredients.split(/[,，/\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 3).forEach(ing => {
+                autoTags.push(`#${ing}`);
+            });
+
+            document.getElementById('posterMoodBadge').textContent = moodBadge;
+            document.getElementById('posterAuthorTag').textContent = `Chef. ${author}`;
+            document.getElementById('posterCatchphraseZh').textContent = catchphraseZh;
+            document.getElementById('posterTitleZh').textContent = convertScript(nameZh || nameKo || '特色新菜');
+            document.getElementById('posterTitleKo').textContent = nameKo || nameZh || '신메뉴 개발작';
+
+            const visualBox = document.getElementById('posterVisualBox');
+            if (planPhotoDataUrl) {
+                visualBox.innerHTML = `<img src="${planPhotoDataUrl}" alt="${nameKo}" class="w-full max-h-64 object-cover">`;
+            } else {
+                // 사진 미업로드 시 입력된 재료와 요리명으로 전용 아트 플레이팅 SVG 자동 생성
+                const plateSvg = buildDishSvgInnerHtml(nameZh || nameKo || '特色料理', ['牛肉', '青菜', '西红柿'], '炒', '切丁');
+                visualBox.innerHTML = `
+                    <div class="py-4 px-6 flex flex-col items-center text-center space-y-1">
+                        <svg viewBox="0 0 200 200" class="w-36 h-36 drop-shadow-lg">${plateSvg}</svg>
+                        <span class="text-[11px] text-amber-200">※ 음식 사진을 업로드하면 실제 요리 사진이 포스터 중앙에 배치됩니다.</span>
+                    </div>`;
+            }
+
+            document.getElementById('posterTagsRow').innerHTML = autoTags
+                .map(t => `<span class="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold">${t}</span>`)
+                .join('');
+
+            document.getElementById('posterIntentText').textContent = intent || '한국과 중국의 식문화를 조화롭게 담아낸 창의적인 대표 메뉴입니다.';
+            document.getElementById('posterTargetText').textContent = targetReason || '중국인 고객의 입맛과 트렌드를 반영하여 누구나 부담 없이 즐길 수 있도록 기획했습니다.';
+            document.getElementById('posterIngFeatText').textContent = [
+                ingredients ? `주재료: ${ingredients}` : '',
+                features ? `특징: ${features}` : ''
+            ].filter(Boolean).join(' / ') || '엄선된 신선한 식재료와 깊은 풍미의 특제 소스';
+            document.getElementById('posterRecipeText').textContent = recipe || '1. 신선한 재료를 손질한다. 2. 특제 양념과 함께 정성껏 조리해 플레이팅한다.';
+
+            document.getElementById('menuPosterModal').classList.remove('hidden');
+            showToast('🎨 기획서 내용을 분석해 홍보 포스터를 완성했습니다!');
+        }
+
+        function printGeneratedPoster() {
+            const posterEl = document.getElementById('posterCanvasArea');
+            if (!posterEl) return;
+            const w = window.open('', '_blank', 'width=850,height=950');
+            if (!w) {
+                showToast('⚠️ 팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 눌러주세요.');
+                return;
+            }
+            w.document.write(`<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>신메뉴 홍보 포스터</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Noto Sans KR', sans-serif; background: #f5f5f4; padding: 24px; display: flex; justify-content: center; }
+  .font-tc { font-family: 'Noto Serif SC', serif; }
+  @media print { body { background: #fff; padding: 0; } }
+</style>
+</head>
+<body>
+  <div style="width:100%;max-width:640px;">${posterEl.outerHTML}</div>
+  <script>setTimeout(function(){ window.print(); }, 500);<\/script>
+</body>
+</html>`);
+            w.document.close();
         }
 
         // ===== 교사 설정 모달 & 시트 연동 =====
