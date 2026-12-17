@@ -1046,11 +1046,23 @@ function sortClassSheets(ss) {
             }
             localStorage.setItem('hk_student_id', id);
             localStorage.setItem('hk_student_name', name);
+            // 같은 기기에서 1시간 동안 재로그인(비밀번호/학번 입력) 생략
+            localStorage.setItem('hk_login_expires_at', String(Date.now() + 60 * 60 * 1000));
             if (document.getElementById('dlgStudentId')) document.getElementById('dlgStudentId').value = id;
             if (document.getElementById('dlgStudentName')) document.getElementById('dlgStudentName').value = name;
             syncStudentProfile();
             renderReviewGallery();
             document.getElementById('studentPinModal')?.classList.add('hidden');
+            // 알리페이 QR 스캔으로 들어온 경우 로그인 직후 바로 결제 화면으로 이동
+            const p = new URLSearchParams(window.location.search);
+            const scanPayAmt = Number(p.get('pay'));
+            const scanFrom = p.get('from');
+            if (scanPayAmt > 0) {
+                switchTab(2);
+                selectPayMethod('qr');
+                setPaymentRole('customer');
+                openQrConfirmModal(scanPayAmt, scanFrom || '홍콩 미센 전문점');
+            }
         }
 
         // ===== PDF 인쇄 도우미 (A4 1~2페이지 맞춤) =====
@@ -1754,16 +1766,27 @@ ${bodyHtml}
         // ===== 초기화 =====
         window.onload = () => {
             startMichelinIntro();
+            const savedId = localStorage.getItem('hk_student_id') || '';
+            const savedName = localStorage.getItem('hk_student_name') || '';
+            const loginExpiresAt = Number(localStorage.getItem('hk_login_expires_at') || 0);
+            const isSessionValid = savedId && savedName && Date.now() < loginExpiresAt;
+
+            const params = new URLSearchParams(window.location.search);
+            const scanPayAmt = Number(params.get('pay'));
+            const scanFrom = params.get('from');
+
             if (isStudentMode) {
                 const badge = document.getElementById('modeBadge');
                 if (badge) badge.textContent = '학생용 모드';
-                document.getElementById('pinLoginId').value = localStorage.getItem('hk_student_id') || '';
-                document.getElementById('pinLoginName').value = localStorage.getItem('hk_student_name') || '';
-                document.getElementById('studentPinModal')?.classList.remove('hidden');
+                if (!isSessionValid) {
+                    document.getElementById('pinLoginId').value = savedId;
+                    document.getElementById('pinLoginName').value = savedName;
+                    document.getElementById('studentPinModal')?.classList.remove('hidden');
+                }
             }
             const idInp = document.getElementById('dlgStudentId'), nmInp = document.getElementById('dlgStudentName');
-            if (idInp) idInp.value = localStorage.getItem('hk_student_id') || '';
-            if (nmInp) nmInp.value = localStorage.getItem('hk_student_name') || '';
+            if (idInp) idInp.value = savedId;
+            if (nmInp) nmInp.value = savedName;
             syncStudentProfile();
             setPaymentRole('clerk');
             renderDialogues();
@@ -1772,6 +1795,16 @@ ${bodyHtml}
             renderCustomVocabGrids();
             renderReviewGallery();
             renderDishes30();
+
+            // 이미 1시간 세션이 유효한 상태에서 알리페이 결제 QR을 스캔한 경우 바로 결제 화면 오픈
+            if (scanPayAmt > 0 && (!isStudentMode || isSessionValid)) {
+                closeMichelinIntro();
+                switchTab(2);
+                selectPayMethod('qr');
+                setPaymentRole('customer');
+                openQrConfirmModal(scanPayAmt, scanFrom || '홍콩 미센 전문점');
+                showToast(`📱 QR 스캔 완료! ${scanFrom || '점원'}에게 ¥${scanPayAmt} 결제 화면이 열렸습니다.`);
+            }
         };
     </script>
 </body>
