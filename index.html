@@ -19,6 +19,9 @@
         /* Custom scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 999px; }
+        /* 코드 및 화면 무단 복사 방지 (입력창 제외) */
+        body { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; }
+        input, textarea, select, pre#gasCodePre { -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -740,6 +743,7 @@ function doPost(e) {
     return ContentService.createTextOutput("OK");
   }
 
+  // 기존 통합 시트(student_records)에도 그대로 백업 저장
   var rec = ss.getSheetByName('student_records');
   if (!rec) {
     rec = ss.insertSheet('student_records');
@@ -758,17 +762,94 @@ function doPost(e) {
     d.reason || '',
     d.health || ''
   ]);
+
+  // 학급별 분리 시트 자동 생성 (QR결제 / 나만의요리 / 맛품평회 / 메뉴기획서)
+  var act = String(d.activityType || '');
+  var cls = String(d.classLabel || extractClassLabel(d.groupOrId || d.studentName || '')).replace(/\s+/g, '') || '미분류';
+  var nowStr = new Date().toLocaleString('ko-KR');
+
+  if (act.indexOf('실전 계산') === 0) {
+    var qrName = 'QR결제_' + cls;
+    var qrSheet = ss.getSheetByName(qrName);
+    if (!qrSheet) {
+      qrSheet = ss.insertSheet(qrName);
+      qrSheet.appendRow(['제출시각', '학급', '학번/이름', '역할', '결제내역', '주문상세', '회화점수', '결제수단']);
+      qrSheet.getRange(1, 1, 1, 8).setFontWeight('bold').setBackground('#dbeafe');
+    }
+    qrSheet.appendRow([nowStr, cls, d.groupOrId || '', d.health || '', d.titleKo || '', d.ingredients || '', d.taste || '', d.method || '']);
+    // 학생별 최근 기록 2개만 유지하도록 자동 갱신
+    var lastRow = qrSheet.getLastRow();
+    if (lastRow > 2) {
+      var qrRows = qrSheet.getRange(2, 1, lastRow - 1, 8).getValues();
+      var byStudent = {};
+      for (var qi = 0; qi < qrRows.length; qi++) {
+        var sKey = String(qrRows[qi][2] || '익명').trim();
+        if (!byStudent[sKey]) byStudent[sKey] = [];
+        byStudent[sKey].push(qrRows[qi]);
+      }
+      var kept = [];
+      for (var sk in byStudent) {
+        var arr = byStudent[sk];
+        if (arr.length > 2) arr = arr.slice(arr.length - 2);
+        kept = kept.concat(arr);
+      }
+      qrSheet.getRange(2, 1, lastRow - 1, 8).clearContent();
+      if (kept.length > 0) {
+        qrSheet.getRange(2, 1, kept.length, 8).setValues(kept);
+      }
+    }
+  } else if (act === '나만의 요리 만들기') {
+    var cookName = '나만의요리_' + cls;
+    var cookSheet = ss.getSheetByName(cookName);
+    if (!cookSheet) {
+      cookSheet = ss.insertSheet(cookName);
+      cookSheet.appendRow(['제출시각', '학급', '학번/모둠', '요리명(한글)', '요리명(중국어)', '재료', '조리법/칼질', '제작이유', '건강효능']);
+      cookSheet.getRange(1, 1, 1, 9).setFontWeight('bold').setBackground('#fce7f3');
+    }
+    cookSheet.appendRow([nowStr, cls, d.groupOrId || '', d.titleKo || '', d.titleZh || '', d.ingredients || '', d.method || '', d.reason || '', d.health || '']);
+  } else if (act === '맛품평회_평가') {
+    var revName = '맛품평회_' + cls;
+    var revSheet = ss.getSheetByName(revName);
+    if (!revSheet) {
+      revSheet = ss.insertSheet(revName);
+      revSheet.appendRow(['제출시각', '학급', '작성자(학번/이름)', '대상작품(내가쓴글/타작품)', '별점', '내가 쓴 글/받은 댓글']);
+      revSheet.getRange(1, 1, 1, 6).setFontWeight('bold').setBackground('#dcfce7');
+    }
+    revSheet.appendRow([nowStr, cls, d.studentName || d.groupOrId || '', d.titleKo || '', d.taste || '', d.reason || '']);
+  } else if (act.indexOf('메뉴개발기획서') === 0) {
+    var planName = '메뉴기획서_' + cls;
+    var planSheet = ss.getSheetByName(planName);
+    if (!planSheet) {
+      planSheet = ss.insertSheet(planName);
+      planSheet.appendRow(['제출시각', '학급', '학번/모둠', '음식명(한글)', '음식명(중국어)', '주재료', '레시피', '특징', '기획의도', '중국인타겟이유']);
+      planSheet.getRange(1, 1, 1, 10).setFontWeight('bold').setBackground('#ede9fe');
+    }
+    planSheet.appendRow([nowStr, cls, d.groupOrId || '', d.titleKo || '', d.titleZh || '', d.ingredients || '', d.method || '', d.taste || '', d.reason || '', d.health || '']);
+  }
+
+  sortClassSheets(ss);
   return ContentService.createTextOutput("OK");
+}
+
+function extractClassLabel(raw) {
+  var digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 4) return digits[0] + '학년' + digits[1] + '반';
+  if (digits.length >= 5) return digits[0] + '학년' + (digits.slice(1, 3).replace(/^0/, '') || '0') + '반';
+  return '미분류';
 }
 
 function sortClassSheets(ss) {
   var sheets = ss.getSheets();
-  var dlgSheets = sheets.filter(function(s) { return s.getName().indexOf('회화테스트_') === 0; });
-  dlgSheets.sort(function(a, b) {
+  var prefixes = ['회화테스트_', 'QR결제_', '나만의요리_', '맛품평회_', '메뉴기획서_'];
+  var targetSheets = sheets.filter(function(s) {
+    var name = s.getName();
+    return prefixes.some(function(p) { return name.indexOf(p) === 0; });
+  });
+  targetSheets.sort(function(a, b) {
     return a.getName().localeCompare(b.getName(), 'ko', {numeric: true});
   });
-  for (var i = 0; i < dlgSheets.length; i++) {
-    ss.setActiveSheet(dlgSheets[i]);
+  for (var i = 0; i < targetSheets.length; i++) {
+    ss.setActiveSheet(targetSheets[i]);
     ss.moveActiveSheet(i + 1);
   }
 }</pre>
@@ -833,6 +914,12 @@ function sortClassSheets(ss) {
             const targetUrl = (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/'))
                 ? sheetWebAppUrl
                 : DEFAULT_WEB_APP_URL;
+            // 학급 라벨 자동 보강 (QR결제/나만의요리/맛품평회/메뉴기획서 학급별 시트 분리용)
+            if (!payloadObj.classLabel) {
+                const rawRef = payloadObj.rawId || payloadObj.groupOrId || payloadObj.studentName || getLinkedStudentProfile().id || '';
+                const clsInfo = normalizeStudentId(rawRef);
+                payloadObj.classLabel = clsInfo.classLabel;
+            }
             const payload = JSON.stringify(payloadObj);
             let sentByBeacon = false;
             try {
@@ -1386,36 +1473,59 @@ function sortClassSheets(ss) {
             }
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SR) {
-                showToast('이 브라우저는 음성 인식을 지원하지 않습니다. Chrome 또는 Safari를 이용해 주세요.');
+                showToast('이 브라우저는 음성 인식을 지원하지 않습니다. Chrome 또는 iPhone Safari를 이용해 주세요.');
                 return;
             }
             const rec = new SR();
             rec.lang = 'zh-CN';
-            rec.interimResults = false;
+            rec.interimResults = true;
+            rec.maxAlternatives = 1;
+            rec.continuous = false;
             recordingDlgIdx = idx;
             activeRecognition = rec;
             renderDialogues();
 
+            let finalSpoken = '';
+            rec.onstart = () => {
+                showToast('🎤 듣고 있습니다! 중국어로 따라 읽어 보세요.');
+            };
             rec.onresult = (e) => {
-                const spoken = e.results?.[0]?.[0]?.transcript || '';
-                const res = scoreDialogueSpeech(dialogues[idx].zh, spoken);
-                dlgScores[idx] = res.score;
-                dlgFeedback[idx] = { spoken, html: res.html, score: res.score };
-                localStorage.setItem('hk_dlg_scores', JSON.stringify(dlgScores));
-                localStorage.setItem('hk_dlg_feedback', JSON.stringify(dlgFeedback));
-                if (Object.keys(dlgScores).length === 20) {
+                let transcript = '';
+                for (let i = 0; i < e.results.length; i++) {
+                    transcript += e.results[i][0]?.transcript || '';
+                }
+                if (transcript) {
+                    finalSpoken = transcript;
+                    const res = scoreDialogueSpeech(dialogues[idx].zh, finalSpoken);
+                    dlgScores[idx] = res.score;
+                    dlgFeedback[idx] = { spoken: finalSpoken, html: res.html, score: res.score };
+                    localStorage.setItem('hk_dlg_scores', JSON.stringify(dlgScores));
+                    localStorage.setItem('hk_dlg_feedback', JSON.stringify(dlgFeedback));
+                }
+                if (e.results[e.results.length - 1]?.isFinal && Object.keys(dlgScores).length === 20) {
                     setTimeout(() => openCertificateModal(), 400);
                 }
             };
-            rec.onerror = () => {
-                showToast('음성이 인식되지 않았습니다. 마이크 권한을 확인 후 다시 시도해 주세요.');
+            rec.onerror = (ev) => {
+                if (ev && ev.error === 'not-allowed') {
+                    showToast('⚠️ 마이크 권한이 거부되었습니다. 아이폰 설정 → Safari → 마이크 허용 후 다시 시도해 주세요.');
+                } else {
+                    showToast('음성이 인식되지 않았습니다. 조용한 곳에서 다시 시도해 주세요.');
+                }
             };
             rec.onend = () => {
                 recordingDlgIdx = null;
                 activeRecognition = null;
                 renderDialogues();
             };
-            rec.start();
+            try {
+                rec.start();
+            } catch (err) {
+                recordingDlgIdx = null;
+                activeRecognition = null;
+                renderDialogues();
+                showToast('마이크를 시작할 수 없습니다. 잠시 후 다시 눌러주세요.');
+            }
         }
 
         function toggleWeakDialogueFilter() {
@@ -1514,20 +1624,20 @@ function sortClassSheets(ss) {
         function renderOrderForm() {
             const baseGrid = document.getElementById('baseGrid');
             if (baseGrid) {
-                baseGrid.innerHTML = baseItems.map((b, bIdx) => {
+                baseGrid.innerHTML = baseItems.map((b, idx) => {
                     const active = selectedBase === b.code;
-                    const bZh = convertScript(b.zh);
-                    const bImgUrl = `https://loremflickr.com/320/180/${b.kw || 'chinese,noodles'}?lock=${bIdx + 301}`;
-                    const bSvgFallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
-                        `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#fef3c7"/><text x="160" y="88" text-anchor="middle" font-size="36" font-weight="bold" fill="#991b1b">${bZh}</text><text x="160" y="132" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e293b">${b.ko}</text></svg>`
+                    const zhLabel = convertScript(b.zh);
+                    const imgUrl = `https://loremflickr.com/320/180/${b.kw || 'chinese,noodle'}?lock=${idx + 11}`;
+                    const svgFallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+                        `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#fef3c7"/><text x="160" y="84" text-anchor="middle" font-size="30" font-weight="bold" fill="#991b1b">${zhLabel}</text><text x="160" y="128" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e293b">${b.ko}</text></svg>`
                     );
                     return `<button type="button" onclick="selectedBase='${b.code}';speakZh('${b.zh}');renderOrderForm();" class="p-3 rounded-xl border-2 text-left transition ${active ? 'border-red-800 bg-red-50' : 'border-stone-200 bg-white'}">
                         <div class="flex justify-between text-xs font-black text-red-800 mb-1.5"><span>${b.code}</span><span>$${b.price}</span></div>
                         <div class="relative mb-2">
-                            <img id="baseImg_${bIdx}" src="${bImgUrl}" onerror="this.onerror=null;this.src='${bSvgFallback}';" class="w-full h-24 object-cover rounded-lg bg-amber-50" alt="${bZh}">
+                            <img id="baseImg_${idx}" src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" class="w-full h-28 object-cover rounded-lg bg-amber-50" alt="${zhLabel}">
                             <span class="pointer-events-none absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold">${b.ko}</span>
                         </div>
-                        <div class="font-tc text-lg font-black mt-0.5">${bZh}</div>
+                        <div class="font-tc text-lg font-black mt-0.5">${zhLabel}</div>
                         <div class="text-[11px] text-red-700">${b.py}</div>
                         ${showOrderMeanings ? `<div class="text-xs font-bold text-stone-700 mt-1">${b.ko}</div>` : ''}
                     </button>`;
@@ -1550,7 +1660,7 @@ function sortClassSheets(ss) {
                                 <span class="text-xs font-black text-red-800">$${t.price}</span>
                             </div>
                             <div class="relative mb-1.5">
-                                <img id="topImg_${idx}" src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" onclick="toggleTopping('${t.code}')" class="cursor-pointer w-full h-24 object-cover rounded-lg bg-amber-50" alt="${zhLabel} (${t.ko})">
+                                <img id="topImg_${idx}" src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" onclick="toggleTopping('${t.code}')" class="cursor-pointer w-full h-20 object-cover rounded-lg bg-amber-50" alt="${zhLabel} (${t.ko})">
                                 <span class="pointer-events-none absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold">${t.ko}</span>
                             </div>
                             <div onclick="speakZh('${t.zh}')" class="cursor-pointer">
@@ -1566,28 +1676,6 @@ function sortClassSheets(ss) {
                     </div>`;
                 }).join('');
             }
-
-            // 기본 면 & 사리/고명 실제 음식 사진을 위키미디어 공식 백과사전 API에서 비동기로 가져와 실사 이미지 적용
-            baseItems.forEach((b, i) => {
-                if (!b.wiki) return;
-                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(b.wiki)}`)
-                    .then(r => r.ok ? r.json() : null)
-                    .then(info => {
-                        const thumb = info?.originalimage?.source || info?.thumbnail?.source;
-                        const el = document.getElementById(`baseImg_${i}`);
-                        if (thumb && el) el.src = thumb;
-                    }).catch(() => {});
-            });
-            toppingItems.forEach((t, i) => {
-                if (!t.wiki) return;
-                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.wiki)}`)
-                    .then(r => r.ok ? r.json() : null)
-                    .then(info => {
-                        const thumb = info?.originalimage?.source || info?.thumbnail?.source;
-                        const el = document.getElementById(`topImg_${i}`);
-                        if (thumb && el) el.src = thumb;
-                    }).catch(() => {});
-            });
 
             const spicyGrid = document.getElementById('spicyGrid');
             if (spicyGrid) {
@@ -1626,6 +1714,28 @@ function sortClassSheets(ss) {
             }
 
             updateBowlSummary();
+
+            // 위키미디어 공식 백과사전 실사 사진 비동기 매칭
+            baseItems.forEach((b, idx) => {
+                if (!b.wiki) return;
+                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(b.wiki)}`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(info => {
+                        const thumb = info?.originalimage?.source || info?.thumbnail?.source;
+                        const imgEl = document.getElementById(`baseImg_${idx}`);
+                        if (thumb && imgEl) imgEl.src = thumb;
+                    }).catch(() => {});
+            });
+            toppingItems.forEach((t, idx) => {
+                if (!t.wiki) return;
+                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.wiki)}`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(info => {
+                        const thumb = info?.originalimage?.source || info?.thumbnail?.source;
+                        const imgEl = document.getElementById(`topImg_${idx}`);
+                        if (thumb && imgEl) imgEl.src = thumb;
+                    }).catch(() => {});
+            });
         }
 
         function toggleTopping(code) {
@@ -2013,24 +2123,8 @@ function sortClassSheets(ss) {
                                 myRating: myDishRatings[k] || 0
                             };
                         });
-                        // 시트에 아직 올라가지 않은 로컬 전용 항목이 있으면 앞에 유지
                         const remoteKeys = new Set(merged.map(m => m.key));
                         const localOnly = dishes.filter(ld => !remoteKeys.has((ld.group || '') + '__' + (ld.titleKo || '')));
-                        // 로컬에만 남아 있는 기존 작품(예: 교사 화면의 초기 4개)도 구글 시트로 자동 동기화 업로드
-                        localOnly.forEach(ld => {
-                            postToGoogleSheet({
-                                activityType: '나만의 요리 만들기',
-                                groupOrId: ld.group || '익명 셰프',
-                                studentName: ld.group || '익명 셰프',
-                                titleKo: ld.titleKo || '특선 요리',
-                                titleZh: ld.titleZh || '特色料理',
-                                ingredients: ld.ingredients || '',
-                                method: ld.method || '',
-                                taste: '창작요리',
-                                reason: ld.reason || '나만의 특별한 레시피!',
-                                health: ld.health || ''
-                            }).catch(() => {});
-                        });
                         dishes = [...localOnly, ...merged];
                         localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes));
                         renderReviewGallery();
@@ -2087,13 +2181,16 @@ function sortClassSheets(ss) {
             if (!SR) { speakZh(zh); showToast('음성 인식을 지원하지 않아 모범 발음을 재생합니다.'); return; }
             const rec = new SR();
             rec.lang = 'zh-CN';
+            rec.interimResults = true;
+            rec.maxAlternatives = 1;
             showToast(`🎤 "${zh}" 따라 말해 보세요!`);
             rec.onresult = (e) => {
-                const spoken = e.results[0][0].transcript || '';
+                let spoken = '';
+                for (let i = 0; i < e.results.length; i++) spoken += e.results[i][0]?.transcript || '';
                 const ok = spoken.includes(zh);
                 showToast(ok ? `✅ 좋아요! "${spoken}"` : `🔄 인식: "${spoken}" (목표: ${zh})`);
             };
-            rec.start();
+            try { rec.start(); } catch (e) {}
         }
 
         function updateCustomDishPreview() {
@@ -2133,68 +2230,24 @@ function sortClassSheets(ss) {
 
             let cutShapeSvg = '';
             if (cutType === '切丁') {
-                cutShapeSvg = `
-                    <g fill="#f97316" stroke="#9a3412" stroke-width="1.5">
-                        <rect x="78" y="76" width="12" height="12" rx="2"/>
-                        <rect x="94" y="74" width="12" height="12" rx="2" fill="#ef4444"/>
-                        <rect x="110" y="77" width="12" height="12" rx="2" fill="#eab308"/>
-                        <rect x="85" y="91" width="12" height="12" rx="2" fill="#22c55e"/>
-                        <rect x="102" y="91" width="12" height="12" rx="2"/>
-                    </g>`;
+                cutShapeSvg = `<g fill="#f97316" stroke="#9a3412" stroke-width="1.5"><rect x="78" y="76" width="12" height="12" rx="2"/><rect x="94" y="74" width="12" height="12" rx="2" fill="#ef4444"/><rect x="110" y="77" width="12" height="12" rx="2" fill="#eab308"/><rect x="85" y="91" width="12" height="12" rx="2" fill="#22c55e"/><rect x="102" y="91" width="12" height="12" rx="2"/></g>`;
             } else if (cutType === '切丝') {
-                cutShapeSvg = `
-                    <g stroke-linecap="round" stroke-width="3">
-                        <line x1="78" y1="78" x2="120" y2="83" stroke="#ea580c"/>
-                        <line x1="76" y1="85" x2="122" y2="88" stroke="#16a34a"/>
-                        <line x1="80" y1="92" x2="118" y2="95" stroke="#dc2626"/>
-                        <line x1="77" y1="98" x2="121" y2="101" stroke="#ca8a04"/>
-                    </g>`;
+                cutShapeSvg = `<g stroke-linecap="round" stroke-width="3"><line x1="78" y1="78" x2="120" y2="83" stroke="#ea580c"/><line x1="76" y1="85" x2="122" y2="88" stroke="#16a34a"/><line x1="80" y1="92" x2="118" y2="95" stroke="#dc2626"/><line x1="77" y1="98" x2="121" y2="101" stroke="#ca8a04"/></g>`;
             } else if (cutType === '切片') {
-                cutShapeSvg = `
-                    <g fill="#fb7185" stroke="#9f1239" stroke-width="1.3">
-                        <ellipse cx="86" cy="88" rx="11" ry="7" transform="rotate(-15 86 88)"/>
-                        <ellipse cx="100" cy="87" rx="11" ry="7" transform="rotate(-15 100 87)" fill="#fda4af"/>
-                        <ellipse cx="114" cy="88" rx="11" ry="7" transform="rotate(-15 114 88)"/>
-                    </g>`;
+                cutShapeSvg = `<g fill="#fb7185" stroke="#9f1239" stroke-width="1.3"><ellipse cx="86" cy="88" rx="11" ry="7" transform="rotate(-15 86 88)"/><ellipse cx="100" cy="87" rx="11" ry="7" transform="rotate(-15 100 87)" fill="#fda4af"/><ellipse cx="114" cy="88" rx="11" ry="7" transform="rotate(-15 114 88)"/></g>`;
             } else if (cutType === '切块') {
-                cutShapeSvg = `
-                    <g fill="#b45309" stroke="#78350f" stroke-width="1.5">
-                        <polygon points="78,94 86,77 101,81 97,98"/>
-                        <polygon points="103,80 119,77 123,95 106,99" fill="#d97706"/>
-                    </g>`;
+                cutShapeSvg = `<g fill="#b45309" stroke="#78350f" stroke-width="1.5"><polygon points="78,94 86,77 101,81 97,98"/><polygon points="103,80 119,77 123,95 106,99" fill="#d97706"/></g>`;
             } else if (cutType === '切段') {
-                cutShapeSvg = `
-                    <g fill="#22c55e" stroke="#15803d" stroke-width="1.5">
-                        <rect x="76" y="80" width="13" height="19" rx="4"/>
-                        <rect x="94" y="78" width="13" height="19" rx="4" fill="#4ade80"/>
-                        <rect x="112" y="80" width="13" height="19" rx="4"/>
-                    </g>`;
+                cutShapeSvg = `<g fill="#22c55e" stroke="#15803d" stroke-width="1.5"><rect x="76" y="80" width="13" height="19" rx="4"/><rect x="94" y="78" width="13" height="19" rx="4" fill="#4ade80"/><rect x="112" y="80" width="13" height="19" rx="4"/></g>`;
             } else if (cutType === '切末') {
-                cutShapeSvg = `
-                    <g fill="#dc2626">
-                        <circle cx="82" cy="82" r="2.5"/><circle cx="90" cy="79" r="2.5" fill="#16a34a"/>
-                        <circle cx="99" cy="83" r="2.5"/><circle cx="108" cy="80" r="2.5" fill="#eab308"/>
-                        <circle cx="116" cy="84" r="2.5"/><circle cx="85" cy="91" r="2.5" fill="#eab308"/>
-                        <circle cx="95" cy="93" r="2.5" fill="#16a34a"/><circle cx="104" cy="91" r="2.5"/>
-                        <circle cx="113" cy="93" r="2.5" fill="#16a34a"/>
-                    </g>`;
+                cutShapeSvg = `<g fill="#dc2626"><circle cx="82" cy="82" r="2.5"/><circle cx="90" cy="79" r="2.5" fill="#16a34a"/><circle cx="99" cy="83" r="2.5"/><circle cx="108" cy="80" r="2.5" fill="#eab308"/><circle cx="116" cy="84" r="2.5"/><circle cx="85" cy="91" r="2.5" fill="#eab308"/><circle cx="95" cy="93" r="2.5" fill="#16a34a"/><circle cx="104" cy="91" r="2.5"/><circle cx="113" cy="93" r="2.5" fill="#16a34a"/></g>`;
             }
 
             let methodEffectSvg = '';
             if (methodType === '蒸') {
-                methodEffectSvg = `
-                    <g fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round">
-                        <path d="M78,44 Q72,34 78,24"/>
-                        <path d="M100,40 Q94,30 100,20"/>
-                        <path d="M122,44 Q116,34 122,24"/>
-                    </g>
-                    <text x="100" y="166" text-anchor="middle" font-size="18">♨️🔥♨️</text>`;
+                methodEffectSvg = `<g fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round"><path d="M78,44 Q72,34 78,24"/><path d="M100,40 Q94,30 100,20"/><path d="M122,44 Q116,34 122,24"/></g><text x="100" y="166" text-anchor="middle" font-size="18">♨️🔥♨️</text>`;
             } else if (methodType === '煮' || methodType === '炖') {
-                methodEffectSvg = `
-                    <g fill="#38bdf8" opacity="0.85">
-                        <circle cx="72" cy="72" r="4"/><circle cx="128" cy="70" r="3.5"/><circle cx="100" cy="64" r="3"/>
-                    </g>
-                    <text x="100" y="166" text-anchor="middle" font-size="18">🫧🔥🫧</text>`;
+                methodEffectSvg = `<g fill="#38bdf8" opacity="0.85"><circle cx="72" cy="72" r="4"/><circle cx="128" cy="70" r="3.5"/><circle cx="100" cy="64" r="3"/></g><text x="100" y="166" text-anchor="middle" font-size="18">🫧🔥🫧</text>`;
             } else if (methodType === '炒' || methodType === '烤') {
                 methodEffectSvg = `<text x="100" y="166" text-anchor="middle" font-size="19">🔥🔥🔥</text>`;
             } else if (methodType === '炸') {
@@ -2303,7 +2356,6 @@ function sortClassSheets(ss) {
             if (badge) badge.textContent = dishes.length;
             if (!el) return;
 
-            // 현재 입력 중인 댓글 내용 및 포커스 보존 (자동 새로고침 시 글이 날아가지 않도록)
             const activeId = document.activeElement && document.activeElement.id ? document.activeElement.id : '';
             const draftComments = {};
             dishes.forEach(d => {
@@ -2316,7 +2368,6 @@ function sortClassSheets(ss) {
                 return;
             }
 
-            // 한자 재료명 -> 한자(한글) 변환 헬퍼
             const zhToKoMap = {};
             Object.values(vocabCategories).forEach(arr => {
                 arr.forEach(it => { zhToKoMap[it.zh] = it.ko; });
@@ -2340,7 +2391,6 @@ function sortClassSheets(ss) {
                 const comments = d.comments || [];
                 const ingWithKo = formatIngredientsWithKo(d.ingredients);
 
-                // 구글 시트에 저장된 재료·조리법·칼질법을 파싱하여 3번 탭에서 그린 접시 그래픽 그대로 복원
                 const parsedIngs = (d.ingredients || '').split(',').map(s => s.replace(/\(.*?\)/g, '').trim()).filter(Boolean);
                 const rawMethodStr = String(d.method || '');
                 const methodParts = rawMethodStr.split('/');
@@ -2384,7 +2434,6 @@ function sortClassSheets(ss) {
                 </div>`;
             }).join('');
 
-            // 입력 중이던 댓글 텍스트와 커서 포커스 복원
             Object.entries(draftComments).forEach(([id, val]) => {
                 const inp = document.getElementById('cmt_' + id);
                 if (inp) inp.value = val;
@@ -2815,6 +2864,20 @@ function sortClassSheets(ss) {
             refreshStudentQrFromInput();
             document.getElementById('studentQrModal').classList.remove('hidden');
         }
+
+        // ===== 복사 방지 (입력창·교사용 Apps Script 코드 복사는 허용) =====
+        document.addEventListener('contextmenu', (e) => {
+            if (!e.target.closest('input, textarea, pre#gasCodePre')) e.preventDefault();
+        });
+        document.addEventListener('copy', (e) => {
+            if (!e.target.closest('input, textarea, pre#gasCodePre')) e.preventDefault();
+        });
+        document.addEventListener('keydown', (e) => {
+            const key = (e.key || '').toLowerCase();
+            if ((e.ctrlKey || e.metaKey) && (key === 'c' || key === 'u' || key === 's')) {
+                if (!e.target.closest('input, textarea, pre#gasCodePre')) e.preventDefault();
+            }
+        });
 
         // ===== 초기화 =====
         window.onload = () => {
