@@ -675,6 +675,46 @@ function doGet(e) {
           var finalStars = [];
           for (var rk in dishMap[k].raterMap) finalStars.push(dishMap[k].raterMap[rk]);
           dishMap[k].stars = finalStars;
+          delete dishMap[k].raterMap;
+        }
+        list.unshift(dishMap[k]);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, dishes: list }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput("OK: Apps Script 웹 앱이 정상 배포되었습니다.");
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var d = JSON.parse(e.postData.contents);
+
+  // 학생 최초 접속 4자리 비밀번호 저장 (교사 확인 전용)
+  if (d.type === 'student_pin') {
+    var pinSheet = ss.getSheetByName('학생비밀번호');
+    if (!pinSheet) {
+      pinSheet = ss.insertSheet('학생비밀번호');
+      pinSheet.appendRow(['등록/갱신시각', '학급', '학번', '이름', '비밀번호(4자리)', '비고']);
+      pinSheet.getRange(1, 1, 1, 6).setFontWeight('bold').setBackground('#fee2e2');
+    }
+    var pId = String(d.rawId || '').trim();
+    var pName = String(d.studentName || '').trim();
+    var pPin = String(d.pin || '').trim();
+    var pCls = String(d.classLabel || extractClassLabel(pId)).replace(/\s+/g, '');
+    var pLast = pinSheet.getLastRow();
+    var updated = false;
+    if (pLast &gt; 1) {
+      var pRows = pinSheet.getRange(2, 1, pLast - 1, 6).getValues();
+      for (var pi = 0; pi &lt; pRows.length; pi++) {
+        if (String(pRows[pi][2]).trim() === pId &amp;&amp; String(pRows[pi][3]).trim() === pName) {
+          pinSheet.getRange(pi + 2, 1).setValue(new Date().toLocaleString('ko-KR'));
+          pinSheet.getRange(pi + 2, 5).setValue("'" + pPin);
+          updated = true;
+          break;
+        }
+      }
+    }
     if (!updated) prependRow(pinSheet, [new Date().toLocaleString('ko-KR'), pCls, pId, pName, "'" + pPin, '최초등록']);
     return ContentService.createTextOutput("OK");
   }
@@ -1348,26 +1388,26 @@ ${bodyHtml}
 
         // ===== TAB 2: 홍콩 주문서 & QR 결제 =====
         const baseItems = [
-            { code: 'H1', zh: '小鍋米線', py: 'xiǎo guō mǐ xiàn', ko: '작은 냄비 쌀국수', price: 26 },
-            { code: 'H2', zh: '涼拌米線', py: 'liáng bàn mǐ xiàn', ko: '비빔 쌀국수', price: 26 }
+            { code: 'H1', zh: '小鍋米線', py: 'xiǎo guō mǐ xiàn', ko: '작은 냄비 쌀국수', price: 26, wiki: 'Mixian (noodle)' },
+            { code: 'H2', zh: '涼拌米線', py: 'liáng bàn mǐ xiàn', ko: '비빔 쌀국수', price: 26, wiki: 'Cold noodles' }
         ];
         const toppingItems = [
-            { code: 'A1', zh: '牛筋丸', py: 'niú jīn wán', ko: '소 힘줄 완자', price: 6, desc: '탱글탱글한 소고기 완자' },
-            { code: 'A2', zh: '紫菜', py: 'zǐ cài', ko: '김', price: 6, desc: '감칠맛을 살려주는 김' },
-            { code: 'A3', zh: '紅腸', py: 'hóng cháng', ko: '홍콩 소시지', price: 6, desc: '홍콩식 붉은 소시지' },
-            { code: 'A4', zh: '腸仔', py: 'cháng zǎi', ko: '미니 소시지', price: 6, desc: '한입 크기 비엔나 소시지' },
-            { code: 'A5', zh: '腐竹', py: 'fǔ zhú', ko: '두부피', price: 6, desc: '국물을 머금은 말린 두부피' },
-            { code: 'A6', zh: '火腿', py: 'huǒ tuǐ', ko: '햄', price: 6, desc: '부드러운 슬라이스 햄' },
-            { code: 'A7', zh: '豆卜', py: 'dòu bo', ko: '유부볼', price: 6, desc: '육수를 머금는 튀긴 두부' },
-            { code: 'A8', zh: '油麥菜', py: 'yóu mài cài', ko: '유맥채', price: 6, desc: '아삭한 중국식 잎채소' },
-            { code: 'A9', zh: '蟹柳', py: 'xiè liǔ', ko: '게맛살', price: 6, desc: '부드러운 게맛살' },
-            { code: 'A10', zh: '魚腐', py: 'yú fǔ', ko: '어묵 두부', price: 6, desc: '생선살과 두부 완자' },
-            { code: 'A11', zh: '貢丸', py: 'gòng wán', ko: '돼지고기 완자', price: 6, desc: '탄력 있는 돼지고기 완자' },
-            { code: 'A12', zh: '魚蛋', py: 'yú dàn', ko: '어묵볼', price: 6, desc: '홍콩 대표 어묵볼' },
-            { code: 'A13', zh: '唐生菜', py: 'táng shēng cài', ko: '양상추/상추', price: 6, desc: '아삭한 중국식 상추' },
-            { code: 'A14', zh: '芝士腸', py: 'zhī shì cháng', ko: '치즈 소시지', price: 6, desc: '치즈가 들어있는 소시지' },
-            { code: 'A15', zh: '生根', py: 'shēng gēn', ko: '밀글루텐 볼', price: 7, desc: '국물을 흡수하는 밀글루텐' },
-            { code: 'A16', zh: '雞中翼', py: 'jī zhōng yì', ko: '닭날개', price: 7, desc: '부드러운 닭날개' }
+            { code: 'A1', zh: '牛筋丸', py: 'niú jīn wán', ko: '소 힘줄 완자', price: 6, desc: '탱글탱글한 소고기 완자', wiki: 'Beef ball' },
+            { code: 'A2', zh: '紫菜', py: 'zǐ cài', ko: '김', price: 6, desc: '감칠맛을 살려주는 김', wiki: 'Nori' },
+            { code: 'A3', zh: '紅腸', py: 'hóng cháng', ko: '홍콩 소시지', price: 6, desc: '홍콩식 붉은 소시지', wiki: 'Lap cheong' },
+            { code: 'A4', zh: '腸仔', py: 'cháng zǎi', ko: '미니 소시지', price: 6, desc: '한입 크기 비엔나 소시지', wiki: 'Vienna sausage' },
+            { code: 'A5', zh: '腐竹', py: 'fǔ zhú', ko: '두부피', price: 6, desc: '국물을 머금은 말린 두부피', wiki: 'Tofu skin' },
+            { code: 'A6', zh: '火腿', py: 'huǒ tuǐ', ko: '햄', price: 6, desc: '부드러운 슬라이스 햄', wiki: 'Ham' },
+            { code: 'A7', zh: '豆卜', py: 'dòu bo', ko: '유부볼', price: 6, desc: '육수를 머금는 튀긴 두부', wiki: 'Abura-age' },
+            { code: 'A8', zh: '油麥菜', py: 'yóu mài cài', ko: '유맥채', price: 6, desc: '아삭한 중국식 잎채소', wiki: 'Celtuce' },
+            { code: 'A9', zh: '蟹柳', py: 'xiè liǔ', ko: '게맛살', price: 6, desc: '부드러운 게맛살', wiki: 'Crab stick' },
+            { code: 'A10', zh: '魚腐', py: 'yú fǔ', ko: '어묵 두부', price: 6, desc: '생선살과 두부 완자', wiki: 'Fish cake' },
+            { code: 'A11', zh: '貢丸', py: 'gòng wán', ko: '돼지고기 완자', price: 6, desc: '탄력 있는 돼지고기 완자', wiki: 'Pork ball' },
+            { code: 'A12', zh: '魚蛋', py: 'yú dàn', ko: '어묵볼', price: 6, desc: '홍콩 대표 어묵볼', wiki: 'Fish ball' },
+            { code: 'A13', zh: '唐生菜', py: 'táng shēng cài', ko: '양상추/상추', price: 6, desc: '아삭한 중국식 상추', wiki: 'Lettuce' },
+            { code: 'A14', zh: '芝士腸', py: 'zhī shì cháng', ko: '치즈 소시지', price: 6, desc: '치즈가 들어있는 소시지', wiki: 'Sausage' },
+            { code: 'A15', zh: '生根', py: 'shēng gēn', ko: '밀글루텐 볼', price: 7, desc: '국물을 흡수하는 밀글루텐', wiki: 'Seitan' },
+            { code: 'A16', zh: '雞中翼', py: 'jī zhōng yì', ko: '닭날개', price: 7, desc: '부드러운 닭날개', wiki: 'Chicken wing' }
         ];
         const spicyItems = [
             { zh: '走辣', py: 'zǒu là', ko: '안 맵게' }, { zh: '小小辣', py: 'xiǎo xiǎo là', ko: '아주 조금 맵게' },
@@ -1398,21 +1438,29 @@ ${bodyHtml}
 
         function renderOrderForm() {
             const bg = document.getElementById('baseGrid');
-            if (bg) bg.innerHTML = baseItems.map(b => `<button type="button" onclick="selectedBase='${b.code}';speakZh('${b.zh}');renderOrderForm();" class="p-3 rounded-xl border-2 text-left transition ${selectedBase===b.code?'border-red-800 bg-red-50':'border-stone-200 bg-white'}">
-                <div class="flex justify-between text-xs font-black text-red-800"><span>${b.code}</span><span>$${b.price}</span></div>
-                <div class="font-tc text-lg font-black">${convertScript(b.zh)}</div><div class="text-[11px] text-red-700">${b.py}</div>
-                ${showOrderMeanings?`<div class="text-xs font-bold text-stone-700 mt-1">${b.ko}</div>`:''}
-            </button>`).join('');
+            if (bg) bg.innerHTML = baseItems.map((b, idx) => {
+                const zh = convertScript(b.zh);
+                const svgFb = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="140"><rect width="320" height="140" fill="#fef3c7"/><text x="160" y="68" text-anchor="middle" font-size="30" font-weight="bold" fill="#991b1b">${zh}</text><text x="160" y="106" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">${b.ko}</text></svg>`);
+                return `<button type="button" onclick="selectedBase='${b.code}';speakZh('${b.zh}');renderOrderForm();" class="p-3 rounded-xl border-2 text-left transition ${selectedBase===b.code?'border-red-800 bg-red-50':'border-stone-200 bg-white'}">
+                    <div class="flex justify-between text-xs font-black text-red-800 mb-1.5"><span>${b.code}</span><span>$${b.price}</span></div>
+                    <img id="baseImg_${idx}" src="${svgFb}" class="w-full h-24 object-cover rounded-lg mb-2 bg-amber-50 border border-stone-100" alt="${b.ko}">
+                    <div class="font-tc text-lg font-black">${zh}</div><div class="text-[11px] text-red-700">${b.py}</div>
+                    ${showOrderMeanings?`<div class="text-xs font-bold text-stone-700 mt-1">${b.ko}</div>`:''}
+                </button>`;
+            }).join('');
 
             const tg = document.getElementById('toppingGrid');
-            if (tg) tg.innerHTML = toppingItems.map(t => {
+            if (tg) tg.innerHTML = toppingItems.map((t, idx) => {
                 const act = selectedToppings.includes(t.code);
                 const zh = convertScript(t.zh);
                 const svgFb = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150"><rect width="240" height="150" fill="#fef3c7"/><text x="120" y="72" text-anchor="middle" font-size="30" font-weight="bold" fill="#991b1b">${zh}</text><text x="120" y="114" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">${t.ko}</text></svg>`);
                 return `<div class="rounded-xl border-2 p-2.5 flex flex-col justify-between ${act?'border-red-800 bg-red-50/70':'border-stone-200 bg-white'}">
                     <div>
                         <div class="flex justify-between mb-1.5"><button type="button" onclick="toggleTopping('${t.code}')" class="px-2 py-0.5 rounded text-[11px] font-black ${act?'bg-red-800 text-white':'bg-stone-100 text-stone-700'}">${act?'☑ 선택됨':'☐ 선택'}</button><span class="text-xs font-black text-red-800">$${t.price}</span></div>
-                        <img src="${svgFb}" onclick="toggleTopping('${t.code}')" class="cursor-pointer w-full h-20 object-cover rounded-lg mb-1.5" alt="${t.ko}">
+                        <div class="relative mb-1.5">
+                            <img id="toppingImg_${idx}" src="${svgFb}" onclick="toggleTopping('${t.code}')" class="cursor-pointer w-full h-20 object-cover rounded-lg bg-amber-50 border border-stone-100" alt="${t.ko}">
+                            <span class="pointer-events-none absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold">${t.ko}</span>
+                        </div>
                         <div onclick="speakZh('${t.zh}')" class="cursor-pointer"><div class="text-[10px] text-red-700 font-bold">${t.py}</div><div class="font-tc text-sm font-black">${zh}</div>${showOrderMeanings?`<div class="text-[11px] font-bold text-emerald-800">${t.ko}</div>`:''}</div>
                     </div>
                     <div class="flex gap-1 mt-2">
@@ -1421,6 +1469,26 @@ ${bodyHtml}
                     </div>
                 </div>`;
             }).join('');
+
+            // 위키미디어 공식 백과사전 API에서 기본 면 & 사리/고명 실사 사진을 비동기로 자동 매칭
+            baseItems.forEach((b, idx) => {
+                if (!b.wiki) return;
+                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(b.wiki)}`)
+                    .then(r => r.ok ? r.json() : null).then(info => {
+                        const thumb = info?.thumbnail?.source || info?.originalimage?.source;
+                        const img = document.getElementById(`baseImg_${idx}`);
+                        if (thumb && img) img.src = thumb;
+                    }).catch(() => {});
+            });
+            toppingItems.forEach((t, idx) => {
+                if (!t.wiki) return;
+                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.wiki)}`)
+                    .then(r => r.ok ? r.json() : null).then(info => {
+                        const thumb = info?.thumbnail?.source || info?.originalimage?.source;
+                        const img = document.getElementById(`toppingImg_${idx}`);
+                        if (thumb && img) img.src = thumb;
+                    }).catch(() => {});
+            });
 
             const sg = document.getElementById('spicyGrid');
             if (sg) sg.innerHTML = spicyItems.map(s => `<button type="button" onclick="selectedSpicy='${s.zh}';speakZh('${s.zh}');renderOrderForm();" class="p-2 rounded-xl border-2 text-center ${selectedSpicy===s.zh?'border-red-800 bg-red-50':'border-stone-200 bg-white'}"><div class="font-tc font-black text-sm">${convertScript(s.zh)}</div><div class="text-[10px] text-red-700">${s.py}</div>${showOrderMeanings?`<div class="text-[10px] text-stone-600">${s.ko}</div>`:''}</button>`).join('');
