@@ -1214,29 +1214,94 @@ ${bodyHtml}
         }
 
         function toggleDialogueRecord(idx) {
-            if (activeRecognition && recordingDlgIdx === idx) { try { activeRecognition.stop(); } catch (e) {} activeRecognition = null; recordingDlgIdx = null; renderDialogues(); return; }
-            if (activeRecognition) { try { activeRecognition.stop(); } catch (e) {} activeRecognition = null; }
+            if (activeRecognition && recordingDlgIdx === idx) {
+                try { activeRecognition.stop(); } catch (e) {}
+                return;
+            }
+            if (activeRecognition) {
+                try { activeRecognition.stop(); } catch (e) {}
+                activeRecognition = null;
+            }
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) { showToast('이 브라우저는 음성 인식을 지원하지 않습니다. Chrome/Safari를 이용해 주세요.'); return; }
+            if (!SR) {
+                showToast('이 브라우저는 음성 인식을 지원하지 않습니다. Chrome 또는 Safari를 이용해 주세요.');
+                return;
+            }
             try {
                 const rec = new SR();
-                rec.lang = 'zh-CN'; rec.interimResults = true; rec.maxAlternatives = 1;
-                recordingDlgIdx = idx; activeRecognition = rec; renderDialogues();
-                rec.onresult = (e) => {
-                    const last = e.results[e.results.length - 1];
-                    if (!last.isFinal) return;
-                    const spoken = last[0]?.transcript || '';
-                    const res = scoreDialogueSpeech(dialogues[idx].zh, spoken);
+                rec.lang = 'zh-CN';
+                rec.interimResults = true;
+                rec.continuous = false;
+                rec.maxAlternatives = 1;
+
+                let latestTranscript = '';
+                let scoredDone = false;
+
+                const applyScoreOnce = (spokenText) => {
+                    if (scoredDone) return;
+                    const cleaned = String(spokenText || '').trim();
+                    if (!cleaned) return;
+                    scoredDone = true;
+                    const res = scoreDialogueSpeech(dialogues[idx].zh, cleaned);
                     dlgScores[idx] = res.score;
-                    dlgFeedback[idx] = { spoken, html: res.html, score: res.score };
+                    dlgFeedback[idx] = { spoken: cleaned, html: res.html, score: res.score };
                     localStorage.setItem('hk_dlg_scores', JSON.stringify(dlgScores));
                     localStorage.setItem('hk_dlg_feedback', JSON.stringify(dlgFeedback));
-                    if (Object.keys(dlgScores).length === 20) setTimeout(() => openCertificateModal(), 400);
+                    renderDialogues();
+                    if (Object.keys(dlgScores).length === 20) {
+                        setTimeout(() => openCertificateModal(), 400);
+                    }
                 };
-                rec.onerror = () => showToast('마이크 권한을 확인 후 다시 시도해 주세요.');
-                rec.onend = () => { recordingDlgIdx = null; activeRecognition = null; renderDialogues(); };
+
+                recordingDlgIdx = idx;
+                activeRecognition = rec;
+                renderDialogues();
+
+                rec.onresult = (e) => {
+                    // 아이폰/안드로이드 공통: 중간(interim) 결과까지 실시간으로 합쳐 즉시 화면에 표시
+                    let combined = '';
+                    for (let i = 0; i < e.results.length; i++) {
+                        combined += (e.results[i][0]?.transcript || '');
+                    }
+                    combined = combined.trim();
+                    if (combined) {
+                        latestTranscript = combined;
+                        const liveRes = scoreDialogueSpeech(dialogues[idx].zh, combined);
+                        dlgFeedback[idx] = { spoken: combined, html: liveRes.html, score: liveRes.score };
+                        renderDialogues();
+                    }
+                    const last = e.results[e.results.length - 1];
+                    if (last && last.isFinal && latestTranscript) {
+                        applyScoreOnce(latestTranscript);
+                    }
+                };
+
+                rec.onerror = (ev) => {
+                    // 에러 직전까지 인식된 글자가 있으면 버리지 않고 점수로 반영
+                    if (latestTranscript) {
+                        applyScoreOnce(latestTranscript);
+                    } else if (ev && ev.error !== 'aborted') {
+                        showToast('마이크 권한을 확인 후 다시 시도해 주세요.');
+                    }
+                };
+
+                rec.onend = () => {
+                    // 아이폰(iOS Safari)에서 isFinal 없이 종료되는 경우에도 마지막 인식 글자로 자동 채점
+                    if (latestTranscript && !scoredDone) {
+                        applyScoreOnce(latestTranscript);
+                    }
+                    recordingDlgIdx = null;
+                    activeRecognition = null;
+                    renderDialogues();
+                };
+
                 rec.start();
-            } catch (err) { recordingDlgIdx = null; activeRecognition = null; showToast('음성 인식을 시작할 수 없습니다.'); }
+            } catch (err) {
+                recordingDlgIdx = null;
+                activeRecognition = null;
+                renderDialogues();
+                showToast('음성 인식을 시작할 수 없습니다.');
+            }
         }
 
         function toggleWeakDialogueFilter() { showWeakOnly = !showWeakOnly; renderDialogues(); }
