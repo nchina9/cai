@@ -1652,23 +1652,216 @@ ${bodyHtml}
             } else {
                 if (cu) cu.className = 'py-2 px-2 rounded-lg bg-white text-[#1677FF] font-black text-xs shadow transition';
                 if (cb) cb.className = 'py-2 px-2 rounded-lg text-white/90 hover:bg-white/10 font-bold text-xs transition';
-                if (g) g.textContent = '🙋‍♂️ 손님 모드: 친구 화면의 QR을 찍거나 아래 버튼으로 가상 결제합니다.';
+                if (g) g.textContent = '🙋‍♂️ 손님 모드: 친구(점원) 화면의 QR을 카메라로 찍거나 아래 버튼으로 가상 결제를 진행합니다.';
                 if (lbl) lbl.textContent = '🙋‍♂️ 손님 학번·이름 (회화테스트 자동 연동)';
                 if (ab) ab.textContent = '📱 손님 QR 스캔 결제하기';
             }
+            updateLinkedDlgScoreBadge();
             updateAlipayQrCode();
         }
-        function getAlipayBalance() { const s = localStorage.getItem('hk_alipay_balance'); return s !== null ? Number(s) : 500; }
-        function updateAlipayBalanceUI() { const el = document.getElementById('alipayBalanceText'); if (el) el.textContent = `¥${getAlipayBalance()}`; }
+        function getAlipayBalance() {
+            const saved = localStorage.getItem('hk_alipay_balance');
+            return saved !== null ? Number(saved) : 500;
+        }
+        function updateAlipayBalanceUI() {
+            const el = document.getElementById('alipayBalanceText');
+            if (el) el.textContent = `¥${getAlipayBalance()}`;
+        }
         function updateAlipayQrCode() {
-            const img = document.getElementById('alipayRealQrImg'); if (!img) return;
-            const { cny } = getTotalPrices(), owner = (document.getElementById('alipayOwnerInput')?.value || '').trim() || '홍콩미센점원';
-            const isTemp = window.location.href.startsWith('blob:') || window.location.href.includes('scf.usercontent.goog');
-            const base = isTemp ? (localStorage.getItem('hk_public_app_url') || DEFAULT_PUBLIC_APP_URL) : window.location.href;
+            const img = document.getElementById('alipayRealQrImg');
+            if (!img) return;
+            const { cny } = getTotalPrices();
+            const owner = (document.getElementById('alipayOwnerInput')?.value || '').trim() || getLinkedStudentProfile().label || '홍콩미센점원';
+            const baseUrl = (window.location.href.startsWith('blob:') || window.location.hostname.includes('scf.usercontent.goog'))
+                ? (localStorage.getItem('hk_public_app_url') || DEFAULT_PUBLIC_APP_URL)
+                : window.location.href;
+            const u = new URL(baseUrl);
+            u.searchParams.set('mode', 'student');
+            u.searchParams.set('pay', String(cny));
+            u.searchParams.set('from', owner);
+            img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=12&data=${encodeURIComponent(u.toString())}`;
+        }
+        let activeZhAudio = null;
+        function speakZh(text) {
+            const rawText = String(text || '').trim();
+            if (!rawText) return;
+            // 발음 오류 및 누락 방지를 위해 간체자 변환 + 문장부호 완전 제거
+            const cleanText = [...rawText].map(ch => tradToSimpMap[ch] || ch).join('')
+                .replace(/[“”"'`·()\[\]？！。，、；：?!.,;:]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!cleanText) return;
+
+            const isSlow = speechRateMode === 0.7;
+            // 중복 재생 방지: 이전 TTS와 오디오 모두 즉시 중단
+            try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+            if (activeZhAudio) {
+                try { activeZhAudio.pause(); activeZhAudio.currentTime = 0; } catch (e) {}
+                activeZhAudio = null;
+            }
+
+            const playFallbackTts = () => {
+                if (!('speechSynthesis' in window)) return;
+                try {
+                    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+                    const zhVoice = voices.find(v => /zh[-_]CN/i.test(v.lang) && !/HK|TW|yue/i.test(v.lang))
+                                 || voices.find(v => /zh/i.test(v.lang));
+                    const u = new SpeechSynthesisUtterance(cleanText);
+                    if (zhVoice) u.voice = zhVoice;
+                    u.lang = 'zh-CN';
+                    u.rate = isSlow ? 0.65 : 1.0;
+                    window.speechSynthesis.speak(u);
+                } catch (e) {}
+            };
+
+            const playYoudao = (typeNum, onFail) => {
+                try {
+                    const audio = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanText)}&le=zh&type=${typeNum}`);
+                    audio.playbackRate = isSlow ? 0.68 : 1.0;
+                    activeZhAudio = audio;
+                    audio.onerror = () => {
+                        if (activeZhAudio === audio && onFail) onFail();
+                    };
+                    const p = audio.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => {
+                            if (activeZhAudio === audio && onFail) onFail();
+                        });
+                    }
+                } catch (e) {
+                    if (onFail) onFail();
+                }
+            };
+
+            // 1순위: Youdao type=2 → 오류/먹통 시 2순위: Youdao type=1 → 최후: 브라우저 zh-CN 음성
+            playYoudao(2, () => {
+                playYoudao(1, () => {
+                    playFallbackTts();
+                });
+            });
+        }
+        function toggleDialogueRecord(idx) {
+            if (activeRecognition && recordingDlgIdx === idx) {
+                try { activeRecognition.stop(); } catch (e) {}
+                return;
+            }
+            if (activeRecognition) {
+                // 이전 문장의 음성 인식 세션을 완전히 해제해 아이폰 마이크 먹통 방지
+                const oldRec = activeRecognition;
+                oldRec.onresult = null;
+                oldRec.onerror = null;
+                oldRec.onend = null;
+                try { oldRec.abort(); } catch (e) {}
+                activeRecognition = null;
+            }
+            // 아이폰(iOS Safari)에서 오디오/TTS가 재생 중이면 마이크 세션과 충돌하므로 모두 즉시 중단
+            try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+            if (activeZhAudio) {
+                try { activeZhAudio.pause(); activeZhAudio.currentTime = 0; } catch (e) {}
+                activeZhAudio = null;
+            }
+
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                showToast('이 브라우저는 음성 인식을 지원하지 않습니다. Safari 또는 Chrome을 이용해 주세요.');
+                return;
+            }
             try {
-                const u = new URL(base); u.searchParams.set('mode','student'); u.searchParams.set('pay', String(cny)); u.searchParams.set('from', owner);
-                img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=12&data=${encodeURIComponent(u.toString())}`;
-            } catch (e) {}
+                const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+                const rec = new SR();
+                rec.lang = 'zh-CN';
+                rec.interimResults = true;
+                // 아이폰은 한 문장씩 세션을 깔끔하게 닫아주는 continuous = false가 훨씬 안정적
+                rec.continuous = !isIOS;
+                rec.maxAlternatives = 3;
+
+                let latestTranscript = '';
+                let scoredDone = false;
+
+                const updateLiveFeedbackBox = (text, html, score) => {
+                    const box = document.getElementById('dlgFb_' + idx);
+                    if (box) {
+                        box.classList.remove('hidden');
+                        box.innerHTML = `<div class="text-stone-600">인식: "${text}"</div><div>비교: ${html} (${score}점)</div>`;
+                    }
+                };
+
+                const applyScoreOnce = (spokenText) => {
+                    if (scoredDone) return;
+                    const cleaned = String(spokenText || '').trim();
+                    if (!cleaned) return;
+                    scoredDone = true;
+                    const res = scoreDialogueSpeech(dialogues[idx].zh, cleaned);
+                    dlgScores[idx] = res.score;
+                    dlgFeedback[idx] = { spoken: cleaned, html: res.html, score: res.score };
+                    localStorage.setItem('hk_dlg_scores', JSON.stringify(dlgScores));
+                    localStorage.setItem('hk_dlg_feedback', JSON.stringify(dlgFeedback));
+                    renderDialogues();
+                    if (Object.keys(dlgScores).length === 20) {
+                        setTimeout(() => openCertificateModal(), 400);
+                    }
+                };
+
+                recordingDlgIdx = idx;
+                activeRecognition = rec;
+                renderDialogues();
+                showToast(isIOS ? '🎤 한 문장을 또박또박 말씀해 주세요.' : '🎤 말씀하신 뒤 [⏹️ 멈춤] 버튼을 눌러주세요.');
+
+                rec.onresult = (e) => {
+                    let combined = '';
+                    for (let i = 0; i < e.results.length; i++) {
+                        combined += (e.results[i][0]?.transcript || '');
+                    }
+                    combined = combined.trim();
+                    if (combined) {
+                        latestTranscript = combined;
+                        const liveRes = scoreDialogueSpeech(dialogues[idx].zh, combined);
+                        dlgFeedback[idx] = { spoken: combined, html: liveRes.html, score: liveRes.score };
+                        updateLiveFeedbackBox(combined, liveRes.html, liveRes.score);
+                    }
+                };
+
+                rec.onerror = (ev) => {
+                    if (latestTranscript) {
+                        applyScoreOnce(latestTranscript);
+                    } else if (ev && ev.error === 'not-allowed') {
+                        showToast('⚠️ 마이크 권한이 꺼져 있습니다. 설정 → Safari → 마이크 허용을 확인해 주세요.');
+                    } else if (ev && ev.error !== 'aborted') {
+                        showToast('마이크가 잠시 바쁩니다. 1초 후 다시 [따라 읽기 시작]을 눌러주세요.');
+                    }
+                };
+
+                rec.onend = () => {
+                    if (activeRecognition !== rec) return;
+                    if (latestTranscript && !scoredDone) {
+                        applyScoreOnce(latestTranscript);
+                    }
+                    recordingDlgIdx = null;
+                    activeRecognition = null;
+                    renderDialogues();
+                };
+
+                // iOS Safari는 setTimeout 안에서 rec.start()를 호출하면 보안 정책상 마이크가 차단되므로 즉시 시작
+                try {
+                    rec.start();
+                } catch (startErr) {
+                    setTimeout(() => {
+                        if (activeRecognition === rec) {
+                            try { rec.start(); } catch (e) {
+                                recordingDlgIdx = null;
+                                activeRecognition = null;
+                                renderDialogues();
+                                showToast('마이크를 다시 눌러 시작해 주세요.');
+                            }
+                        }
+                    }, 220);
+                }
+            } catch (err) {
+                recordingDlgIdx = null;
+                activeRecognition = null;
+                renderDialogues();
+                showToast('음성 인식을 시작할 수 없습니다.');
+            }
         }
         function openQrConfirmModal(amt, merchant) {
             pendingQrAmount = amt; pendingQrMerchant = merchant;
@@ -1816,118 +2009,182 @@ ${bodyHtml}
             else if (!isStudentMode && classSelect && classSelect.value !== 'ALL') { list = list.filter(d => getDishClass(d) === classSelect.value); if (scopeLbl) scopeLbl.textContent = `(${classSelect.value})`; }
             else if (scopeLbl) scopeLbl.textContent = isStudentMode ? '(학번 입력 시 내 학급만 표시)' : '(전체 학급)';
 
-            list.sort((a, b) => (String(b.titleKo||'').length*2 + String(b.titleZh||'').length*2 + String(b.reason||'').length) - (String(a.titleKo||'').length*2 + String(a.titleZh||'').length*2 + String(a.reason||'').length));
-            if (badge) badge.textContent = list.length;
-            if (list.length === 0) { el.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-2xl border border-stone-200 text-stone-400 text-sm">표시할 요리가 없습니다. <b>3. 나만의 요리 만들기</b>에서 첫 작품을 올려보세요!</div>`; return; }
-
-            // 한자 재료명 -> 중국어(우리말) 변환 헬퍼
-            const zhToKoMap = {};
-            Object.values(vocabCategories).forEach(arr => {
-                arr.forEach(it => { zhToKoMap[it.zh] = it.ko; });
+            // 음식 이름과 설명이 자세한 작품 순으로 상위 배치
+            list.sort((a, b) => {
+                const scoreA = ((a.titleKo || '').length + (a.titleZh || '').length + (a.reason || '').length + (a.ingredients || '').length);
+                const scoreB = ((b.titleKo || '').length + (b.titleZh || '').length + (b.reason || '').length + (b.ingredients || '').length);
+                return scoreB - scoreA;
             });
-            const formatIngredientsWithKo = (rawIng) => {
-                if (!rawIng) return '';
-                return String(rawIng).split(',').map(s => s.trim()).filter(Boolean).map(token => {
-                    const clean = token.replace(/\(.*?\)/g, '').trim();
-                    const ko = zhToKoMap[clean];
-                    return ko ? `${convertScript(clean)}(${ko})` : convertScript(token);
-                }).join(', ');
-            };
 
+            if (badge) badge.textContent = list.length;
+            if (!list.length) {
+                el.innerHTML = `<div class="col-span-full text-center py-10 bg-white rounded-2xl border border-stone-200 text-stone-400 text-sm">표시할 요리가 없습니다. <b>3. 나만의 요리 만들기</b>에서 첫 작품을 올려보세요!</div>`;
+                return;
+            }
+            const zhToKoMap = {};
+            Object.values(vocabCategories).forEach(arr => arr.forEach(it => { zhToKoMap[it.zh] = it.ko; }));
             el.innerHTML = list.map(d => {
-                const stars = d.stars || [], avg = stars.length ? (stars.reduce((a,b)=>a+b,0)/stars.length).toFixed(1) : '평가대기';
-                const dishKey = d.key || ((d.group||'')+'__'+(d.titleKo||'')), myStar = myDishRatings[dishKey] || 0;
-                const activeCount = stars.length ? Math.round(Number(avg)) : myStar;
-                const ingWithKo = formatIngredientsWithKo(d.ingredients);
-                return `<div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 flex flex-col">
-                    ${d.photoUrl ? `<img src="${d.photoUrl}" class="w-full h-44 object-cover">` : `<div class="w-full h-36 bg-amber-50 flex items-center justify-center text-5xl">🍲</div>`}
-                    <div class="p-4 space-y-2 flex-1 flex flex-col">
-                        <div class="flex justify-between"><span class="text-[11px] font-bold text-red-700">${d.group||'익명 셰프'}</span><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">★ ${avg} (${stars.length}명)</span></div>
-                        <div class="font-tc text-lg font-black">${d.titleZh||''}</div><div class="text-sm font-bold text-stone-700">${d.titleKo||''}</div>
-                        ${ingWithKo?`<div class="text-[11px] text-amber-900 bg-amber-50 px-2.5 py-1.5 rounded-lg leading-relaxed"><b>재료:</b> ${ingWithKo}</div>`:''}
-                        <div class="text-xs text-stone-600">${d.reason||''}</div>
-                        <div class="pt-2 border-t flex items-center gap-1">${[1,2,3,4,5].map(n=>`<button onclick="rateDish('${d.id}',${n})" class="text-2xl ${n<=activeCount?'text-amber-400':'text-stone-300'}">★</button>`).join('')}</div>
-                        <div class="space-y-1 pt-2 border-t mt-auto">
-                            <div class="max-h-20 overflow-y-auto space-y-1">${(d.comments||[]).map(c=>`<div class="text-[11px] bg-stone-50 px-2 py-1 rounded">💬 ${c}</div>`).join('')}</div>
-                            <div class="flex gap-1"><input type="text" id="cmt_${d.id}" placeholder="한줄 품평..." class="flex-1 px-2 py-1 rounded border text-xs"><button onclick="addDishComment('${d.id}')" class="px-2.5 py-1 rounded bg-stone-800 text-white text-[11px] font-bold">등록</button></div>
-                        </div>
+                const stars = d.stars || [], avg = stars.length ? (stars.reduce((a,b)=>a+b,0)/stars.length).toFixed(1) : '대기';
+                const dishKey = d.key || ((d.group||'')+'__'+(d.titleKo||''));
+                const myStar = myDishRatings[dishKey] || 0;
+                const ingKo = (d.ingredients || '').split(',').map(s => s.trim()).filter(Boolean).map(tok => {
+                    const clean = tok.replace(/\(.*?\)/g, '').trim();
+                    return zhToKoMap[clean] ? `${convertScript(clean)}(${zhToKoMap[clean]})` : convertScript(tok);
+                }).join(', ');
+                return `<div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-2 flex flex-col">
+                    <div class="flex justify-between text-[11px] font-bold"><span class="text-red-700">${d.group}</span><span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">★ ${avg}</span></div>
+                    <div class="font-tc text-lg font-black">${convertScript(d.titleZh || '特色料理')}</div>
+                    <div class="text-sm font-bold text-stone-800">${d.titleKo || ''}</div>
+                    ${ingKo ? `<div class="text-[11px] bg-amber-50 p-2 rounded-lg text-amber-950"><b>재료:</b> ${ingKo}</div>` : ''}
+                    <div class="text-xs text-stone-600">${d.reason || ''}</div>
+                    <div class="flex items-center gap-1 pt-2 border-t">
+                        ${[1,2,3,4,5].map(n => `<button onclick="rateDish('${d.id}',${n})" class="text-xl ${n<=myStar?'text-amber-400':'text-stone-300'}">★</button>`).join('')}
+                    </div>
+                    <div class="space-y-1 mt-auto">
+                        ${(d.comments||[]).map(c => `<div class="text-[11px] bg-stone-50 px-2 py-1 rounded">💬 ${c}</div>`).join('')}
+                        <div class="flex gap-1"><input id="cmt_${d.id}" placeholder="한줄 품평..." class="flex-1 px-2 py-1 border rounded text-xs"><button onclick="addDishComment('${d.id}')" class="px-2 py-1 bg-stone-800 text-white rounded text-[11px] font-bold">등록</button></div>
                     </div>
                 </div>`;
             }).join('');
         }
 
-        function rateDish(id, n) {
-            const t = dishes.find(x => x.id === id); if (!t) return;
-            const k = t.key || ((t.group||'')+'__'+(t.titleKo||''));
-            myDishRatings[k] = n; localStorage.setItem('hk_my_dish_ratings', JSON.stringify(myDishRatings));
-            if (!t.stars) t.stars = []; t.stars.push(n); localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes)); renderReviewGallery();
-            postToGoogleSheet({ activityType: '맛품평회_평가', groupOrId: getLinkedStudentProfile().label || raterDeviceId, titleKo: k, taste: String(n) }).catch(() => {});
-            showToast(`⭐ 별점 ${n}점 반영 완료!`);
-        }
-        function addDishComment(id) {
-            const inp = document.getElementById('cmt_' + id), txt = (inp?.value || '').trim(); if (!txt) return;
-            const t = dishes.find(x => x.id === id); if (!t) return;
-            const lbl = getLinkedStudentProfile().label, full = (lbl ? lbl + ': ' : '') + txt;
-            if (!t.comments) t.comments = []; t.comments.push(full); if (inp) inp.value = '';
-            localStorage.setItem('hk_dishes_v3', JSON.stringify(dishes)); renderReviewGallery();
-            postToGoogleSheet({ activityType: '맛품평회_평가', groupOrId: lbl || raterDeviceId, titleKo: t.key || ((t.group||'')+'__'+(t.titleKo||'')), reason: full }).catch(() => {});
-            showToast('💬 댓글이 등록되었습니다!');
+        function renderPaidBillsTray() {
+            const tray = document.getElementById('paidBillsTray');
+            if (!tray) return;
+            const billMeta = {
+                1:   { color: 'from-emerald-100 via-emerald-50 to-teal-100 border-emerald-600 text-emerald-950', landmark: '서호 삼담인월 (西湖)', scene: '🌙💧⛰️', maoBg: 'bg-emerald-700', wikiFront: 'Mao_Zedong', wikiBack: 'Three_Pools_Mirroring_the_Moon' },
+                5:   { color: 'from-purple-100 via-fuchsia-50 to-purple-200 border-purple-600 text-purple-950', landmark: '태산 일출 (泰山)', scene: '🌅⛰️🌲', maoBg: 'bg-purple-700', wikiFront: 'Mao_Zedong', wikiBack: 'Mount_Tai' },
+                10:  { color: 'from-sky-100 via-blue-50 to-cyan-100 border-sky-600 text-sky-950', landmark: '장강 삼협 (三峡)', scene: '🚢⛰️🌊', maoBg: 'bg-sky-700', wikiFront: 'Mao_Zedong', wikiBack: 'Three_Gorges' },
+                20:  { color: 'from-amber-100 via-orange-50 to-yellow-100 border-amber-600 text-amber-950', landmark: '계림 산수 (桂林山水)', scene: '🛶⛰️🌿', maoBg: 'bg-amber-700', wikiFront: 'Mao_Zedong', wikiBack: 'Li_River_(Guangxi)' },
+                50:  { color: 'from-teal-100 via-emerald-50 to-cyan-100 border-teal-600 text-teal-950', landmark: '포탈라궁 (布达拉宫)', scene: '🏯☁️🏔️', maoBg: 'bg-teal-700', wikiFront: 'Mao_Zedong', wikiBack: 'Potala_Palace' },
+                100: { color: 'from-rose-100 via-pink-50 to-red-100 border-rose-600 text-rose-950', landmark: '인민대회당 (人民大会堂)', scene: '🏛️🇨🇳✨', maoBg: 'bg-rose-700', wikiFront: 'Mao_Zedong', wikiBack: 'Great_Hall_of_the_People' }
+            };
+            tray.innerHTML = paidBills.map((v, i) => {
+                const isFront = (i + 1) % 2 === 1; // 홀수번: 앞면(모택동 실사), 짝수번: 뒷면(명소 풍경 실사)
+                const m = billMeta[v] || billMeta[100];
+                const imgId = `rmbRealImg_${i}`;
+                if (isFront) {
+                    return `<div class="w-full sm:w-[48%] rounded-xl border-2 bg-gradient-to-r ${m.color} p-2.5 shadow-sm flex items-center gap-2.5">
+                        <div class="w-12 h-12 rounded-full ${m.maoBg} text-white flex items-center justify-center text-2xl shrink-0 border-2 border-white shadow overflow-hidden relative">
+                            <span class="select-none">🧑‍💼</span>
+                            <img id="${imgId}" src="" alt="마오쩌둥" class="hidden absolute inset-0 w-full h-full object-cover object-top" onload="this.classList.remove('hidden')">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold opacity-80">中国人民银行</span>
+                                <span class="text-sm font-black">¥${v}</span>
+                            </div>
+                            <div class="text-xs font-black truncate">앞면 · 마오쩌둥 초상</div>
+                            <div class="text-[10px] opacity-75">毛泽东 · ${i + 1}번째(홀수)</div>
+                        </div>
+                    </div>`;
+                }
+                return `<div class="w-full sm:w-[48%] rounded-xl border-2 bg-gradient-to-r ${m.color} p-2.5 shadow-sm flex items-center gap-2.5">
+                    <div class="w-16 h-12 rounded-lg bg-white/80 border border-black/10 flex items-center justify-center text-lg shrink-0 shadow-inner overflow-hidden relative">
+                        <span class="select-none">${m.scene}</span>
+                        <img id="${imgId}" src="" alt="${m.landmark}" class="hidden absolute inset-0 w-full h-full object-cover" onload="this.classList.remove('hidden')">
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold opacity-80">ZHONGGUO RENMIN</span>
+                            <span class="text-sm font-black">¥${v}</span>
+                        </div>
+                        <div class="text-xs font-black truncate">뒷면 · ${m.landmark}</div>
+                        <div class="text-[10px] opacity-75">명소 풍경 · ${i + 1}번째(짝수)</div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            // 위키백과 공식 API에서 앞면(마오쩌둥)·뒷면(각 금액별 실제 명소 풍경) 실사 사진 로드
+            paidBills.forEach((v, i) => {
+                const isFront = (i + 1) % 2 === 1;
+                const m = billMeta[v] || billMeta[100];
+                const wikiTitle = isFront ? m.wikiFront : m.wikiBack;
+                fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(info => {
+                        const thumb = info?.thumbnail?.source || info?.originalimage?.source;
+                        const img = document.getElementById(`rmbRealImg_${i}`);
+                        if (thumb && img) img.src = thumb;
+                    })
+                    .catch(() => {});
+            });
         }
 
         // ===== TAB 5: 중국 대표 요리 30선 =====
         const dishes30 = [
-            {emoji:'🍗',zh:'宫保鸡丁',py:'gōng bǎo jī dīng',ko:'궁바오지딩',desc:'닭고기와 땅콩을 매콤달콤하게 볶은 사천 요리',wiki:'Kung Pao chicken'},
-            {emoji:'🌶️',zh:'麻婆豆腐',py:'má pó dòu fu',ko:'마파두부',desc:'얼얼한 마라 소스와 두부의 조화',wiki:'Mapo tofu'},
-            {emoji:'🦆',zh:'北京烤鸭',py:'běi jīng kǎo yā',ko:'베이징덕',desc:'바삭한 껍질이 일품인 베이징 대표 오리구이',wiki:'Peking duck'},
-            {emoji:'🥩',zh:'糖醋里脊',py:'táng cù lǐ jǐ',ko:'탕추리지',desc:'새콤달콤한 돼지고기 안심 튀김',wiki:'Sweet and sour pork'},
-            {emoji:'🥟',zh:'小笼包',py:'xiǎo lóng bāo',ko:'샤오롱바오',desc:'육즙 가득한 상하이식 만두',wiki:'Xiaolongbao'},
-            {emoji:'🍲',zh:'火锅',py:'huǒ guō',ko:'훠궈',desc:'육수에 재료를 데쳐 먹는 중국 전골',wiki:'Hot pot'},
-            {emoji:'🍜',zh:'兰州拉面',py:'lán zhōu lā miàn',ko:'란저우 라면',desc:'맑은 소고기 육수와 수타면',wiki:'Lanzhou beef noodle soup'},
-            {emoji:'🍳',zh:'西红柿炒鸡蛋',py:'xī hóng shì chǎo jī dàn',ko:'토마토 달걀볶음',desc:'중국 대표 가정식',wiki:'Stir-fried tomato and scrambled eggs'},
-            {emoji:'🐟',zh:'酸菜鱼',py:'suān cài yú',ko:'쏸차이위',desc:'새콤한 절임 채소 생선탕',wiki:'Suan cai yu'},
-            {emoji:'🍖',zh:'红烧肉',py:'hóng shāo ròu',ko:'홍샤오로우',desc:'간장에 푹 조린 삼겹살',wiki:'Red braised pork belly'},
-            {emoji:'🥦',zh:'鱼香肉丝',py:'yú xiāng ròu sī',ko:'위샹로우스',desc:'어향 소스 돼지고기 채볶음',wiki:'Yuxiang'},
-            {emoji:'🍤',zh:'白灼虾',py:'bái zhuó xiā',ko:'바이줘샤',desc:'데친 신선한 새우 요리',wiki:'White boiled shrimp'},
-            {emoji:'🥓',zh:'东坡肉',py:'dōng pō ròu',ko:'동파육',desc:'부드러운 항저우 삼겹살 조림',wiki:'Dongpo pork'},
-            {emoji:'🥩',zh:'锅包肉',py:'guō bāo ròu',ko:'꿔바로우',desc:'바삭한 동북식 탕수육',wiki:'Guo bao rou'},
-            {emoji:'🍜',zh:'担担面',py:'dàn dàn miàn',ko:'탄탄면',desc:'고소한 참깨 매운 비빔면',wiki:'Dandan noodles'},
-            {emoji:'🍚',zh:'扬州炒饭',py:'yáng zhōu chǎo fàn',ko:'양저우 볶음밥',desc:'고슬고슬한 대표 볶음밥',wiki:'Yeung Chow fried rice'},
-            {emoji:'🥟',zh:'虾饺',py:'xiā jiǎo',ko:'하가우',desc:'통새우가 든 광둥식 딤섬',wiki:'Har gow'},
-            {emoji:'🍆',zh:'地三鲜',py:'dì sān xiān',ko:'지삼선',desc:'감자·가지·피망 볶음',wiki:'Di san xian'},
-            {emoji:'🥬',zh:'蒜蓉青菜',py:'suàn róng qīng cài',ko:'마늘 청경채 볶음',desc:'아삭한 채소 볶음',wiki:'Bok choy'},
-            {emoji:'🔥',zh:'麻辣香锅',py:'má là xiāng guō',ko:'마라샹궈',desc:'얼얼한 마라 볶음 요리',wiki:'Mala xiangguo'},
-            {emoji:'🥣',zh:'麻辣烫',py:'má là tàng',ko:'마라탕',desc:'사골 육수 마라 탕 요리',wiki:'Malatang'},
-            {emoji:'🥟',zh:'云吞面',py:'yún tūn miàn',ko:'완탕면',desc:'홍콩식 새우 완탕 국수',wiki:'Wonton noodles'},
-            {emoji:'🌶️',zh:'回锅肉',py:'huí guō ròu',ko:'회과육',desc:'두반장 삼겹살 볶음',wiki:'Twice-cooked pork'},
-            {emoji:'🥩',zh:'水煮肉片',py:'shuǐ zhǔ ròu piàn',ko:'수주육편',desc:'매운 고추기름 고기탕',wiki:'Shuizhu'},
-            {emoji:'🥟',zh:'水饺',py:'shuǐ jiǎo',ko:'물만두',desc:'명절에 먹는 중국식 물만두',wiki:'Jiaozi'},
-            {emoji:'🥢',zh:'春卷',py:'chūn juǎn',ko:'춘권',desc:'바삭하게 튀긴 밀전병 롤',wiki:'Spring roll'},
-            {emoji:'🥞',zh:'葱油饼',py:'cōng yóu bǐng',ko:'총유병',desc:'겉바속촉 파기름 전병',wiki:'Cong you bing'},
-            {emoji:'🍜',zh:'炸酱面',py:'zhá jiàng miàn',ko:'베이징 자장면',desc:'춘장 고기 소스 비빔면',wiki:'Zhajiangmian'},
-            {emoji:'🍢',zh:'羊肉串',py:'yáng ròu chuàn',ko:'양꼬치',desc:'쯔란 양념 숯불 양꼬치',wiki:'Chuan (food)'},
-            {emoji:'🍓',zh:'糖葫芦',py:'táng hú lu',ko:'탕후루',desc:'설탕 코팅 과일 꼬치',wiki:'Tanghulu'}
+            { emoji: '🍗', zh: '宫保鸡丁', py: 'gōng bǎo jī dīng', ko: '궁바오지딩', desc: '닭고기와 땅콩을 매콤달콤하게 볶은 사천 요리', wiki: 'Kung Pao chicken', kw: 'chicken,chinese,food' },
+            { emoji: '🌶️', zh: '麻婆豆腐', py: 'má pó dòu fu', ko: '마파두부', desc: '얼얼한 마라 소스와 부드러운 두부의 조화', wiki: 'Mapo tofu', kw: 'mapo,tofu' },
+            { emoji: '🦆', zh: '北京烤鸭', py: 'běi jīng kǎo yā', ko: '베이징덕', desc: '바삭한 껍질이 일품인 베이징 대표 오리구이', wiki: 'Peking duck', kw: 'roast,duck,chinese' },
+            { emoji: '🥩', zh: '糖醋里脊', py: 'táng cù lǐ jǐ', ko: '탕추리지', desc: '새콤달콤한 소스를 입힌 돼지고기 안심 튀김', wiki: 'Sweet and sour pork', kw: 'sweet,sour,pork' },
+            { emoji: '🥟', zh: '小笼包', py: 'xiǎo lóng bāo', ko: '샤오롱바오', desc: '따뜻한 육즙이 가득한 상하이식 만두', wiki: 'Xiaolongbao', kw: 'dumpling,chinese' },
+            { emoji: '🍲', zh: '火锅', py: 'huǒ guō', ko: '훠궈', desc: '다양한 육수에 재료와 소스를 곁들여 먹는 전골', wiki: 'Hot pot', kw: 'hotpot,chinese' },
+            { emoji: '🍜', zh: '兰州拉面', py: 'lán zhōu lā miàn', ko: '란저우 라면', desc: '맑은 소고기 육수와 쫄깃한 수타면', wiki: 'Lanzhou beef noodle soup', kw: 'beef,noodle,soup' },
+            { emoji: '🍳', zh: '西红柿炒鸡蛋', py: 'xī hóng shì chǎo jī dàn', ko: '토마토 달걀볶음', desc: '중국인이 가장 사랑하는 대표 가정식', wiki: 'Stir-fried tomato and scrambled eggs', kw: 'tomato,egg,stirfry' },
+            { emoji: '🐟', zh: '酸菜鱼', py: 'suān cài yú', ko: '쏸차이위', desc: '새콤한 절임 채소와 부드러운 생선탕', wiki: 'Suan cai yu', kw: 'chinese,fish,soup' },
+            { emoji: '🍖', zh: '红烧肉', py: 'hóng shāo ròu', ko: '홍샤오로우', desc: '달콤짭짤한 간장 양념에 푹 조린 삼겹살', wiki: 'Red braised pork belly', kw: 'braised,pork,belly' },
+            { emoji: '🥦', zh: '鱼香肉丝', py: 'yú xiāng ròu sī', ko: '위샹로우스', desc: '새콤달콤 매콤한 소스로 볶은 돼지고기 채', wiki: 'Yuxiang', kw: 'chinese,pork,dish' },
+            { emoji: '🍤', zh: '白灼虾', py: 'bái zhuó xiā', ko: '바이줘샤', desc: '신선한 새우를 데쳐 간장 소스에 찍어 먹는 광둥 요리', wiki: 'White boiled shrimp', kw: 'boiled,shrimp,chinese' },
+            { emoji: '🥓', zh: '东坡肉', py: 'dōng pō ròu', ko: '동파육', desc: '소동파가 즐겨 먹던 부드럽고 윤기 흐르는 항저우 삼겹살 조림', wiki: 'Dongpo pork', kw: 'pork,belly,chinese' },
+            { emoji: '🥩', zh: '锅包肉', py: 'guō bāo ròu', ko: '꿔바로우', desc: '바삭하게 튀긴 돼지고기에 새콤달콤한 소스를 입힌 동북 요리', wiki: 'Guo bao rou', kw: 'crispy,pork,chinese' },
+            { emoji: '🍜', zh: '担担面', py: 'dàn dàn miàn', ko: '탄탄면', desc: '고소한 참깨 땅콩 소스와 매콤한 고추기름을 비빈 사천 면 요리', wiki: 'Dandan noodles', kw: 'spicy,noodles,chinese' },
+            { emoji: '🍚', zh: '扬州炒饭', py: 'yáng zhōu chǎo fàn', ko: '양저우 볶음밥', desc: '새우, 햄, 달걀, 완두콩을 넣어 고슬고슬하게 볶아낸 대표 볶음밥', wiki: 'Yeung Chow fried rice', kw: 'fried,rice,chinese' },
+            { emoji: '🥟', zh: '虾饺', py: 'xiā jiǎo', ko: '하가우 (새우딤섬)', desc: '투명하고 쫄깃한 피 속에 통새우가 꽉 찬 광둥식 딤섬', wiki: 'Har gow', kw: 'dimsum,dumpling' },
+            { emoji: '🍆', zh: '地三鲜', py: 'dì sān xiān', ko: '지삼선', desc: '감자, 가지, 피망을 튀겨 짭짤한 간장 소스에 볶은 동북 요리', wiki: 'Di san xian', kw: 'eggplant,chinese,food' },
+            { emoji: '🥬', zh: '蒜蓉青菜', py: 'suàn róng qīng cài', ko: '마늘 청경채 볶음', desc: '다진 마늘 향을 입혀 아삭하게 볶아낸 건강한 채소 요리', wiki: 'Bok choy', kw: 'bokchoy,chinese,food' },
+            { emoji: '🔥', zh: '麻辣香锅', py: 'má là xiāng guō', ko: '마라샹궈', desc: '원하는 채소와 고기를 얼얼한 마라 양념에 센 불로 볶아낸 요리', wiki: 'Mala xiangguo', kw: 'spicy,stirfry,chinese' },
+            { emoji: '🥣', zh: '麻辣烫', py: 'má là tàng', ko: '마라탕', desc: '사골 육수에 마라 소스와 다양한 재료를 넣어 끓여 먹는 탕 요리', wiki: 'Malatang', kw: 'spicy,soup,chinese' },
+            { emoji: '🥟', zh: '云吞面', py: 'yún tūn miàn', ko: '완탕면', desc: '새우 완탕과 쫄깃한 에그 누들을 맑은 육수에 말아낸 홍콩식 면', wiki: 'Wonton noodles', kw: 'wonton,noodle,soup' },
+            { emoji: '🌶️', zh: '回锅肉', py: 'huí guō ròu', ko: '회과육', desc: '삶은 삼겹살을 얇게 썰어 두반장과 함께 다시 볶아낸 사천 요리', wiki: 'Twice-cooked pork', kw: 'spicy,pork,chinese' },
+            { emoji: '🥩', zh: '水煮肉片', py: 'shuǐ zhǔ ròu piàn', ko: '수주육편', desc: '매운 고추기름 육수에 부드러운 돼지고기 편을 익혀낸 사천 대표 요리', wiki: 'Shuizhu', kw: 'sichuan,pork,spicy' },
+            { emoji: '🥟', zh: '水饺', py: 'shuǐ jiǎo', ko: '물만두', desc: '명절이나 기쁜 날 가족이 함께 빚어 끓는 물에 삶아 먹는 만두', wiki: 'Jiaozi', kw: 'dumplings,chinese' },
+            { emoji: '🥢', zh: '春卷', py: 'chūn juǎn', ko: '춘권', desc: '얇은 밀전병에 채소와 고기를 말아 바삭하게 튀겨낸 요리', wiki: 'Spring roll', kw: 'spring,rolls' },
+            { emoji: '🥞', zh: '葱油饼', py: 'cōng yóu bǐng', ko: '총유병 (파기름전병)', desc: '파와 기름을 넣고 겹겹이 구워 겉바속촉한 중국식 길거리 전병', wiki: 'Cong you bing', kw: 'scallion,pancake' },
+            { emoji: '🍜', zh: '炸酱面', py: 'zhá jiàng miàn', ko: '베이징 자장면', desc: '춘장 고기 소스와 오이채·콩나물을 면에 비벼 먹는 베이징 가정식', wiki: 'Zhajiangmian', kw: 'chinese,noodles,sauce' },
+            { emoji: '🍢', zh: '羊肉串', py: 'yáng ròu chuàn', ko: '양꼬치', desc: '큐민(쯔란)과 고춧가루를 뿌려 숯불에 구워 먹는 꼬치구이', wiki: 'Chuan (food)', kw: 'lamb,skewers' },
+            { emoji: '🍓', zh: '糖葫芦', py: 'táng hú lu', ko: '탕후루', desc: '산사나무 열매나 딸기에 설탕 시럽을 입혀 바삭하게 굳힌 전통 간식', wiki: 'Tanghulu', kw: 'candied,hawthorn,fruit' }
         ];
 
         function renderDishes30() {
-            const el = document.getElementById('dishes30Grid'); if (!el) return;
+            const el = document.getElementById('dishes30Grid');
+            if (!el) return;
             el.innerHTML = dishes30.map((d, i) => {
-                const svgFb = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360"><rect width="600" height="360" fill="#fff7ed"/><text x="300" y="165" text-anchor="middle" font-size="96">${d.emoji}</text><text x="300" y="245" text-anchor="middle" font-size="38" font-weight="bold" fill="#9a3412">${d.zh}</text></svg>`);
-                return `<div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 card-hover flex flex-col">
-                    <img id="dish30Img_${i}" src="${svgFb}" alt="${d.ko}" class="w-full h-44 object-cover border-b bg-amber-50">
+                const imgUrl = `https://loremflickr.com/600/360/${d.kw || 'chinese,food'}?lock=${i + 501}`;
+                const svgFallback = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+                        <rect width="600" height="360" fill="#fff7ed"/>
+                        <text x="300" y="165" text-anchor="middle" font-size="96">${d.emoji}</text>
+                        <text x="300" y="245" text-anchor="middle" font-size="38" font-weight="bold" fill="#9a3412">${d.zh}</text>
+                    </svg>`
+                );
+                return `
+                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200 card-hover flex flex-col">
+                    <img id="dish30Img_${i}" src="${imgUrl}" onerror="this.onerror=null;this.src='${svgFallback}';" alt="${d.ko}" class="w-full h-44 object-cover border-b border-stone-100 bg-amber-50">
                     <div class="p-4 space-y-2">
-                        <div class="flex items-center justify-between"><span class="text-xs font-black text-red-800">#${i+1} ${d.emoji}</span><div class="flex gap-1.5"><button type="button" onclick="speakZh('${d.zh}')" class="px-3 py-1 rounded-lg bg-sky-100 text-sky-900 text-xs font-bold">🔊 발음</button><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d.zh+' '+d.ko)}" class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-bold">🔍 구글 사진</a></div></div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-red-800">#${i + 1} ${d.emoji}</span>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="speakZh('${d.zh}')" class="touch-manipulation cursor-pointer px-3 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-900 text-xs font-bold">🔊 발음</button>
+                                <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(d.zh + ' ' + d.ko)}" class="px-2.5 py-1.5 rounded-lg bg-stone-100 text-stone-700 text-xs font-bold">🔍 구글 사진</a>
+                            </div>
+                        </div>
                         <div class="font-tc text-lg font-black">${convertScript(d.zh)} <span class="text-sm font-sans text-stone-700">(${d.ko})</span></div>
-                        <div class="text-xs font-bold text-red-700">${d.py}</div><div class="text-xs text-stone-600">${d.desc}</div>
+                        <div class="text-xs font-bold text-red-700">${d.py}</div>
+                        <div class="text-xs text-stone-600">${d.desc}</div>
                     </div>
                 </div>`;
             }).join('');
+
             dishes30.forEach((d, i) => {
+                if (!d.wiki) return;
                 fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(d.wiki)}`)
-                    .then(r => r.ok ? r.json() : null).then(info => {
+                    .then(r => r.ok ? r.json() : null)
+                    .then(info => {
                         const thumb = info?.originalimage?.source || info?.thumbnail?.source;
-                        const img = document.getElementById(`dish30Img_${i}`);
-                        if (thumb && img) img.src = thumb;
-                    }).catch(() => {});
+                        const imgEl = document.getElementById(`dish30Img_${i}`);
+                        if (thumb && imgEl) imgEl.src = thumb;
+                    })
+                    .catch(() => {});
             });
         }
 
