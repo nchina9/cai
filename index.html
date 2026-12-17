@@ -293,6 +293,9 @@
                         <div id="qrPayPanel" class="hidden space-y-3 pt-2 border-t border-sky-200">
                             <div class="bg-[#1677FF] text-white rounded-2xl p-4 text-center space-y-3 shadow-md">
                                 <div class="text-sm font-black tracking-wide">支付宝 Alipay · 扫码支付</div>
+                                <div class="text-[11px] bg-amber-300/25 border border-amber-200/50 rounded-xl py-2 px-3 text-amber-100 font-bold leading-relaxed">
+                                    옆 친구와 손님, 점원 역할을 나눠주세요.<br>손님은 점원 역할 친구의 기기에서 메뉴를 선정한 후, 계산합니다.
+                                </div>
                                 <div class="grid grid-cols-2 gap-2 bg-white/15 p-1.5 rounded-xl">
                                     <button type="button" onclick="setPaymentRole('clerk')" id="roleBtnClerk" class="py-2 px-2 rounded-lg bg-white text-[#1677FF] font-black text-xs shadow transition">🧑‍🍳 점원 역할 (QR 띄우기)</button>
                                     <button type="button" onclick="setPaymentRole('customer')" id="roleBtnCustomer" class="py-2 px-2 rounded-lg text-white/90 hover:bg-white/10 font-bold text-xs transition">🙋‍♂️ 손님 역할 (스캔·결제)</button>
@@ -1351,8 +1354,39 @@ ${bodyHtml}
         }
         function openFapiaoModal() {
             const { hkd, cny, krw } = getTotalPrices();
+            const base = baseItems.find(b => b.code === selectedBase) || baseItems[0];
+            const itemRows = [
+                `<div class="flex justify-between"><span>${convertScript(base.zh)}(${base.ko})</span><span class="font-bold">$${base.price} HKD</span></div>`
+            ];
+            selectedToppings.forEach(c => {
+                const t = toppingItems.find(x => x.code === c);
+                if (t) {
+                    itemRows.push(`<div class="flex justify-between"><span>${convertScript(t.zh)}(${t.ko})</span><span class="font-bold">$${t.price} HKD</span></div>`);
+                }
+            });
+            if (selectedSpecials.includes('紙巾')) {
+                itemRows.push(`<div class="flex justify-between"><span>${convertScript('紙巾')}(휴지)</span><span class="font-bold">$3 HKD</span></div>`);
+            }
+            const optSpicy = spicyItems.find(s => s.zh === selectedSpicy);
+            const optSour = sourItems.find(s => s.zh === selectedSour);
+            const otherSpecs = selectedSpecials.filter(z => z !== '紙巾').map(z => {
+                const sp = specialItems.find(x => x.zh === z);
+                return sp ? `${convertScript(sp.zh)}(${sp.ko})` : z;
+            }).join(', ');
+
             document.getElementById('fapiaoDate').textContent = new Date().toLocaleString('ko-KR');
-            document.getElementById('fapiaoBody').innerHTML = `<div class="text-sm font-black text-red-900">합계: $${hkd} HKD / ¥${cny} CNY (약 ${krw.toLocaleString('ko-KR')}원)</div>`;
+            document.getElementById('fapiaoBody').innerHTML = `
+                <div class="space-y-1">${itemRows.join('')}</div>
+                <div class="text-[11px] text-stone-600 pt-1.5 mt-1.5 border-t border-amber-200">
+                    <div><b>맵기/신맛:</b> ${convertScript(selectedSpicy)}(${optSpicy?.ko || ''}) / ${convertScript(selectedSour)}(${optSour?.ko || ''})</div>
+                    ${otherSpecs ? `<div><b>특별요청:</b> ${otherSpecs}</div>` : ''}
+                </div>
+                <div class="pt-2 mt-2 border-t-2 border-amber-300 text-sm font-black text-red-900 flex justify-between">
+                    <span>합계</span>
+                    <span>$${hkd} HKD / ¥${cny}</span>
+                </div>
+                <div class="text-right text-[11px] font-bold text-stone-600">(한화 약 ${krw.toLocaleString('ko-KR')}원)</div>
+            `;
             document.getElementById('fapiaoModal').classList.remove('hidden');
         }
         function openOrderInfoModal(zh, py, desc) {
