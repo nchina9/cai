@@ -626,6 +626,15 @@
   return '미분류';
 }
 
+function prependRow(sheet, rowValues) {
+  if (sheet.getLastRow() &gt;= 1) {
+    sheet.insertRowBefore(2);
+    sheet.getRange(2, 1, 1, rowValues.length).setValues([rowValues]);
+  } else {
+    sheet.appendRow(rowValues);
+  }
+}
+
 function doGet(e) {
   var action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? e.parameter.action : '';
   if (action === 'get_dishes') {
@@ -666,94 +675,94 @@ function doGet(e) {
           var finalStars = [];
           for (var rk in dishMap[k].raterMap) finalStars.push(dishMap[k].raterMap[rk]);
           dishMap[k].stars = finalStars;
-          delete dishMap[k].raterMap;
-        }
-        list.unshift(dishMap[k]);
-      }
-    }
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, dishes: list }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  return ContentService.createTextOutput("OK: Apps Script 웹 앱이 정상 배포되었습니다.");
-}
-
-function doPost(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var d = JSON.parse(e.postData.contents);
-
-  if (d.type === 'student_pin') {
-    var pinSheet = ss.getSheetByName('학생비밀번호');
-    if (!pinSheet) {
-      pinSheet = ss.insertSheet('학생비밀번호');
-      pinSheet.appendRow(['등록/갱신시각', '학급', '학번', '이름', '비밀번호(4자리)', '비고']);
-      pinSheet.getRange(1, 1, 1, 6).setFontWeight('bold').setBackground('#fee2e2');
-    }
-    var pId = String(d.rawId || '').trim();
-    var pName = String(d.studentName || '').trim();
-    var pPin = String(d.pin || '').trim();
-    var pCls = String(d.classLabel || extractClassLabel(pId)).replace(/\s+/g, '');
-    var updated = false;
-    if (pinSheet.getLastRow() &gt; 1) {
-      var pRows = pinSheet.getRange(2, 1, pinSheet.getLastRow() - 1, 6).getValues();
-      for (var pi = 0; pi &lt; pRows.length; pi++) {
-        if (String(pRows[pi][2]).trim() === pId &amp;&amp; String(pRows[pi][3]).trim() === pName) {
-          pinSheet.getRange(pi + 2, 1).setValue(new Date().toLocaleString('ko-KR'));
-          pinSheet.getRange(pi + 2, 5).setValue("'" + pPin);
-          updated = true;
-          break;
-        }
-      }
-    }
-    if (!updated) pinSheet.appendRow([new Date().toLocaleString('ko-KR'), pCls, pId, pName, "'" + pPin, '최초등록']);
+    if (!updated) prependRow(pinSheet, [new Date().toLocaleString('ko-KR'), pCls, pId, pName, "'" + pPin, '최초등록']);
     return ContentService.createTextOutput("OK");
   }
 
+  var nowStr = new Date().toLocaleString('ko-KR');
+  var clsLabel = String(d.classLabel || extractClassLabel(d.rawId || d.groupOrId || '')).replace(/\s+/g, '') || '미분류';
+  var idOnly = String(d.rawId || d.groupOrId || '').replace(/[^\d]/g, '') || String(d.groupOrId || '');
+  var nmOnly = String(d.studentName || d.groupOrId || '학생').replace(/\[.*?\]/g, '').trim();
+  var actType = String(d.activityType || d.type || '');
+
+  // 1. 전체 원본 기록 (최신순: 위에서부터 기록)
   var rec = ss.getSheetByName('student_records');
   if (!rec) {
     rec = ss.insertSheet('student_records');
     rec.appendRow(['제출시각', '활동유형', '학번/모둠', '이름', '요리명(한글)', '요리명(중국어)', '재료', '조리법', '특징', '제작이유', '건강효능/비고']);
   }
-  rec.appendRow([
-    new Date().toLocaleString('ko-KR'), d.activityType || d.type || '', d.groupOrId || d.rawId || '',
+  prependRow(rec, [
+    nowStr, actType, d.groupOrId || d.rawId || '',
     d.studentName || '', d.titleKo || '', d.titleZh || '', d.ingredients || '',
     d.method || '', d.taste || '', d.reason || '', d.health || ''
   ]);
 
-  // 학급별 '맛품평회_학급' 시트 자동 생성 및 기록
-  if (d.activityType === '나만의 요리 만들기' || d.activityType === '맛품평회_평가') {
-    var rvCls = String(d.classLabel || extractClassLabel(d.groupOrId || d.rawId || '')).replace(/\s+/g, '') || '미분류';
-    var rvSheetName = '맛품평회_' + rvCls;
+  // 2. 학급별 활동 시트 자동 생성 및 최신순(위에서부터) 기록 (아이폰·안드로이드·PC 공통)
+  if (d.type === 'dialogue_test' || actType === '회화 테스트') {
+    var dlgName = '회화테스트_' + clsLabel;
+    var dlgSheet = ss.getSheetByName(dlgName);
+    if (!dlgSheet) {
+      dlgSheet = ss.insertSheet(dlgName);
+      dlgSheet.appendRow(['제출시각', '학급', '학번', '이름', '도전문항수', '총점(100)', '통과여부']);
+      dlgSheet.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#dcfce7');
+    }
+    prependRow(dlgSheet, [nowStr, clsLabel, idOnly, nmOnly, d.triedCount || 0, d.totalScore || 0, d.passed ? '통과' : '미통과']);
+  } else if (actType.indexOf('실전 계산') === 0) {
+    var qrName = 'QR결제_' + clsLabel;
+    var qrSheet = ss.getSheetByName(qrName);
+    if (!qrSheet) {
+      qrSheet = ss.insertSheet(qrName);
+      qrSheet.appendRow(['결제시각', '역할/유형', '학번/이름', '결제내용', '비고']);
+      qrSheet.getRange(1, 1, 1, 5).setFontWeight('bold').setBackground('#dbeafe');
+    }
+    prependRow(qrSheet, [nowStr, actType, d.groupOrId || nmOnly, d.titleKo || '', d.reason || '']);
+    // 학생(학번/이름) 기준 최근 기록 2개만 유지
+    if (qrSheet.getLastRow() &gt; 2) {
+      var qRows = qrSheet.getRange(2, 1, qrSheet.getLastRow() - 1, 5).getValues();
+      var qKey = String(d.groupOrId || nmOnly).trim();
+      var qCount = 0;
+      for (var qi = qRows.length - 1; qi &gt;= 0; qi--) {
+        if (String(qRows[qi][2]).trim() === qKey) {
+          qCount++;
+          if (qCount &gt; 2) qrSheet.deleteRow(qi + 2);
+        }
+      }
+    }
+  } else if (actType === '나만의 요리 만들기' || actType === '맛품평회_평가') {
+    var rvSheetName = '맛품평회_' + clsLabel;
     var rvSheet = ss.getSheetByName(rvSheetName);
     if (!rvSheet) {
       rvSheet = ss.insertSheet(rvSheetName);
       rvSheet.appendRow(['제출시각', '구분', '작성자/평가자', '요리명(한글)', '요리명(중국어)', '재료(중국어·우리말)', '조리·칼질법', '별점', '제작이유/댓글']);
       rvSheet.getRange(1, 1, 1, 9).setFontWeight('bold').setBackground('#fef3c7');
     }
-    rvSheet.appendRow([
-      new Date().toLocaleString('ko-KR'),
-      d.activityType === '나만의 요리 만들기' ? '요리등록' : '별점·댓글',
+    prependRow(rvSheet, [
+      nowStr,
+      actType === '나만의 요리 만들기' ? '요리등록' : '별점·댓글',
       d.groupOrId || d.studentName || '',
-      d.titleKo || '',
-      d.titleZh || '',
-      d.ingredients || '',
-      d.method || '',
-      d.taste || '',
-      d.reason || ''
+      d.titleKo || '', d.titleZh || '', d.ingredients || '', d.method || '', d.taste || '', d.reason || ''
     ]);
+  } else if (actType.indexOf('메뉴개발기획서') === 0) {
+    var plName = '메뉴기획서_' + clsLabel;
+    var plSheet = ss.getSheetByName(plName);
+    if (!plSheet) {
+      plSheet = ss.insertSheet(plName);
+      plSheet.appendRow(['제출시각', '학번/모둠', '음식명(한글)', '음식명(중국어)', '주재료', '레시피', '특징', '기획의도', '타겟이유']);
+      plSheet.getRange(1, 1, 1, 9).setFontWeight('bold').setBackground('#f3e8ff');
+    }
+    prependRow(plSheet, [nowStr, d.groupOrId || nmOnly, d.titleKo || '', d.titleZh || '', d.ingredients || '', d.method || '', d.taste || '', d.reason || '', d.health || '']);
   }
 
+  // 3. 학생별 결과 모아보기 (최신순: 위에서부터 기록)
   var summarySheet = ss.getSheetByName('학생별_결과모아보기');
   if (!summarySheet) {
     summarySheet = ss.insertSheet('학생별_결과모아보기');
     summarySheet.appendRow(['이름(학번)', '학급', '활동유형', '제출시각', '요약내용', '세부/점수/비고']);
     summarySheet.getRange(1, 1, 1, 6).setFontWeight('bold').setBackground('#e0e7ff');
   }
-  var idOnly = String(d.rawId || d.groupOrId || '').replace(/[^\d]/g, '') || String(d.groupOrId || '');
-  var nmOnly = String(d.studentName || d.groupOrId || '학생').replace(/\[.*?\]/g, '').trim();
-  var clsForSum = String(d.classLabel || extractClassLabel(d.rawId || d.groupOrId || '')).replace(/\s+/g, '') || '미분류';
-  summarySheet.appendRow([
-    nmOnly + '(' + idOnly + ')', clsForSum, d.activityType || d.type || '',
-    new Date().toLocaleString('ko-KR'), d.titleKo || d.titleZh || '',
+  prependRow(summarySheet, [
+    nmOnly + '(' + idOnly + ')', clsLabel, actType,
+    nowStr, d.titleKo || d.titleZh || '',
     [d.taste, d.reason, d.health].filter(Boolean).join(' | ')
   ]);
   sortClassSheets(ss);
