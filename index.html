@@ -980,34 +980,42 @@ function sortClassSheets(ss) {
         }
 
         function speakZh(text) {
-            const cleanText = String(text || '').trim();
+            const rawText = String(text || '').trim();
+            if (!rawText) return;
+            // 발음 오류 방지를 위해 항상 간체자 기준으로 정리하고 불필요한 기호 제거
+            const cleanText = [...rawText].map(ch => tradToSimpMap[ch] || ch).join('').replace(/[“”"'`·()\[\]]/g, '').trim();
             if (!cleanText) return;
+
             const isSlow = speechRateMode === 0.7;
-            const playFallbackAudio = () => {
+            const playStandardAudio = () => {
                 try {
                     const audio = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanText)}&le=zh`);
-                    audio.playbackRate = isSlow ? 0.6 : 1.1;
+                    audio.playbackRate = isSlow ? 0.65 : 1.05;
                     audio.play().catch(() => {});
                 } catch (e) {}
             };
-            if (!('speechSynthesis' in window)) { playFallbackAudio(); return; }
+
+            if (!('speechSynthesis' in window)) { playStandardAudio(); return; }
             try {
                 window.speechSynthesis.cancel();
-                const u = new SpeechSynthesisUtterance(cleanText);
-                u.lang = 'zh-CN';
-                u.rate = isSlow ? 0.5 : 1.1;
-                u.volume = 1.0;
                 const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-                const zhVoice = voices.find(v => /zh[-_]CN/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
-                if (zhVoice) u.voice = zhVoice;
-                let started = false;
-                u.onstart = () => { started = true; };
-                u.onerror = () => playFallbackAudio();
+                // 광둥어(zh-HK)나 타 언어 음성이 잡히지 않도록 표준어(zh-CN) 음성만 엄격하게 선택
+                const zhCnVoice = voices.find(v => /zh[-_]CN/i.test(v.lang) && !/HK|TW|yue/i.test(v.lang));
+                // 기기에 정확한 zh-CN 표준어 음성이 없으면 엉뚱한 발음 방지를 위해 원어민 오디오 바로 재생
+                if (!zhCnVoice) {
+                    playStandardAudio();
+                    return;
+                }
+                const u = new SpeechSynthesisUtterance(cleanText);
+                u.voice = zhCnVoice;
+                u.lang = 'zh-CN';
+                u.rate = isSlow ? 0.55 : 1.05;
+                u.volume = 1.0;
+                u.onerror = () => playStandardAudio();
                 setTimeout(() => {
                     window.speechSynthesis.speak(u);
-                    setTimeout(() => { if (!started && !window.speechSynthesis.speaking) playFallbackAudio(); }, 450);
                 }, 40);
-            } catch (e) { playFallbackAudio(); }
+            } catch (e) { playStandardAudio(); }
         }
 
         // ===== 5초 오프닝 인트로 제어 =====
@@ -1253,7 +1261,7 @@ ${bodyHtml}
                     <div class="font-tc text-xl font-black text-stone-900">${convertScript(d.zh)}</div>
                     <div class="text-xs font-bold text-red-700">${d.py}</div>
                     ${showDlgMeanings ? `<div class="text-xs text-stone-600">${d.ko}</div>` : ''}
-                    ${fb ? `<div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs"><div class="text-stone-600">인식: "${fb.spoken}"</div><div>비교: ${fb.html} (${fb.score}점)</div></div>` : ''}
+                    <div id="dlgFb_${idx}" class="${fb ? '' : 'hidden'} p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs">${fb ? `<div class="text-stone-600">인식: "${fb.spoken}"</div><div>비교: ${fb.html} (${fb.score}점)</div>` : ''}</div>
                     <div class="flex flex-wrap gap-2 pt-1">
                         <button type="button" onclick="speakZh('${d.zh}')" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-bold">🔊 모범발음</button>
                         <button type="button" onclick="toggleDialogueRecord(${idx})" class="px-3.5 py-1.5 rounded-xl ${isRec ? 'bg-rose-600 animate-pulse' : 'bg-emerald-700 hover:bg-emerald-600'} text-white text-xs font-bold shadow">${isRec ? '⏹️ 멈춤' : '🎤 따라 읽기 시작'}</button>
@@ -1271,20 +1279,31 @@ ${bodyHtml}
                 try { activeRecognition.stop(); } catch (e) {}
                 activeRecognition = null;
             }
+            // 아이폰(iOS Safari)에서 TTS가 재생 중이면 마이크 세션과 충돌하므로 먼저 중단
+            try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SR) {
-                showToast('이 브라우저는 음성 인식을 지원하지 않습니다. Chrome 또는 Safari를 이용해 주세요.');
+                showToast('이 브라우저는 음성 인식을 지원하지 않습니다. Safari 또는 Chrome을 이용해 주세요.');
                 return;
             }
             try {
                 const rec = new SR();
                 rec.lang = 'zh-CN';
                 rec.interimResults = true;
-                rec.continuous = false;
-                rec.maxAlternatives = 1;
+                rec.continuous = true;
+                rec.maxAlternatives = 3;
 
                 let latestTranscript = '';
                 let scoredDone = false;
+
+                const updateLiveFeedbackBox = (text, html, score) => {
+                    const box = document.getElementById('dlgFb_' + idx);
+                    if (box) {
+                        box.classList.remove('hidden');
+                        box.innerHTML = `<div class="text-stone-600">인식: "${text}"</div><div>비교: ${html} (${score}점)</div>`;
+                    }
+                };
 
                 const applyScoreOnce = (spokenText) => {
                     if (scoredDone) return;
@@ -1305,9 +1324,10 @@ ${bodyHtml}
                 recordingDlgIdx = idx;
                 activeRecognition = rec;
                 renderDialogues();
+                showToast('🎤 말씀하신 뒤 [⏹️ 멈춤] 버튼을 눌러주세요.');
 
                 rec.onresult = (e) => {
-                    // 아이폰/안드로이드 공통: 중간(interim) 결과까지 실시간으로 합쳐 즉시 화면에 표시
+                    // 아이폰에서 전체 카드를 다시 그리지 않고 인식 결과 박스만 갱신하여 끊김 방지
                     let combined = '';
                     for (let i = 0; i < e.results.length; i++) {
                         combined += (e.results[i][0]?.transcript || '');
@@ -1317,25 +1337,19 @@ ${bodyHtml}
                         latestTranscript = combined;
                         const liveRes = scoreDialogueSpeech(dialogues[idx].zh, combined);
                         dlgFeedback[idx] = { spoken: combined, html: liveRes.html, score: liveRes.score };
-                        renderDialogues();
-                    }
-                    const last = e.results[e.results.length - 1];
-                    if (last && last.isFinal && latestTranscript) {
-                        applyScoreOnce(latestTranscript);
+                        updateLiveFeedbackBox(combined, liveRes.html, liveRes.score);
                     }
                 };
 
                 rec.onerror = (ev) => {
-                    // 에러 직전까지 인식된 글자가 있으면 버리지 않고 점수로 반영
                     if (latestTranscript) {
                         applyScoreOnce(latestTranscript);
                     } else if (ev && ev.error !== 'aborted') {
-                        showToast('마이크 권한을 확인 후 다시 시도해 주세요.');
+                        showToast('아이폰 설정 → Safari → 마이크 권한을 확인하거나, 카카오톡 대신 Safari로 열어주세요.');
                     }
                 };
 
                 rec.onend = () => {
-                    // 아이폰(iOS Safari)에서 isFinal 없이 종료되는 경우에도 마지막 인식 글자로 자동 채점
                     if (latestTranscript && !scoredDone) {
                         applyScoreOnce(latestTranscript);
                     }
@@ -1344,7 +1358,9 @@ ${bodyHtml}
                     renderDialogues();
                 };
 
-                rec.start();
+                setTimeout(() => {
+                    try { rec.start(); } catch (e) {}
+                }, 120);
             } catch (err) {
                 recordingDlgIdx = null;
                 activeRecognition = null;
