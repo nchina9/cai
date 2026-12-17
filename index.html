@@ -823,6 +823,32 @@ function sortClassSheets(ss) {
     ss.setActiveSheet(targetSheets[i]);
     ss.moveActiveSheet(i + 1);
   }
+}
+
+// 기존 student_records에 쌓인 기록(예: 20719, 2715, 2716)을 학급별 시트로 한 번에 재분류할 때 Apps Script에서 1회 실행하세요.
+function rebuildAllClassSheets() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var rec = ss.getSheetByName('student_records');
+  if (!rec || rec.getLastRow() &lt; 2) return;
+  var rows = rec.getRange(2, 1, rec.getLastRow() - 1, 11).getValues();
+  for (var i = rows.length - 1; i &gt;= 0; i--) {
+    var r = rows[i];
+    var nowStr = r[0], actType = String(r[1] || ''), rawId = String(r[2] || ''), nm = String(r[3] || '');
+    var titleKo = String(r[4] || ''), titleZh = String(r[5] || ''), ing = String(r[6] || '');
+    var meth = String(r[7] || ''), taste = String(r[8] || ''), reason = String(r[9] || ''), health = String(r[10] || '');
+    var clsLabel = extractClassLabel(rawId).replace(/\s+/g, '') || '미분류';
+    if (actType === '회화 테스트' || actType === 'dialogue_test') {
+      var dlgName = '회화테스트_' + clsLabel;
+      var dlgSheet = ss.getSheetByName(dlgName);
+      if (!dlgSheet) {
+        dlgSheet = ss.insertSheet(dlgName);
+        dlgSheet.appendRow(['제출시각', '학급', '학번', '이름', '도전문항수', '총점(100)', '통과여부']);
+        dlgSheet.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#dcfce7');
+      }
+      prependRow(dlgSheet, [nowStr, clsLabel, rawId, nm, '-', taste || titleKo, '-']);
+    }
+  }
+  sortClassSheets(ss);
 }</pre>
                 </div>
             </div>
@@ -1365,11 +1391,16 @@ ${bodyHtml}
                     renderDialogues();
                 };
 
-                setTimeout(() => {
-                    if (activeRecognition === rec) {
-                        try { rec.start(); } catch (e) {}
-                    }
-                }, isIOS ? 220 : 120);
+                // iOS Safari는 setTimeout 안에서 rec.start()를 호출하면 보안 정책상 마이크가 차단되므로 즉시 시작
+                try {
+                    rec.start();
+                } catch (startErr) {
+                    setTimeout(() => {
+                        if (activeRecognition === rec) {
+                            try { rec.start(); } catch (e) {}
+                        }
+                    }, 180);
+                }
             } catch (err) {
                 recordingDlgIdx = null;
                 activeRecognition = null;
