@@ -143,6 +143,7 @@
                 <button onclick="copyStudentLink()" class="teacher-only px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 transition">
                     🔗 학생용 링크 복사
                 </button>
+                <span class="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-[11px] font-bold text-amber-100">개발자: 신윤기</span>
                 <span id="modeBadge" class="px-2.5 py-1 rounded-full bg-black/25 text-[11px] font-bold text-amber-200">교사용 모드</span>
             </div>
         </div>
@@ -157,6 +158,23 @@
             <button onclick="switchTab(6)" id="tabBtn6" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 transition">6. 🚀 메뉴 개발 기획서</button>
         </nav>
     </header>
+
+    <!-- 교사용 전용 상단 사전 설정 안내 배너 -->
+    <div id="teacherSetupBanner" class="teacher-only max-w-7xl w-full mx-auto px-4 pt-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 border-2 border-amber-300 px-4 py-3 shadow-sm">
+            <div class="text-xs sm:text-sm text-amber-950 leading-relaxed">
+                <span class="font-black">📢 수업 전 필수 (타 학교·다른 선생님께):</span>
+                구글 시트를 연결하지 않으면 학생들의 활동 결과(점수·결제·요리·기획서)가 저장되지 않습니다.
+                <b>① 본인 구글 드라이브에 구글 시트 사본을 먼저 생성</b>한 뒤,
+                <b>② 우측 상단 <span class="underline">⚙️ 교사 설정 / 시트 연동</span></b>에서 시트 주소와 Apps Script 웹 앱 주소를 입력·저장하고 수업을 시작하세요.
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openTeacherModal(); toggleGasGuide(true);" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-black shadow transition">📖 시트 연동 방법</button>
+                <button type="button" onclick="openTeacherModal()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-900 text-xs font-black shadow transition">⚙️ 시트 연동 설정</button>
+                <button type="button" onclick="document.getElementById('teacherSetupBanner').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-stone-100 text-stone-600 border border-amber-200 text-xs font-bold transition">닫기</button>
+            </div>
+        </div>
+    </div>
 
     <!-- 메인 컨텐츠 -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
@@ -595,24 +613,42 @@
         <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between border-b pb-3">
                 <h3 class="text-lg font-black text-stone-900">⚙️ 교사 설정 / 구글 시트 연동</h3>
-                <button onclick="closeTeacherModal()" class="text-stone-400 hover:text-stone-800 text-xl font-bold">✕</button>
+                <button type="button" onclick="closeTeacherModal()" class="text-stone-400 hover:text-stone-800 text-xl font-bold">✕</button>
             </div>
             <div class="space-y-3 text-xs">
                 <div>
-                    <label class="font-bold text-stone-700">1. 내 구글 시트 보기 주소 (바로가기용)</label>
-                    <input type="text" id="sheetViewUrlInput" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300" placeholder="https://docs.google.com/spreadsheets/d/...">
+                    <label class="block font-bold text-stone-700 mb-1">1. 내 구글 시트 보기 주소 (브라우저 주소창 URL)</label>
+                    <input type="text" id="sheetViewUrlInput" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs outline-none focus:ring-2 focus:ring-emerald-600">
                 </div>
                 <div>
-                    <label class="font-bold text-stone-700">2. Apps Script 웹 앱 주소 (.../exec)</label>
-                    <input type="text" id="sheetWebAppUrlInput" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300" placeholder="https://script.google.com/macros/s/.../exec">
+                    <label class="block font-bold text-stone-700 mb-1">2. Apps Script 웹 앱 주소 (.../exec)</label>
+                    <input type="text" id="sheetWebAppUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs outline-none focus:ring-2 focus:ring-emerald-600">
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button onclick="saveSheetUrl()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold">💾 설정 저장</button>
-                    <button onclick="sendTestDataToSheet()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold">🧪 연동 테스트 데이터 전송</button>
-                    <button onclick="checkWebAppDeploy()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-900 font-bold">🔍 배포 상태 확인</button>
+                    <button type="button" onclick="saveSheetUrl()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow transition">💾 설정 저장</button>
+                    <button type="button" onclick="sendTestDataToSheet()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-900 font-bold shadow transition">🧪 연동 테스트 데이터 전송</button>
+                    <button type="button" onclick="checkWebAppDeploy()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold shadow transition">🔍 웹 앱 배포 확인</button>
+                    <button type="button" onclick="openLinkedSheet()" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold border border-stone-300 transition">📊 시트 열기</button>
                 </div>
-                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 leading-relaxed">
-                    <b>📌 사본 사용 교사 안내:</b> 다른 선생님께서 활용하실 때는 본인 구글 시트에 아래 Apps Script를 붙여넣고 새 버전으로 배포해 주세요. 타 도메인에서 배포할 경우 원본 시트와 자동 격리됩니다.
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 leading-relaxed flex flex-wrap items-center justify-between gap-2">
+                    <span><b>📌 사본 사용 교사 안내:</b> 다른 선생님께서 활용하실 때는 본인 구글 시트에 아래 Apps Script를 붙여넣고 새 버전으로 배포해 주세요. 타 도메인에서 배포할 경우 원본 시트와 자동 격리됩니다.</span>
+                    <button type="button" onclick="toggleGasGuide()" id="toggleGasGuideBtn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold shadow transition shrink-0">📖 만드는 방법 보기</button>
+                </div>
+                <div id="gasGuideBox" class="hidden p-4 rounded-xl bg-sky-50 border-2 border-sky-200 text-sky-950 space-y-2 leading-relaxed">
+                    <div class="font-black text-sm text-sky-900">🛠️ 구글 시트 & Apps Script 처음 만드는 방법 (약 2분)</div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-xs">
+                        <li><b>새 구글 시트 만들기:</b> 본인 구글 드라이브에서 <b>새로 만들기 → Google 스프레드시트</b>를 생성하고, 브라우저 주소창의 시트 주소를 위 <b>[1. 내 구글 시트 보기 주소]</b>에 붙여넣으세요.</li>
+                        <li><b>Apps Script 열기:</b> 만든 구글 시트 상단 메뉴에서 <b>확장 프로그램 → Apps Script</b>를 클릭합니다.</li>
+                        <li><b>코드 붙여넣기:</b> 기존 내용(<code>myFunction</code> 등)을 모두 지운 뒤, 아래 <b>[📋 코드 복사]</b> 버튼을 눌러 그대로 붙여넣고 저장(<code>Ctrl+S</code>)합니다.</li>
+                        <li><b>웹 앱으로 배포:</b> 우측 상단 <b>배포 → 새 배포</b>를 누르고, 톱니바퀴(유형 선택)에서 <b>웹 앱</b>을 선택합니다.
+                            <div class="mt-1 ml-4 p-2 rounded-lg bg-white border border-sky-200 text-[11px]">
+                                • 다음 사용자 명의로 실행: <b>나 (본인 계정)</b><br>
+                                • 액세스 권한이 있는 사용자: <b>모든 사용자</b> <span class="text-red-700 font-bold">(필수!)</span>
+                            </div>
+                        </li>
+                        <li><b>권한 승인 & URL 복사:</b> <b>배포</b> → <b>액세스 승인</b> → 본인 계정 선택 → <b>고급 → (안전하지 않음)으로 이동 → 허용</b> 후 생성된 <b>웹 앱 URL(<code>.../exec</code>)</b>을 복사합니다.</li>
+                        <li><b>앱에 연결 완료:</b> 복사한 주소를 위 <b>[2. Apps Script 웹 앱 주소]</b>에 붙여넣고 <b>[💾 설정 저장] → [🧪 연동 테스트 데이터 전송]</b>을 눌러 시트에 기록되는지 확인한 뒤, <b>[📱 학생용 QR 보기]</b>로 수업을 시작하세요!</li>
+                    </ol>
                 </div>
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
@@ -1901,7 +1937,7 @@ ${bodyHtml}
             method: [{zh:'炒',py:'chǎo',ko:'볶기'},{zh:'煮',py:'zhǔ',ko:'끓이기'},{zh:'蒸',py:'zhēng',ko:'찌기'},{zh:'炸',py:'zhá',ko:'튀기기'},{zh:'烤',py:'kǎo',ko:'굽기'},{zh:'炖',py:'dùn',ko:'조림'},{zh:'拌',py:'bàn',ko:'무치기'}],
             cut: [{zh:'切丁',py:'qiē dīng',ko:'깍둑 썰기'},{zh:'切丝',py:'qiē sī',ko:'채 썰기'},{zh:'切片',py:'qiē piàn',ko:'납작 썰기'},{zh:'切块',py:'qiē kuài',ko:'덩어리 썰기'},{zh:'切段',py:'qiē duàn',ko:'토막 썰기'},{zh:'切末',py:'qiē mò',ko:'다지기'}]
         };
-        let selectedCustom = { meat:['牛肉'], seafood:[], veg:['青菜'], sauce:['酱油'], method:['炒'], cut:['切丁'] };
+        let selectedCustom = { meat:[], seafood:[], veg:[], sauce:[], method:[], cut:[] };
         let customDishPhotoDataUrl = '', planPhotoDataUrl = '';
         let dishes = JSON.parse(localStorage.getItem('hk_dishes_v3') || '[]');
         let myDishRatings = JSON.parse(localStorage.getItem('hk_my_dish_ratings') || '{}');
@@ -1909,6 +1945,10 @@ ${bodyHtml}
         localStorage.setItem('hk_rater_device_id', raterDeviceId);
 
         function buildDishSvgInnerHtml(zhTitle, ingredientsList, methodType, cutType) {
+            const hasAnySelection = (ingredientsList && ingredientsList.length > 0) || Boolean(methodType) || Boolean(cutType);
+            if (!hasAnySelection) {
+                return `<circle cx="100" cy="100" r="90" fill="#ffffff" stroke="#d6d3d1" stroke-width="6"/><circle cx="100" cy="100" r="68" fill="#fafaf9" stroke="#e7e5e4" stroke-width="2" stroke-dasharray="6,4"/><text x="100" y="96" text-anchor="middle" font-size="13" font-weight="bold" fill="#78716c">해당 메뉴를</text><text x="100" y="116" text-anchor="middle" font-size="13" font-weight="bold" fill="#78716c">누르시오</text>`;
+            }
             const emojiMap = {'牛肉':'🥩','猪肉':'🥓','鸡肉':'🍗','鸭肉':'🦆','羊肉':'🍖','鱼':'🐟','虾':'🍤','鱿鱼':'🦑','蟹':'🦀','贝壳':'🐚','白菜':'🥬','青菜':'🥦','西红柿':'🍅','土豆':'🥔','洋葱':'🧅','香菜':'🌿','葱':'🌱','豆腐':'🧈','蘑菇':'🍄'};
             const icons = (ingredientsList || []).map(k => emojiMap[k]).filter(Boolean);
             const iconNodes = icons.length ? icons.map((ic, i) => {
@@ -2263,6 +2303,14 @@ ${bodyHtml}
         }
         function sendTestDataToSheet() { saveSheetUrl(); postToGoogleSheet({ activityType: '연동 테스트', groupOrId: 'TEST', studentName: '교사', titleKo: '연결 성공' }).then(() => showToast('🧪 테스트 데이터 전송 완료!')); }
         function checkWebAppDeploy() { saveSheetUrl(); if (sheetWebAppUrl) window.open(sheetWebAppUrl, '_blank', 'noopener'); }
+        function toggleGasGuide(forceOpen) {
+            const box = document.getElementById('gasGuideBox');
+            const btn = document.getElementById('toggleGasGuideBtn');
+            if (!box) return;
+            const willOpen = typeof forceOpen === 'boolean' ? forceOpen : box.classList.contains('hidden');
+            box.classList.toggle('hidden', !willOpen);
+            if (btn) btn.textContent = willOpen ? '🙈 만드는 방법 닫기' : '📖 만드는 방법 보기';
+        }
         function copyGasCode() {
             const ta = document.createElement('textarea');
             ta.value = document.getElementById('gasCodePre')?.innerText || '';
