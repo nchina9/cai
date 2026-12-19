@@ -1713,6 +1713,9 @@ ${bodyHtml}
                 : window.location.href;
             const u = new URL(baseUrl);
             u.searchParams.set('mode', 'student');
+            if (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/')) {
+                u.searchParams.set('api', sheetWebAppUrl);
+            }
             u.searchParams.set('pay', String(cny));
             u.searchParams.set('from', owner);
             img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=12&data=${encodeURIComponent(u.toString())}`;
@@ -2303,7 +2306,14 @@ ${bodyHtml}
         }
         function sendTestDataToSheet() { saveSheetUrl(); postToGoogleSheet({ activityType: '연동 테스트', groupOrId: 'TEST', studentName: '교사', titleKo: '연결 성공' }).then(() => showToast('🧪 테스트 데이터 전송 완료!')); }
         function checkWebAppDeploy() { saveSheetUrl(); if (sheetWebAppUrl) window.open(sheetWebAppUrl, '_blank', 'noopener'); }
+        // 타교사 자료 공유 마감일: 2026-12-17 23:59:59 (이후 어떤 자료도 공유 금지)
+        const TEACHER_SHARE_DEADLINE = new Date('2026-12-17T23:59:59+09:00').getTime();
+        function isTeacherShareAllowed() {
+            if (isOwnerDeployment) return true;
+            return Date.now() <= TEACHER_SHARE_DEADLINE;
+        }
         function toggleGasGuide(forceOpen) {
+            if (!isTeacherShareAllowed()) { showToast('⛔ 타교사 자료 공유 기간(2026.12.17)이 종료되어 열람할 수 없습니다.'); return; }
             const box = document.getElementById('gasGuideBox');
             const btn = document.getElementById('toggleGasGuideBtn');
             if (!box) return;
@@ -2312,26 +2322,50 @@ ${bodyHtml}
             if (btn) btn.textContent = willOpen ? '🙈 만드는 방법 닫기' : '📖 만드는 방법 보기';
         }
         function copyGasCode() {
+            if (!isTeacherShareAllowed()) { showToast('⛔ 타교사 자료 공유 기간(2026.12.17)이 종료되어 복사할 수 없습니다.'); return; }
             const ta = document.createElement('textarea');
             ta.value = document.getElementById('gasCodePre')?.innerText || '';
             document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
             showToast('📋 Apps Script 코드가 복사되었습니다!');
         }
         function copyStudentLink() {
-            const url = localStorage.getItem('hk_public_app_url') || DEFAULT_PUBLIC_APP_URL;
+            if (!isTeacherShareAllowed()) { showToast('⛔ 타교사 자료 공유 기간(2026.12.17)이 종료되어 공유할 수 없습니다.'); return; }
+            const baseUrl = localStorage.getItem('hk_public_app_url') || DEFAULT_PUBLIC_APP_URL;
+            let url = baseUrl;
+            try {
+                const u = new URL(baseUrl);
+                u.searchParams.set('mode', 'student');
+                if (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/')) {
+                    u.searchParams.set('api', sheetWebAppUrl);
+                }
+                url = u.toString();
+            } catch (e) {}
             const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-            showToast('🔗 학생용 링크가 복사되었습니다!');
+            showToast('🔗 학생용 링크(시트 연동 포함)가 복사되었습니다!');
         }
         function refreshStudentQrFromInput() {
             let url = (document.getElementById('studentQrUrlInput')?.value || '').trim();
             if (!url) return;
-            if (!url.includes('mode=student')) url += (url.includes('?') ? '&' : '?') + 'mode=student';
+            try {
+                const u = new URL(url);
+                u.searchParams.set('mode', 'student');
+                if (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/')) {
+                    u.searchParams.set('api', sheetWebAppUrl);
+                }
+                url = u.toString();
+            } catch (e) {
+                if (!url.includes('mode=student')) url += (url.includes('?') ? '&' : '?') + 'mode=student';
+                if (sheetWebAppUrl && sheetWebAppUrl.startsWith('https://script.google.com/') && !url.includes('api=')) {
+                    url += '&api=' + encodeURIComponent(sheetWebAppUrl);
+                }
+            }
             document.getElementById('studentQrUrlInput').value = url;
             document.getElementById('studentQrModalImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=16&data=${encodeURIComponent(url)}`;
             document.getElementById('studentQrUrlText').textContent = url;
             if (!url.startsWith('blob:') && !url.includes('scf.usercontent.goog')) localStorage.setItem('hk_public_app_url', url);
         }
         function openStudentQrModal() {
+            if (!isTeacherShareAllowed()) { showToast('⛔ 타교사 자료 공유 기간(2026.12.17)이 종료되어 QR을 공유할 수 없습니다.'); return; }
             document.getElementById('studentQrUrlInput').value = localStorage.getItem('hk_public_app_url') || DEFAULT_PUBLIC_APP_URL;
             refreshStudentQrFromInput();
             document.getElementById('studentQrModal').classList.remove('hidden');
